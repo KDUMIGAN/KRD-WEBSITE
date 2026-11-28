@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Max Demand Calculator v8</title>
+<title>Max Demand Calculator v9</title>
 <link rel="icon" id="favicon">
 <style>
 :root{--krd-grey:#414142;--krd-lime:#E3E421;--ink:#232325;--ink-2:#4A4A4D;--ink-3:#66666A;--rule:#D9D9DB;--rule-2:#EBEBEC;--field:#A8A8AC;--ground:#F3F3F2;--white:#FFFFFF;--sel:#EEEEEC;--pass-bg:#E2F0E5;--pass:#1D5A2C;--fail-bg:#F6E0DD;--fail:#8A2A1E;--bar:#E07B00;--res:#F4F4F5;--res-2:#E2E2E4}
@@ -94,6 +94,8 @@ dialog .db{padding:20px;display:flex;flex-direction:column;gap:12px}
 dialog .df{padding:0 20px 20px;display:flex;justify-content:flex-end;gap:8px}
 .chk{display:flex;gap:8px;align-items:center;font-size:14px}
 .hide{display:none!important}
+.demo{background:var(--res-2);color:var(--ink);border-bottom:1px solid var(--rule);padding:8px 20px;font-size:13px}.demo b{font-weight:700}.dlink{border:0;background:none;padding:0 4px;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;color:var(--ink)}
+@media (max-width:760px){.demo{padding:8px 16px}}
 .impwrap{position:relative;display:inline-flex}.imenu{position:absolute;top:calc(100% + 4px);right:0;z-index:30;background:#fff;border:1px solid #414142;min-width:220px;display:flex;flex-direction:column;box-shadow:0 6px 18px rgba(0,0,0,.14)}.imenu[hidden]{display:none}.imenu button{min-height:44px;text-align:left;padding:0 14px;border:0;background:#fff;cursor:pointer;font:inherit;font-weight:400;color:#232325}.imenu button+button{border-top:1px solid #EBEBEC}.imenu button:hover,.imenu button:focus-visible{background:#EEEEEC}#cloudErr{font-size:13px;color:#8A2A1E}#cloudErr:empty{display:none}
 
 .cloud{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center}.cloud input{height:44px;width:170px;border:1px solid var(--field);border-radius:0;padding:0 10px;font:inherit;background:#fff}.cloud .cerr{flex-basis:100%;font-size:13px;color:#8A2A1E}.cloud .cerr:empty{display:none}
@@ -140,11 +142,12 @@ dialog .df{padding:0 20px 20px;display:flex;justify-content:flex-end;gap:8px}
       <a class="nav-btn" href="KRD_ArcPressure_Calculator_v4.html">Arc pressure</a>
       <a class="nav-btn" href="KRD_Cable_Sizing_Calculator_v13.html">Cable sizing</a>
       <a class="nav-btn" href="KRD_EnclosureHeat_Calculator_v13.html">Enclosure heat</a>
-      <a class="nav-btn" aria-current="page" href="KRD_MaxDemand_Calculator_v8.html">Maximum demand</a>
+      <a class="nav-btn" aria-current="page" href="KRD_MaxDemand_Calculator_v9.html">Maximum demand</a>
       <div class="nav-note">More calculators appear here as they're completed.</div>
     </nav>
   </aside>
  <div class="main">
+  <div class="demo" role="note"><span id="dataStat"></span> <button class="dlink" type="button" id="bDataClr">Remove data</button><input type="file" id="fData" accept=".json,application/json" class="hide"></div>
   <header class="top">
    <div class="meta">
     <label class="f name"><span>Calculation name</span><input type="text" id="mName" placeholder="e.g. Workshop MSB"></label>
@@ -161,15 +164,6 @@ dialog .df{padding:0 20px 20px;display:flex;justify-content:flex-end;gap:8px}
   </header>
   <div class="grid">
    <div class="panel" id="inputs">
-    <section class="sec">
-     <h2>Standards data</h2>
-     <p class="lead">AS/NZS 3000 Appendix C values aren't built into this page. Use Import → Data with password or Data from file. This browser remembers the data.</p>
-     <div class="datastat">
-      <div class="st" id="dataStat"></div>
-      <div class="row"><button class="btn sm link" id="bDataClr">Remove</button></div>
-      <input type="file" id="fData" accept=".json,application/json" class="hide">
-     </div>
-    </section>
     <section class="sec">
      <h2>Supply and installation</h2>
      <p class="lead">Installation type sets which Appendix C table the load groups come from.</p>
@@ -504,7 +498,7 @@ function renderInputs(){
  setSeg('segPh',S.phases);setSeg('segInst',S.inst);$('vph').value=S.vph;
  // data status
  let src='';try{src=localStorage.getItem(LS_SRC)||'';}catch(e){}
- $('dataStat').innerHTML=(D?('<b>'+esc(D.title||'Data file')+'</b> &middot; '+D.tables.length+' table'+(D.tables.length>1?'s':'')+(src?' &middot; '+esc(src):'')):'<span style="color:#7A4300">No data loaded. Use Import → Data with password or Data from file. Until then only "By assessment" is available.</span>');
+ $('dataStat').innerHTML=D?('<b>AS/NZS 3000 data loaded:</b> '+esc(D.title||'data file')+' &middot; '+D.tables.length+' table'+(D.tables.length>1?'s':'')+(src?' &middot; '+esc(src):'')+'.'):'<b>AS/NZS 3000 Appendix C data not loaded.</b> Use Import → Data with password or Data from file. Until then only "By assessment" is available.';
  $('bDataClr').classList.toggle('hide',!D);
  // table select
  const c=candTables();
