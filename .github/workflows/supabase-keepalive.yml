@@ -26,7 +26,7 @@ jobs:
             table: profiles
           - name: mad-mtb-points
             url: https://ypcnmpnelzoxwxitwdym.supabase.co
-            key: sb_publishable_GjZtxpzDLoZdcZdDCKqneg_T7TsN
+            key: sb_publishable_GjZtxpzDLoZdcZdDCKqneg_T7TsN-xJ
             table: mad_docs
     steps:
       - name: One small database read (${{ matrix.name }})
