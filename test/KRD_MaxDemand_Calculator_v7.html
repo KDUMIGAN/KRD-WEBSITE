@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Max Demand Calculator v6</title>
+<title>Max Demand Calculator v7</title>
 <link rel="icon" id="favicon">
 <style>
 :root{--krd-grey:#414142;--krd-lime:#E3E421;--ink:#232325;--ink-2:#4A4A4D;--ink-3:#66666A;--rule:#D9D9DB;--rule-2:#EBEBEC;--field:#A8A8AC;--ground:#F3F3F2;--white:#FFFFFF;--sel:#EEEEEC;--pass-bg:#E2F0E5;--pass:#1D5A2C;--fail-bg:#F6E0DD;--fail:#8A2A1E;--bar:#E07B00;--res:#F4F4F5;--res-2:#E2E2E4}
@@ -138,9 +138,9 @@ dialog .df{padding:0 20px 20px;display:flex;justify-content:flex-end;gap:8px}
     <nav class="nav-group" aria-label="Calculators">
       <div class="nav-title">Calculators</div>
       <a class="nav-btn" href="KRD_ArcPressure_Calculator_v2.html">Arc pressure</a>
-      <a class="nav-btn" href="KRD_Cable_Sizing_Calculator_v10.html">Cable sizing</a>
+      <a class="nav-btn" href="KRD_Cable_Sizing_Calculator_v11.html">Cable sizing</a>
       <a class="nav-btn" href="KRD_EnclosureHeat_Calculator_v13.html">Enclosure heat</a>
-      <a class="nav-btn" aria-current="page" href="KRD_MaxDemand_Calculator_v6.html">Maximum demand</a>
+      <a class="nav-btn" aria-current="page" href="KRD_MaxDemand_Calculator_v7.html">Maximum demand</a>
       <div class="nav-note">More calculators appear here as they're completed.</div>
     </nav>
   </aside>
@@ -209,7 +209,7 @@ dialog .df{padding:0 20px 20px;display:flex;justify-content:flex-end;gap:8px}
 <dialog id="dlgPass">
  <div class="dh">Data with password</div>
  <div class="db">
-  <label class="f"><span>Data password</span><input type="password" id="cPass" autocomplete="current-password"></label>
+  <label class="f"><span>Data password</span><input type="password" id="cPass" name="krd-data-password" autocomplete="new-password" data-lpignore="true" data-1p-ignore></label>
   <div id="cloudErr"></div>
  </div>
  <div class="df"><button class="btn" id="cCancel">Cancel</button><button class="btn pri" id="bCloud">Get data</button></div>
@@ -642,7 +642,7 @@ function update(){R=calc();renderResults();autosave();}
 
 
 /* ---------- KRD cloud data (Supabase): the password is checked on the server, data only comes back if it matches ---------- */
-const SB_URL='https://ypcnmpnelzoxwxitwdym.supabase.co',SB_KEY='sb_publishable_GjZtxpzDLoZdcZdDCKqneg_T7TsN';
+const SB_URL='https://ypcnmpnelzoxwxitwdym.supabase.co',SB_KEY='sb_publishable_GjZtxpzDLoZdcZdDCKqneg_T7TsN-xJ';
 async function cloudGet(pass,type){
  let r;try{r=await fetch(SB_URL+'/rest/v1/rpc/calc_get',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({pass:pass,data_type:type})});}
  catch(e){throw new Error("Couldn't reach the data server. Check the internet connection.");}
