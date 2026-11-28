@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cable Sizing Calculator v8</title>
+<title>Cable Sizing Calculator v9</title>
 <style>
 :root{
   --krd-grey:#414142; --krd-lime:#E3E421;
@@ -27,7 +27,7 @@ button,input,select{font:inherit;color:inherit}
 .brand b{display:block;font-size:22px;font-weight:300}
 .nav-group{display:flex;flex-direction:column}
 .nav-title{padding:0 24px 8px;font-size:13px;color:#BDBDC0}
-.nav-btn{display:flex;align-items:center;min-height:48px;padding:0 24px;border:0;background:transparent;color:var(--white);text-align:left;cursor:pointer;font-size:15px}
+.nav-btn{display:flex;align-items:center;min-height:48px;padding:0 24px;border:0;background:transparent;color:var(--white);text-align:left;cursor:pointer;font-size:15px;text-decoration:none}
 .nav-btn:hover{background:#4D4D4E}
 .nav-btn[aria-current="page"]{background:var(--krd-lime);color:#2A2A2B;font-weight:700}
 .nav-note{padding:10px 24px 0;font-size:13px;color:#BDBDC0}
@@ -195,6 +195,7 @@ dialog::backdrop{background:rgba(35,35,37,.55)}
 .checkrow{display:flex;gap:10px;align-items:center;font-size:15px;min-height:44px}
 .checkrow input{width:20px;height:20px}
 .modal-actions{display:flex;gap:8px;justify-content:flex-end}
+.cloud{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center}.cloud input{height:44px;width:170px;border:1px solid var(--field);border-radius:0;padding:0 10px;font:inherit;background:#fff}.cloud .cerr{flex-basis:100%;font-size:13px;color:#8A2A1E}.cloud .cerr:empty{display:none}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--white);color:var(--ink);border:2px solid var(--ink);padding:12px 18px;font-size:14px;display:none;z-index:10}
 .toast.show{display:block}
 
@@ -255,7 +256,10 @@ dialog::backdrop{background:rgba(35,35,37,.55)}
     <div class="brand"><span>KRD Engineering</span><b>Calculators</b></div>
     <nav class="nav-group" aria-label="Calculators">
       <div class="nav-title">Calculators</div>
+      <a class="nav-btn" href="KRD_ArcPressure_Calculator_v2.html">Arc pressure</a>
       <button class="nav-btn" data-view="calc" aria-current="page" type="button">Cable sizing</button>
+      <a class="nav-btn" href="KRD_EnclosureHeat_Calculator_v13.html">Enclosure heat</a>
+      <a class="nav-btn" href="KRD_MaxDemand_Calculator_v5.html">Maximum demand</a>
       <div class="nav-note">More calculators appear here as they're completed.</div>
     </nav>
     <nav class="nav-group" aria-label="Data">
@@ -276,6 +280,7 @@ dialog::backdrop{background:rgba(35,35,37,.55)}
           <label class="f" style="width:64px">Rev<input data-k="rev"></label>
         </div>
         <div class="actions">
+          <span class="cloud" id="cloudTop"><input type="password" id="cPass" placeholder="Data password" aria-label="Data password" autocomplete="current-password"><button class="btn" type="button" id="bCloud">Get data</button></span>
           <button class="btn" type="button" id="btnImport">Import</button>
           <button class="btn" type="button" id="btnSave">Save</button>
           <button class="btn primary" type="button" id="btnPdf">Export PDF</button>
@@ -324,7 +329,6 @@ dialog::backdrop{background:rgba(35,35,37,.55)}
               </div>
               <p class="hint" id="setHint"></p>
               <div class="datastrip" id="dataStrip"></div>
-              <div class="grid2" id="cloudRow" style="align-items:end"><label class="f">Data password<input type="password" id="cPass" autocomplete="current-password"></label><div><button type="button" class="btn" id="bCloud">Get data</button></div></div>
               <input type="file" id="dataFile" accept=".krddata,.json,application/json" hidden>
             </div>
             <div id="srcLib" style="display:none;flex-direction:column;gap:12px">
@@ -824,8 +828,8 @@ function mainsEarth(r,cond){/* Cl 5.3.3.2 */
   return {how,tab,S:v,lim};}
 
 /* ================= NAV ================= */
-$$(".nav-btn").forEach(b=>b.addEventListener("click",()=>{
-  $$(".nav-btn").forEach(x=>x.removeAttribute("aria-current"));b.setAttribute("aria-current","page");
+$$(".nav-btn[data-view]").forEach(b=>b.addEventListener("click",()=>{
+  $$(".nav-btn[data-view]").forEach(x=>x.removeAttribute("aria-current"));b.setAttribute("aria-current","page");
   $$(".view").forEach(v=>v.classList.remove("on"));$("#view-"+b.dataset.view).classList.add("on");
   if(b.dataset.view==="lib")renderLib();}));
 
@@ -973,8 +977,8 @@ function update(){
   if(isFlex()&&S.conductor==="Al"){S.conductor="Cu";syncInputs();}$("#optAl").disabled=isFlex();
   const shortRun=num(S.length)<=3;$("#scExF").style.display=shortRun?"flex":"none";
   $("#banner").innerHTML=D3?`<b>AS/NZS 3008.1.1:2025 data loaded${D30?", plus AS/NZS 3000 earthing":""}.</b> ${D30?"":"AS/NZS 3000 data not loaded, so earth sizing uses calculation only. "}Conduit sizing not added yet.`
-    :`<b>AS/NZS 3008 data not loaded.</b> Enter the data password or use "Load data file" in the Cable section. Library cables still work.`;
-  const ds=$("#dataStrip");ds.className="datastrip"+(D3&&D30?"":" missing");$("#cloudRow").style.display=D3&&D30?"none":"grid";
+    :`<b>AS/NZS 3008 data not loaded.</b> Enter the data password at the top right, or use "Load data file" in the Cable section. Library cables still work.`;
+  const ds=$("#dataStrip");ds.className="datastrip"+(D3&&D30?"":" missing");$("#cloudTop").style.display=D3&&D30?"none":"";
   ds.innerHTML=`<span>${D3?`${esc(D3.standard)}: ${esc(D3src)}`:"AS/NZS 3008 data not loaded"}<br>${D30?`${esc(D30.standard)} (earthing): ${esc(D30src)}`:"AS/NZS 3000 data not loaded"}</span><span class="acts"><button type="button" class="linkbtn" id="dataLoad">Load data file</button>${D3||D30?`<button type="button" class="linkbtn" id="dataClear">Clear data</button>`:""}</span>`;
   $("#earthParF").style.display=S.parallel>1&&S.earthType==="core"?"flex":"none";$("#mainsF").style.display=S.mains?"grid":"none";$("#mainsDIsizeF").style.display=S.mainsDI?"flex":"none";
   renderTiles(set,opts);renderGroup(inst,set);fillLibPick();
@@ -1113,7 +1117,7 @@ function renderResults(r){earthBox(r);
     W.innerHTML=workLib(r);
     return;}
   if(r.nodata){A.className="answer none";A.innerHTML=`<div><div class="k">Selected cable</div><div class="v">Load the AS/NZS 3008 data to size this cable</div></div>`;
-    C.innerHTML=T.innerHTML=H.innerHTML="";W.innerHTML=work([["Data",'Enter the data password in the Cable section to download the 3008 tables, or use "Load data file".',""]]);$("#sizesNote").textContent="";return;}
+    C.innerHTML=T.innerHTML=H.innerHTML="";W.innerHTML=work([["Data",'Enter the data password at the top right to download the 3008 tables, or use "Load data file" in the Cable section.',""]]);$("#sizesNote").textContent="";return;}
   if(r.why.length){A.className="answer none";A.innerHTML=`<div><div class="k">Not covered by AS/NZS 3008</div><div class="v" style="font-size:20px">${esc(r.why[0])}</div></div>`;}
   else if(r.selIdx<0){A.className="answer none";A.innerHTML=`<div><div class="k">Selected cable</div><div class="v">No size passes. Add cables in parallel or change the installation.</div></div>`;}
   else{const s=r.rows[r.selIdx].s;A.className="answer";A.innerHTML=`<div><div class="k">${esc(r.set.name)}</div><div class="v">${r.par} × ${s} mm² ${S.conductor} <b>${esc(r.ins.label)}</b></div></div><div class="gov">Limited by <b>${LIMNAME[r.lim]}</b>${r.par>1?`<br>${r.par} cables in parallel`:""}</div>`;}
