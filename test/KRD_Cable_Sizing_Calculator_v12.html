@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cable Sizing Calculator v11</title>
+<title>Cable Sizing Calculator v12</title>
 <link rel="icon" id="favicon">
 <style>
 :root{
@@ -262,7 +262,7 @@ dialog::backdrop{background:rgba(35,35,37,.55)}
       <a class="nav-btn" href="KRD_ArcPressure_Calculator_v2.html">Arc pressure</a>
       <button class="nav-btn" data-view="calc" aria-current="page" type="button">Cable sizing</button>
       <a class="nav-btn" href="KRD_EnclosureHeat_Calculator_v13.html">Enclosure heat</a>
-      <a class="nav-btn" href="KRD_MaxDemand_Calculator_v7.html">Maximum demand</a>
+      <a class="nav-btn" href="KRD_MaxDemand_Calculator_v8.html">Maximum demand</a>
       <div class="nav-note">More calculators appear here as they're completed.</div>
     </nav>
     <nav class="nav-group" aria-label="Data">
@@ -528,9 +528,9 @@ dialog::backdrop{background:rgba(35,35,37,.55)}
 </dialog>
 
 <dialog id="dlgPass" aria-labelledby="passTitle">
-  <div class="modal">
+  <div class="modal" style="position:relative">
     <h2 id="passTitle">Data with password</h2>
-    <label class="f">Data password<input type="password" id="cPass" name="krd-data-password" autocomplete="new-password" data-lpignore="true" data-1p-ignore></label>
+    <label class="f">Data password<input type="text" name="username" autocomplete="username" value="KRD calculator data" readonly tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"><input type="password" id="cPass" name="password" autocomplete="current-password"></label>
     <div id="cloudErr"></div>
     <p class="hint">Downloads the AS/NZS 3008 tables and the AS/NZS 3000 earthing table. This browser remembers them.</p>
     <div class="modal-actions"><button class="btn" type="button" id="cCancel">Cancel</button><button class="btn primary" type="button" id="bCloud">Get data</button></div>

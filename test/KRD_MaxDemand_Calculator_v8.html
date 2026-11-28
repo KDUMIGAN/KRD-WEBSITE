@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Max Demand Calculator v7</title>
+<title>Max Demand Calculator v8</title>
 <link rel="icon" id="favicon">
 <style>
 :root{--krd-grey:#414142;--krd-lime:#E3E421;--ink:#232325;--ink-2:#4A4A4D;--ink-3:#66666A;--rule:#D9D9DB;--rule-2:#EBEBEC;--field:#A8A8AC;--ground:#F3F3F2;--white:#FFFFFF;--sel:#EEEEEC;--pass-bg:#E2F0E5;--pass:#1D5A2C;--fail-bg:#F6E0DD;--fail:#8A2A1E;--bar:#E07B00;--res:#F4F4F5;--res-2:#E2E2E4}
@@ -44,7 +44,7 @@ button,input,select{font:inherit;color:inherit}
 .row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--ink-2)}
 label.f>span{display:block}
-input[type=text],input[type=number],select{height:44px;border:1px solid var(--field);border-radius:0;background:#fff;padding:0 10px;width:100%;min-width:0}
+input[type=text],input[type=number],input[type=password],select{height:44px;border:1px solid var(--field);border-radius:0;background:#fff;padding:0 10px;width:100%;min-width:0}
 input:focus,select:focus,button:focus-visible{outline:2px solid var(--krd-lime);outline-offset:1px}
 .seg{display:flex;flex-wrap:wrap}
 .seg button{height:44px;padding:0 14px;border:1px solid var(--field);background:#fff;cursor:pointer;margin-right:-1px;border-radius:0}
@@ -138,9 +138,9 @@ dialog .df{padding:0 20px 20px;display:flex;justify-content:flex-end;gap:8px}
     <nav class="nav-group" aria-label="Calculators">
       <div class="nav-title">Calculators</div>
       <a class="nav-btn" href="KRD_ArcPressure_Calculator_v2.html">Arc pressure</a>
-      <a class="nav-btn" href="KRD_Cable_Sizing_Calculator_v11.html">Cable sizing</a>
+      <a class="nav-btn" href="KRD_Cable_Sizing_Calculator_v12.html">Cable sizing</a>
       <a class="nav-btn" href="KRD_EnclosureHeat_Calculator_v13.html">Enclosure heat</a>
-      <a class="nav-btn" aria-current="page" href="KRD_MaxDemand_Calculator_v7.html">Maximum demand</a>
+      <a class="nav-btn" aria-current="page" href="KRD_MaxDemand_Calculator_v8.html">Maximum demand</a>
       <div class="nav-note">More calculators appear here as they're completed.</div>
     </nav>
   </aside>
@@ -208,8 +208,8 @@ dialog .df{padding:0 20px 20px;display:flex;justify-content:flex-end;gap:8px}
 
 <dialog id="dlgPass">
  <div class="dh">Data with password</div>
- <div class="db">
-  <label class="f"><span>Data password</span><input type="password" id="cPass" name="krd-data-password" autocomplete="new-password" data-lpignore="true" data-1p-ignore></label>
+ <div class="db" style="position:relative">
+  <label class="f"><span>Data password</span><input type="text" name="username" autocomplete="username" value="KRD calculator data" readonly tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"><input type="password" id="cPass" name="password" autocomplete="current-password"></label>
   <div id="cloudErr"></div>
  </div>
  <div class="df"><button class="btn" id="cCancel">Cancel</button><button class="btn pri" id="bCloud">Get data</button></div>
