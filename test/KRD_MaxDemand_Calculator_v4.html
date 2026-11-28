@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Max Demand Calculator v3</title>
+<title>Max Demand Calculator v4</title>
 <link rel="icon" id="favicon">
 <style>
 :root{--krd-grey:#414142;--krd-lime:#E3E421;--ink:#232325;--ink-2:#4A4A4D;--ink-3:#66666A;--rule:#D9D9DB;--rule-2:#EBEBEC;--field:#A8A8AC;--ground:#F3F3F2;--white:#FFFFFF;--sel:#EEEEEC;--pass-bg:#E2F0E5;--pass:#1D5A2C;--fail-bg:#F6E0DD;--fail:#8A2A1E;--bar:#E07B00;--res:#F4F4F5;--res-2:#E2E2E4}
@@ -134,7 +134,7 @@ dialog .df{padding:0 20px 20px;display:flex;justify-content:flex-end;gap:8px}
       <div class="nav-title">Calculators</div>
       <a class="nav-btn" href="KRD_ArcPressure_Calculator_v2.html">Arc pressure</a>
       <a class="nav-btn" href="KRD_EnclosureHeat_Calculator_v13.html">Enclosure heat</a>
-      <a class="nav-btn" aria-current="page" href="KRD_MaxDemand_Calculator_v3.html">Maximum demand</a>
+      <a class="nav-btn" aria-current="page" href="KRD_MaxDemand_Calculator_v4.html">Maximum demand</a>
       <div class="nav-note">More calculators appear here as they're completed.</div>
     </nav>
   </aside>
@@ -157,9 +157,10 @@ dialog .df{padding:0 20px 20px;display:flex;justify-content:flex-end;gap:8px}
    <div class="panel" id="inputs">
     <section class="sec">
      <h2>Standards data</h2>
-     <p class="lead">AS/NZS 3000 Appendix C values aren't built into this page. Load your data file once and this browser remembers it.</p>
+     <p class="lead">AS/NZS 3000 Appendix C values aren't built into this page. Enter the data password, or load your data file. This browser remembers the data.</p>
      <div class="datastat">
       <div class="st" id="dataStat"></div>
+      <div class="row" id="cloudRow"><label class="f" style="flex:1;min-width:180px"><span>Data password</span><input type="password" id="cPass" autocomplete="current-password"></label><button class="btn sm" id="bCloud">Get data</button></div>
       <div class="row"><button class="btn sm" id="bData">Load data file</button><button class="btn sm link" id="bDataClr">Remove</button></div>
       <input type="file" id="fData" accept=".json,application/json" class="hide">
      </div>
@@ -233,7 +234,7 @@ document.getElementById('favicon').href='data:image/svg+xml,'+encodeURIComponent
 
 /* ---------- constants ---------- */
 const CALC_TYPE='krd-maxdemand-calc', CALC_VER=2, DATA_TYPE='krd-md-data';
-const LS_CALC='krd-md-calc', LS_DATA='krd-md-data';
+const LS_CALC='krd-md-calc', LS_DATA='krd-md-data', LS_SRC='krd-md-data-src';
 const STD=[6,10,16,20,25,32,40,50,63,80,100,125,160,200,250,315,400,500,630,800,1000,1250,1600,2000,2500,3200,4000,5000,6300];
 const INST={single:'Single domestic',multi:'Multiple domestic',nondom:'Non-domestic',ind:'Industrial'};
 const RULES=['full','pct','points','largestPlus','perUnit','fixed','ranked','spaPool','threshold','welding'];
@@ -488,7 +489,9 @@ function renderInputs(){
  $('mName').value=S.name;$('mJob').value=S.job;$('mRev').value=S.rev;
  setSeg('segPh',S.phases);setSeg('segInst',S.inst);$('vph').value=S.vph;
  // data status
- $('dataStat').innerHTML=D?('<b>'+esc(D.title||'Data file')+'</b> &middot; '+D.tables.length+' table'+(D.tables.length>1?'s':'')):'<span style="color:#7A4300">No data file loaded. Only "By assessment" is available.</span>';
+ let src='';try{src=localStorage.getItem(LS_SRC)||'';}catch(e){}
+ $('dataStat').innerHTML=(D?('<b>'+esc(D.title||'Data file')+'</b> &middot; '+D.tables.length+' table'+(D.tables.length>1?'s':'')+(src?' &middot; '+esc(src):'')):'<span style="color:#7A4300">No data loaded. Only "By assessment" is available.</span>')+(cloudMsg?'<div style="color:#8A2A1E;margin-top:4px">'+esc(cloudMsg)+'</div>':'');
+ $('cloudRow').classList.toggle('hide',!!D);
  $('bDataClr').classList.toggle('hide',!D);
  // table select
  const c=candTables();
@@ -624,13 +627,33 @@ function renderResults(){
 }
 function update(){R=calc();renderResults();autosave();}
 
+
+/* ---------- KRD cloud data (Supabase): the password is checked on the server, data only comes back if it matches ---------- */
+const SB_URL='https://ypcnmpnelzoxwxitwdym.supabase.co',SB_KEY='sb_publishable_GjZtxpzDLoZdcZdDCKqneg_T7TsN';
+async function cloudGet(pass,type){
+ let r;try{r=await fetch(SB_URL+'/rest/v1/rpc/calc_get',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({pass:pass,data_type:type})});}
+ catch(e){throw new Error("Couldn't reach the data server. Check the internet connection.");}
+ let b=null;try{b=await r.json();}catch(e){}
+ if(!r.ok)throw new Error(b&&/wrong password/i.test(b.message||'')?'Wrong password.':"The data server didn't answer properly"+(b&&b.message?' ('+b.message+')':'')+'.');
+ if(!b)throw new Error('That data set isn\'t on the server yet.');
+ return b;}
+let cloudMsg='';
+function setSrc(t){try{t?localStorage.setItem(LS_SRC,t):localStorage.removeItem(LS_SRC);}catch(e){}}
+async function getCloud(){const p=$('cPass').value;if(!p){cloudMsg='Enter the data password.';renderInputs();return;}
+ $('bCloud').disabled=true;cloudMsg='';
+ try{const o=await cloudGet(p,DATA_TYPE);const er=validateData(o);if(er.length)throw new Error('The server data has a problem: '+er[0]);
+  D=o;try{localStorage.setItem(LS_DATA,JSON.stringify(o));}catch(e){}setSrc('downloaded '+new Date().toLocaleDateString('en-AU'));$('cPass').value='';}
+ catch(e){cloudMsg=e.message;}
+ $('bCloud').disabled=false;renderInputs();update();}
+$('bCloud').onclick=getCloud;
+$('cPass').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();getCloud();}};
 /* ---------- data file controls ---------- */
 $('bData').onclick=()=>$('fData').click();
 $('fData').onchange=e=>{const file=e.target.files[0];if(!file)return;const rd=new FileReader();rd.onload=()=>{
  let o;try{o=JSON.parse(rd.result);}catch(err){alert('That file is not valid JSON.');return;}
  const er=validateData(o);if(er.length){alert('Data file not loaded:\n\n'+er.slice(0,12).join('\n'));return;}
- D=o;try{localStorage.setItem(LS_DATA,JSON.stringify(o));}catch(err){}renderInputs();update();};rd.readAsText(file);e.target.value='';};
-$('bDataClr').onclick=()=>{if(!confirm('Remove the data file from this browser?'))return;D=null;try{localStorage.removeItem(LS_DATA);}catch(e){}renderInputs();update();};
+ D=o;try{localStorage.setItem(LS_DATA,JSON.stringify(o));}catch(err){}setSrc('from file '+file.name);cloudMsg='';renderInputs();update();};rd.readAsText(file);e.target.value='';};
+$('bDataClr').onclick=()=>{if(!confirm('Remove the data from this browser?'))return;D=null;try{localStorage.removeItem(LS_DATA);}catch(e){}setSrc('');renderInputs();update();};
 
 /* ---------- save / import / new ---------- */
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
