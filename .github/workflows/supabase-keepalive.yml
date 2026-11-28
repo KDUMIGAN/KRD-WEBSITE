@@ -1,7 +1,9 @@
-# Keeps the free Supabase project (used by segments.html and, later, the calculators)
-# from pausing. Supabase pauses free projects after about a week with no database
-# activity, so this runs one tiny read every 3 days.
-# The URL and key are the same public ones already in segments.html.
+# Keeps the two free Supabase projects from pausing. Supabase pauses free projects
+# after about a week with no database activity, so this runs one tiny read on each
+# every 3 days.
+#   - KRD Segments: used by segments.html
+#   - mad-mtb-points: used by mad-points.html, and later the calculators' data
+# The URLs and keys are the same public ones already in those pages.
 name: Supabase keep-alive
 
 on:
@@ -14,14 +16,27 @@ permissions: {}
 jobs:
   ping:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: KRD Segments
+            url: https://egizmfsaljkalwvvtgcw.supabase.co
+            key: sb_publishable_uz1UwCanAM38rF4E_LJJpQ_3B4aCiQ5
+            table: profiles
+          - name: mad-mtb-points
+            url: https://ypcnmpnelzoxwxitwdym.supabase.co
+            key: sb_publishable_GjZtxpzDLoZdcZdDCKqneg_T7TsN
+            table: mad_docs
     steps:
-      - name: One small database read
+      - name: One small database read (${{ matrix.name }})
         env:
-          SB_URL: https://egizmfsaljkalwvvtgcw.supabase.co
-          SB_KEY: sb_publishable_uz1UwCanAM38rF4E_LJJpQ_3B4aCiQ5
+          SB_URL: ${{ matrix.url }}
+          SB_KEY: ${{ matrix.key }}
+          SB_TABLE: ${{ matrix.table }}
         run: |
           code=$(curl -s -o /dev/null -w "%{http_code}" \
             -H "apikey: $SB_KEY" \
-            "$SB_URL/rest/v1/profiles?select=id&limit=1")
+            "$SB_URL/rest/v1/$SB_TABLE?select=*&limit=1")
           echo "Supabase answered HTTP $code"
           [ "$code" = "200" ] || exit 1
