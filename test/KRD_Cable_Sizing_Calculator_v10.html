@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cable Sizing Calculator v9</title>
+<title>Cable Sizing Calculator v10</title>
 <style>
 :root{
   --krd-grey:#414142; --krd-lime:#E3E421;
@@ -196,6 +196,7 @@ dialog::backdrop{background:rgba(35,35,37,.55)}
 .checkrow input{width:20px;height:20px}
 .modal-actions{display:flex;gap:8px;justify-content:flex-end}
 .cloud{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center}.cloud input{height:44px;width:170px;border:1px solid var(--field);border-radius:0;padding:0 10px;font:inherit;background:#fff}.cloud .cerr{flex-basis:100%;font-size:13px;color:#8A2A1E}.cloud .cerr:empty{display:none}
+.impwrap{position:relative;display:inline-flex}.imenu{position:absolute;top:calc(100% + 4px);right:0;z-index:30;background:#fff;border:1px solid #414142;min-width:220px;display:flex;flex-direction:column;box-shadow:0 6px 18px rgba(0,0,0,.14)}.imenu[hidden]{display:none}.imenu button{min-height:44px;text-align:left;padding:0 14px;border:0;background:#fff;cursor:pointer;font:inherit;font-weight:400;color:#232325}.imenu button+button{border-top:1px solid #EBEBEC}.imenu button:hover,.imenu button:focus-visible{background:#EEEEEC}#cloudErr{font-size:13px;color:#8A2A1E}#cloudErr:empty{display:none}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--white);color:var(--ink);border:2px solid var(--ink);padding:12px 18px;font-size:14px;display:none;z-index:10}
 .toast.show{display:block}
 
@@ -259,7 +260,7 @@ dialog::backdrop{background:rgba(35,35,37,.55)}
       <a class="nav-btn" href="KRD_ArcPressure_Calculator_v2.html">Arc pressure</a>
       <button class="nav-btn" data-view="calc" aria-current="page" type="button">Cable sizing</button>
       <a class="nav-btn" href="KRD_EnclosureHeat_Calculator_v13.html">Enclosure heat</a>
-      <a class="nav-btn" href="KRD_MaxDemand_Calculator_v5.html">Maximum demand</a>
+      <a class="nav-btn" href="KRD_MaxDemand_Calculator_v6.html">Maximum demand</a>
       <div class="nav-note">More calculators appear here as they're completed.</div>
     </nav>
     <nav class="nav-group" aria-label="Data">
@@ -280,8 +281,7 @@ dialog::backdrop{background:rgba(35,35,37,.55)}
           <label class="f" style="width:64px">Rev<input data-k="rev"></label>
         </div>
         <div class="actions">
-          <span class="cloud" id="cloudTop"><input type="password" id="cPass" placeholder="Data password" aria-label="Data password" autocomplete="current-password"><button class="btn" type="button" id="bCloud">Get data</button></span>
-          <button class="btn" type="button" id="btnImport">Import</button>
+          <span class="impwrap"><button class="btn" type="button" id="btnImport" aria-haspopup="menu" aria-expanded="false">Import ▾</button><div class="imenu" id="impMenu" role="menu" hidden><button type="button" role="menuitem" data-imp="calc">Saved calculation</button><button type="button" role="menuitem" data-imp="file">Data from file</button><button type="button" role="menuitem" data-imp="pass">Data with password</button></div></span>
           <button class="btn" type="button" id="btnSave">Save</button>
           <button class="btn primary" type="button" id="btnPdf">Export PDF</button>
           <input type="file" id="fileImport" accept=".json,application/json" hidden>
@@ -525,6 +525,16 @@ dialog::backdrop{background:rgba(35,35,37,.55)}
   </form>
 </dialog>
 
+<dialog id="dlgPass" aria-labelledby="passTitle">
+  <div class="modal">
+    <h2 id="passTitle">Data with password</h2>
+    <label class="f">Data password<input type="password" id="cPass" autocomplete="current-password"></label>
+    <div id="cloudErr"></div>
+    <p class="hint">Downloads the AS/NZS 3008 tables and the AS/NZS 3000 earthing table. This browser remembers them.</p>
+    <div class="modal-actions"><button class="btn" type="button" id="cCancel">Cancel</button><button class="btn primary" type="button" id="bCloud">Get data</button></div>
+  </div>
+</dialog>
+
 <div id="report"></div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -693,12 +703,13 @@ async function cloudGet(pass,type){
  if(!r.ok)throw new Error(b&&/wrong password/i.test(b.message||'')?'Wrong password.':"The data server didn't answer properly"+(b&&b.message?' ('+b.message+')':'')+'.');
  if(!b)throw new Error('That data set isn\'t on the server yet.');
  return b;}
-async function getCloud(){const p=$("#cPass").value;if(!p){toast("Enter the data password.");return;}
-  $("#bCloud").disabled=true;let got=0;
+async function getCloud(){const p=$("#cPass").value,er=$("#cloudErr");if(!p){er.textContent="Enter the data password.";return;}
+  $("#bCloud").disabled=true;er.textContent="";let got=0;
   try{for(const [type,key] of [["krd-as3008-data",DATA_KEY],["krd-as3000-data",DATA2_KEY]]){const d=await cloudGet(p,type);if(setData(d,"downloaded "+new Date().toLocaleDateString("en-AU"))){store.set(key,JSON.stringify(d));got++;}}
-    $("#cPass").value="";toast(got===2?"AS/NZS 3008 and 3000 data downloaded and remembered":"Some data didn't download");}
-  catch(e){toast(e.message);}
-  $("#bCloud").disabled=false;update();}
+    $("#cPass").value="";$("#dlgPass").close();toast(got===2?"AS/NZS 3008 and 3000 data downloaded and remembered":"Some data didn't download");update();}
+  catch(e){er.textContent=e.message;}
+  $("#bCloud").disabled=false;}
+$("#cCancel").addEventListener("click",()=>$("#dlgPass").close());
 $("#bCloud").addEventListener("click",getCloud);
 $("#cPass").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();getCloud();}});
 const TB=n=>D3&&D3.t[n];
@@ -868,7 +879,6 @@ function renderTiles(set,opts){
     <div><strong>${esc(o.title)}</strong><span>${esc(o.desc)}</span></div></button>`).join("");}
 $("#tiles").addEventListener("click",e=>{const t=e.target.closest(".tile");if(!t)return;S.install=t.dataset.id;update();});
 $("#dataStrip").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
-  if(b.id==="dataLoad")$("#dataFile").click();
   if(b.id==="dataClear"&&confirm("Remove the AS/NZS 3008 and 3000 data from this browser? Get it again with the data password or a data file.")){try{localStorage.removeItem(DATA_KEY);localStorage.removeItem(DATA2_KEY);}catch(err){}D3=null;D3src="";D30=null;D30src="";update();toast("3008 data cleared from this browser");}});
 $("#dataFile").addEventListener("change",e=>readJSON(e.target,(d,n)=>{const w=d&&setData(d,"loaded from "+n);if(!w){toast("That isn't an AS/NZS 3008 or 3000 data file.");return;}
   const ok=store.set(w==="3008"?DATA_KEY:DATA2_KEY,JSON.stringify(d));update();toast(`${w} data ${ok?"loaded and remembered":"loaded for this session"}`);}));
@@ -977,9 +987,9 @@ function update(){
   if(isFlex()&&S.conductor==="Al"){S.conductor="Cu";syncInputs();}$("#optAl").disabled=isFlex();
   const shortRun=num(S.length)<=3;$("#scExF").style.display=shortRun?"flex":"none";
   $("#banner").innerHTML=D3?`<b>AS/NZS 3008.1.1:2025 data loaded${D30?", plus AS/NZS 3000 earthing":""}.</b> ${D30?"":"AS/NZS 3000 data not loaded, so earth sizing uses calculation only. "}Conduit sizing not added yet.`
-    :`<b>AS/NZS 3008 data not loaded.</b> Enter the data password at the top right, or use "Load data file" in the Cable section. Library cables still work.`;
-  const ds=$("#dataStrip");ds.className="datastrip"+(D3&&D30?"":" missing");$("#cloudTop").style.display=D3&&D30?"none":"";
-  ds.innerHTML=`<span>${D3?`${esc(D3.standard)}: ${esc(D3src)}`:"AS/NZS 3008 data not loaded"}<br>${D30?`${esc(D30.standard)} (earthing): ${esc(D30src)}`:"AS/NZS 3000 data not loaded"}</span><span class="acts"><button type="button" class="linkbtn" id="dataLoad">Load data file</button>${D3||D30?`<button type="button" class="linkbtn" id="dataClear">Clear data</button>`:""}</span>`;
+    :`<b>AS/NZS 3008 data not loaded.</b> Use Import → Data with password or Data from file. Library cables still work.`;
+  const ds=$("#dataStrip");ds.className="datastrip"+(D3&&D30?"":" missing");
+  ds.innerHTML=`<span>${D3?`${esc(D3.standard)}: ${esc(D3src)}`:"AS/NZS 3008 data not loaded"}<br>${D30?`${esc(D30.standard)} (earthing): ${esc(D30src)}`:"AS/NZS 3000 data not loaded"}</span><span class="acts">${D3||D30?`<button type="button" class="linkbtn" id="dataClear">Clear data</button>`:""}</span>`;
   $("#earthParF").style.display=S.parallel>1&&S.earthType==="core"?"flex":"none";$("#mainsF").style.display=S.mains?"grid":"none";$("#mainsDIsizeF").style.display=S.mainsDI?"flex":"none";
   renderTiles(set,opts);renderGroup(inst,set);fillLibPick();
   const r=compute();renderResults(r);
@@ -1117,7 +1127,7 @@ function renderResults(r){earthBox(r);
     W.innerHTML=workLib(r);
     return;}
   if(r.nodata){A.className="answer none";A.innerHTML=`<div><div class="k">Selected cable</div><div class="v">Load the AS/NZS 3008 data to size this cable</div></div>`;
-    C.innerHTML=T.innerHTML=H.innerHTML="";W.innerHTML=work([["Data",'Enter the data password at the top right to download the 3008 tables, or use "Load data file" in the Cable section.',""]]);$("#sizesNote").textContent="";return;}
+    C.innerHTML=T.innerHTML=H.innerHTML="";W.innerHTML=work([["Data",'Use Import → Data with password or Data from file to load the 3008 tables.',""]]);$("#sizesNote").textContent="";return;}
   if(r.why.length){A.className="answer none";A.innerHTML=`<div><div class="k">Not covered by AS/NZS 3008</div><div class="v" style="font-size:20px">${esc(r.why[0])}</div></div>`;}
   else if(r.selIdx<0){A.className="answer none";A.innerHTML=`<div><div class="k">Selected cable</div><div class="v">No size passes. Add cables in parallel or change the installation.</div></div>`;}
   else{const s=r.rows[r.selIdx].s;A.className="answer";A.innerHTML=`<div><div class="k">${esc(r.set.name)}</div><div class="v">${r.par} × ${s} mm² ${S.conductor} <b>${esc(r.ins.label)}</b></div></div><div class="gov">Limited by <b>${LIMNAME[r.lim]}</b>${r.par>1?`<br>${r.par} cables in parallel`:""}</div>`;}
@@ -1169,7 +1179,17 @@ function download(name,obj){const b=new Blob([JSON.stringify(obj,null,2)],{type:
   a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
 function readJSON(input,cb){const f=input.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{let d=null;try{d=JSON.parse(rd.result);}catch(e){}cb(d,f.name);input.value="";};rd.readAsText(f);}
 $("#btnSave").addEventListener("click",()=>{download(safeName(S.name)+".krdcalc.json",{type:"krd-cable-calc",version:6,saved:new Date().toISOString(),calc:S});toast("Calculation saved");});
-$("#btnImport").addEventListener("click",()=>$("#fileImport").click());
+
+/* ---------- Import menu ---------- */
+const impBtn=document.getElementById('btnImport'),impMenu=document.getElementById('impMenu');
+function impShow(on){impMenu.hidden=!on;impBtn.setAttribute('aria-expanded',String(on));if(on){const f=impMenu.querySelector('button');if(f)f.focus();}}
+impBtn.addEventListener('click',e=>{e.stopPropagation();impShow(impMenu.hidden);});
+document.addEventListener('click',e=>{if(!impMenu.hidden&&!impMenu.contains(e.target))impShow(false);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!impMenu.hidden){impShow(false);impBtn.focus();}});
+impMenu.addEventListener('click',e=>{const b=e.target.closest('[data-imp]');if(!b)return;impShow(false);
+ if(b.dataset.imp==='calc')document.getElementById('fileImport').click();
+ else if(b.dataset.imp==='file')document.getElementById('dataFile').click();
+ else{document.getElementById('cPass').value='';document.getElementById('cloudErr').textContent='';document.getElementById('dlgPass').showModal();document.getElementById('cPass').focus();}});
 $("#fileImport").addEventListener("change",e=>readJSON(e.target,(d,n)=>{if(!d||d.type!=="krd-cable-calc"||!d.calc){toast("That file isn't a saved cable calculation.");return;}
   S=Object.assign({},DEFAULTS,d.calc);syncInputs();update();toast("Opened "+n);}));
 $("#libSave").addEventListener("click",()=>{download("cable-library.krdlib.json",{type:"krd-cable-library",version:1,cables:LIB});toast("Library saved");});
