@@ -844,7 +844,7 @@ function body() {
 function editControl() {
   if (S.canWrite) return `<button class="hbtn" data-act="lock">Lock editing</button>`;
   if (!S.ui.unlock) return `<button class="hbtn" data-act="editOpen">Edit</button>`;
-  return `<span class="row unlock"><label for="editPass" class="small">Editor password</label><input id="editPass" type="password" autocomplete="current-password"><button class="hbtn" data-act="unlock" ${S.checking ? 'disabled' : ''}>${S.checking ? 'Checking…' : 'Unlock'}</button><button class="hbtn ghostd" data-act="editCancel">Cancel</button></span>`;
+  return `<span class="row unlock"><label for="editPass" class="small">Editor password</label><input type="text" name="username" autocomplete="username" value="MAD MTB editor" readonly tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"><input id="editPass" type="password" name="password" autocomplete="current-password"><button class="hbtn" data-act="unlock" ${S.checking ? 'disabled' : ''}>${S.checking ? 'Checking…' : 'Unlock'}</button><button class="hbtn ghostd" data-act="editCancel">Cancel</button></span>`;
 }
 async function unlockEditing() {
   const el = document.getElementById('editPass'); const pass = el ? el.value : '';

@@ -184,7 +184,8 @@ dialog label.c{display:flex;gap:10px;align-items:center;margin:8px 0}
 
 <dialog id="dlgSign">
  <h2>Sign in to edit</h2>
- <label class="f"><span>Password</span><input type="password" id="signPass" autocomplete="current-password"></label>
+ <input type="text" name="username" autocomplete="username" value="MCC race sheet" readonly tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
+ <label class="f"><span>Password</span><input type="password" id="signPass" name="password" autocomplete="current-password"></label>
  <div class="disc" id="signMsg"></div>
  <div class="acts"><button class="btn" data-close>Cancel</button><button class="btn pri" id="signGo">Sign in</button></div>
 </dialog>
