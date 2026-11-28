@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arc Pressure Calculator v3</title>
+<title>Arc Pressure Calculator v4</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%2256 53 508 508%22%3E%3Crect x=%2256.62%22 y=%2253.78%22 width=%22507.117%22 height=%22507.117%22 fill=%22#E3E421%22/%3E%3Cg fill=%22#fff%22%3E%3Cpolygon points=%22238.084 529.72 155.219 446.854 237.891 364.18 194.796 364.18 118.271 440.704 118.271 364.18 87.796 364.18 87.796 482.802 118.101 452.833 194.989 529.72 238.084 529.72%22/%3E%3Cpath d=%22M387.531,529.409l-44.055-56.629c22.844-1.497,40.962-19.557,40.962-41.602v-25.028c0-23.021-19.745-41.751-44.013-41.751h-91.827v30.475h91.827c7.464,0,13.538,5.059,13.538,11.276v25.028c0,6.217-6.074,11.274-13.538,11.274h-91.827v30.475h55.211l43.941,56.482h39.78Z%22/%3E%3Cpath d=%22M462.739,364.464h-64.437v30.929h64.437c21.444,0,38.891,17.448,38.891,38.891v25.34c0,21.444-17.448,38.891-38.891,38.891h-64.437v30.929h64.437c38.499,0,69.82-31.321,69.82-69.82v-25.34c0-38.499-31.321-69.82-69.82-69.82Z%22/%3E%3C/g%3E%3C/svg%3E">
 <style>
 :root{
@@ -251,7 +251,8 @@ dialog::backdrop{background:rgba(35,35,37,.55)}
 .items.slim{min-width:560px}
 .checkrow.sm{min-height:36px;font-size:14px;flex-wrap:wrap}
 .checkrow select{min-height:36px;padding:0 8px;border:1px solid var(--field);border-radius:0;background:var(--white);font-size:14px}
-.datastat{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.demo{background:var(--res-2);color:var(--ink);border-bottom:1px solid var(--rule);padding:8px 32px;font-size:13px}.demo b{font-weight:700}.demo .linkbtn{padding:0 4px;font-size:13px}
+@media (max-width:760px){.demo{padding:8px 16px}}
 .datastat .st{font-size:14px;flex:1;min-width:200px}
 .warnrow{color:#7A4300}
 table.bal tr.limrow td:last-child{box-shadow:inset -4px 0 0 var(--bar)}
@@ -264,7 +265,7 @@ table.bal tr.limrow td:last-child{box-shadow:inset -4px 0 0 var(--bar)}
     <div class="brand"><div class="brand-logo" id="brandLogo"></div><b>Calculators</b></div>
     <nav class="nav-group" aria-label="Calculators">
       <div class="nav-title">Calculators</div>
-      <a class="nav-btn" aria-current="page" href="KRD_ArcPressure_Calculator_v3.html">Arc pressure</a>
+      <a class="nav-btn" aria-current="page" href="KRD_ArcPressure_Calculator_v4.html">Arc pressure</a>
       <a class="nav-btn" href="KRD_Cable_Sizing_Calculator_v13.html">Cable sizing</a>
       <a class="nav-btn" href="KRD_EnclosureHeat_Calculator_v13.html">Enclosure heat</a>
       <a class="nav-btn" href="KRD_MaxDemand_Calculator_v8.html">Maximum demand</a>
@@ -273,6 +274,7 @@ table.bal tr.limrow td:last-child{box-shadow:inset -4px 0 0 var(--bar)}
   </aside>
 
   <div class="main-col">
+    <div class="demo" role="note"><span id="dataStat"></span> <button class="linkbtn" type="button" id="btnDataClr">Remove data</button></div>
     <header class="top">
       <div class="top-fields">
         <label class="f" style="width:300px">Calculation name<input data-k="name"></label>
@@ -292,14 +294,6 @@ table.bal tr.limrow td:last-child{box-shadow:inset -4px 0 0 var(--bar)}
 
     <div class="calc-grid">
       <div class="panel" aria-label="Inputs">
-        <div class="sec">
-          <h2>Standards data</h2>
-          <p class="lead">Only needed to calculate the arcing current. IEEE 1584-2018 coefficients aren't built into this page: use Import → Data with password or Data from file. Not needed where you enter the arcing current from a study.</p>
-          <div class="datastat">
-            <div class="st" id="dataStat"></div>
-            <button class="linkbtn" type="button" id="btnDataClr">Remove</button>
-          </div>
-        </div>
 
         <div class="sec">
           <h2>General</h2>
@@ -594,7 +588,7 @@ function syncInputs(){$$("[data-k]").forEach(el=>{el.value=S[el.dataset.k]==null
 $$("[data-k]").forEach(el=>el.addEventListener("input",()=>{S[el.dataset.k]=el.value;update();}));
 
 function renderData(){
-  $("#dataStat").innerHTML=D?`<b>${esc(D.title||"Data file")}</b> &middot; ${Object.keys(D.configs).filter(k=>CFGS.includes(k)).join(", ")}`:'<span class="warnrow">No IEEE 1584 data loaded. Compartments set to "Calculate (IEEE 1584)" need it; "Enter from study" doesn\'t.</span>';
+  $("#dataStat").innerHTML=D?`<b>IEEE 1584 data loaded:</b> ${esc(D.title||"data file")} &middot; ${Object.keys(D.configs).filter(k=>CFGS.includes(k)).join(", ")}.`:'<b>IEEE 1584 data not loaded.</b> Only needed for compartments set to Calculate (IEEE 1584). Use Import → Data with password or Data from file.';
   $("#btnDataClr").hidden=!D;}
 /* ---------- KRD cloud data (Supabase): the password is checked on the server, data only comes back if it matches ---------- */
 const SB_URL='https://ypcnmpnelzoxwxitwdym.supabase.co',SB_KEY='sb_publishable_GjZtxpzDLoZdcZdDCKqneg_T7TsN-xJ';
