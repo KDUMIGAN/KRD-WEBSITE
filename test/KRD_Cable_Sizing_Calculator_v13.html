@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cable Sizing Calculator v12</title>
+<title>Cable Sizing Calculator v13</title>
 <link rel="icon" id="favicon">
 <style>
 :root{
@@ -31,6 +31,8 @@ button,input,select{font:inherit;color:inherit}
 .nav-btn{display:flex;align-items:center;min-height:48px;padding:0 24px;border:0;background:transparent;color:var(--white);text-align:left;cursor:pointer;font-size:15px;text-decoration:none}
 .nav-btn:hover{background:#4D4D4E}
 .nav-btn[aria-current="page"]{background:var(--krd-lime);color:#2A2A2B;font-weight:700}
+.nav-btn.nav-sub{min-height:40px;padding-left:44px;font-size:14px}
+.nav-btn.parent-on{background:#4D4D4E;font-weight:700}
 .nav-note{padding:10px 24px 0;font-size:13px;color:#BDBDC0}
 
 .main-col{display:flex;flex-direction:column;min-width:0}
@@ -243,7 +245,9 @@ dialog::backdrop{background:rgba(35,35,37,.55)}
   .side{flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px 0;gap:8px}
   .nav-title,.nav-note{display:none}
   .brand-logo svg{width:120px;margin-bottom:4px}
-  .nav-group{flex-direction:row}
+  .nav-group{flex-direction:row;flex-wrap:wrap}
+  .nav-btn{min-height:40px;padding:0 14px}
+  .nav-btn.nav-sub{min-height:40px;padding-left:14px}
   .top,.calc-grid,.lib-grid,.lib-head{padding-left:16px;padding-right:16px}
   .grid3,.tiles,.tiles.three{grid-template-columns:minmax(0,1fr)}
   .tiles.four,.tiles.five{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -261,13 +265,10 @@ dialog::backdrop{background:rgba(35,35,37,.55)}
       <div class="nav-title">Calculators</div>
       <a class="nav-btn" href="KRD_ArcPressure_Calculator_v2.html">Arc pressure</a>
       <button class="nav-btn" data-view="calc" aria-current="page" type="button">Cable sizing</button>
+      <button class="nav-btn nav-sub" data-view="lib" type="button">Cable library</button>
       <a class="nav-btn" href="KRD_EnclosureHeat_Calculator_v13.html">Enclosure heat</a>
       <a class="nav-btn" href="KRD_MaxDemand_Calculator_v8.html">Maximum demand</a>
       <div class="nav-note">More calculators appear here as they're completed.</div>
-    </nav>
-    <nav class="nav-group" aria-label="Data">
-      <div class="nav-title">Data</div>
-      <button class="nav-btn" data-view="lib" type="button">Cable library</button>
     </nav>
   </aside>
 
@@ -869,7 +870,8 @@ function mainsEarth(r,cond){/* Cl 5.3.3.2 */
 
 /* ================= NAV ================= */
 $$(".nav-btn[data-view]").forEach(b=>b.addEventListener("click",()=>{
-  $$(".nav-btn[data-view]").forEach(x=>x.removeAttribute("aria-current"));b.setAttribute("aria-current","page");
+  $$(".nav-btn[data-view]").forEach(x=>{x.removeAttribute("aria-current");x.classList.remove("parent-on");});b.setAttribute("aria-current","page");
+  if(b.dataset.view==="lib")$('.nav-btn[data-view="calc"]').classList.add("parent-on");
   $$(".view").forEach(v=>v.classList.remove("on"));$("#view-"+b.dataset.view).classList.add("on");
   if(b.dataset.view==="lib")renderLib();}));
 
