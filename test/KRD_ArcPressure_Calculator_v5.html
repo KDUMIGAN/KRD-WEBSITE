@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arc Pressure Calculator v4</title>
+<title>Arc Pressure Calculator v5</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%2256 53 508 508%22%3E%3Crect x=%2256.62%22 y=%2253.78%22 width=%22507.117%22 height=%22507.117%22 fill=%22#E3E421%22/%3E%3Cg fill=%22#fff%22%3E%3Cpolygon points=%22238.084 529.72 155.219 446.854 237.891 364.18 194.796 364.18 118.271 440.704 118.271 364.18 87.796 364.18 87.796 482.802 118.101 452.833 194.989 529.72 238.084 529.72%22/%3E%3Cpath d=%22M387.531,529.409l-44.055-56.629c22.844-1.497,40.962-19.557,40.962-41.602v-25.028c0-23.021-19.745-41.751-44.013-41.751h-91.827v30.475h91.827c7.464,0,13.538,5.059,13.538,11.276v25.028c0,6.217-6.074,11.274-13.538,11.274h-91.827v30.475h55.211l43.941,56.482h39.78Z%22/%3E%3Cpath d=%22M462.739,364.464h-64.437v30.929h64.437c21.444,0,38.891,17.448,38.891,38.891v25.34c0,21.444-17.448,38.891-38.891,38.891h-64.437v30.929h64.437c38.499,0,69.82-31.321,69.82-69.82v-25.34c0-38.499-31.321-69.82-69.82-69.82Z%22/%3E%3C/g%3E%3C/svg%3E">
 <style>
 :root{
@@ -265,7 +265,7 @@ table.bal tr.limrow td:last-child{box-shadow:inset -4px 0 0 var(--bar)}
     <div class="brand"><div class="brand-logo" id="brandLogo"></div><b>Calculators</b></div>
     <nav class="nav-group" aria-label="Calculators">
       <div class="nav-title">Calculators</div>
-      <a class="nav-btn" aria-current="page" href="KRD_ArcPressure_Calculator_v4.html">Arc pressure</a>
+      <a class="nav-btn" aria-current="page" href="KRD_ArcPressure_Calculator_v5.html">Arc pressure</a>
       <a class="nav-btn" href="KRD_Cable_Sizing_Calculator_v13.html">Cable sizing</a>
       <a class="nav-btn" href="KRD_EnclosureHeat_Calculator_v13.html">Enclosure heat</a>
       <a class="nav-btn" href="KRD_MaxDemand_Calculator_v9.html">Maximum demand</a>
@@ -515,6 +515,7 @@ function compute(){
   if(!(G.kp>0&&G.kp<=1))W(`Heat transfer factor kp ${tr(G.kp)} is outside 0 to 1.`);
   if(!(G.ga>1))W(`Adiabatic constant γ must be above 1.`);
   if(!(G.pa>0))W("Ambient pressure must be above 0.");
+  I("Arcing current and arc voltage assume a three-phase AC system. IEEE 1584-2018 does not cover DC (Clause 4.12); for single-phase it allows the single-phase fault current and voltage to be used, which is expected to be conservative (Clause 4.11).");
   if(!D&&S.comps.some(c=>{const so=supOf(c);return (so.loop?c:so.c).sup.iam==="calc";}))W("No IEEE 1584-2018 data loaded, so compartments set to Calculate (IEEE 1584) can't be calculated. Use Import → Data with password or Data from file, or enter the arcing current from a study.");
   /* per compartment: supply, arcing current, arc power */
   const A={};
@@ -544,6 +545,8 @@ function compute(){
       const ir=lv?RANGE.ibfLV:RANGE.ibfHV,gr=lv?RANGE.gLV:RANGE.gHV;
       if(a.Ibf<ir[0]||a.Ibf>ir[1])W(`${L}: Ibf ${f2(a.Ibf)} kA is outside the IEEE 1584-2018 range of ${ir[0]} to ${ir[1]} kA at this voltage.`);
       if(a.Gap<gr[0]||a.Gap>gr[1])W(`${L}: gap ${tr(a.Gap)} mm is outside the IEEE 1584-2018 range of ${gr[0]} to ${gr[1]} mm at this voltage.`);
+      const wd=num(c.W,NaN);if(wd>0&&a.Gap>0&&wd<=4*a.Gap)W(`${L}: width ${tr(wd)} mm is not more than 4 × the ${tr(a.Gap)} mm gap (${tr(4*a.Gap)} mm). IEEE 1584-2018 Clause 4.2 expects the enclosure to be wider than this, so the calculated arcing current is outside the model.`);
+      if(a.Voc<=0.24&&a.Ibf<2)I(`${L}: at ${tr(a.Voc*1000)} V with ${f2(a.Ibf)} kA available, a sustained arc is possible but less likely (IEEE 1584-2018 Clause 4.3).`);
       a.arc=arcing(c.cfg,a.Voc,a.Ibf,a.Gap);
       if(!(a.arc.ia>0)||!(a.arc.iamin>0)){a.ok=false;W(`${L}: arcing current didn't calculate (check the data file and inputs).`);}
       else{if(a.arc.ia>a.Ibf+1e-9)W(`${L}: arcing current ${f2(a.arc.ia)} kA is above Ibf ${f2(a.Ibf)} kA, which isn't physically possible. Check the inputs and data file.`);
