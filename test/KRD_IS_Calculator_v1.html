@@ -1,0 +1,962 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Intrinsically Safe Calculator v1</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%2256 53 508 508%22%3E%3Crect x=%2256.62%22 y=%2253.78%22 width=%22507.117%22 height=%22507.117%22 fill=%22#E3E421%22/%3E%3Cg fill=%22#fff%22%3E%3Cpolygon points=%22238.084 529.72 155.219 446.854 237.891 364.18 194.796 364.18 118.271 440.704 118.271 364.18 87.796 364.18 87.796 482.802 118.101 452.833 194.989 529.72 238.084 529.72%22/%3E%3Cpath d=%22M387.531,529.409l-44.055-56.629c22.844-1.497,40.962-19.557,40.962-41.602v-25.028c0-23.021-19.745-41.751-44.013-41.751h-91.827v30.475h91.827c7.464,0,13.538,5.059,13.538,11.276v25.028c0,6.217-6.074,11.274-13.538,11.274h-91.827v30.475h55.211l43.941,56.482h39.78Z%22/%3E%3Cpath d=%22M462.739,364.464h-64.437v30.929h64.437c21.444,0,38.891,17.448,38.891,38.891v25.34c0,21.444-17.448,38.891-38.891,38.891h-64.437v30.929h64.437c38.499,0,69.82-31.321,69.82-69.82v-25.34c0-38.499-31.321-69.82-69.82-69.82Z%22/%3E%3C/g%3E%3C/svg%3E">
+<style>
+:root{
+  --krd-grey:#414142; --krd-lime:#E3E421;
+  --ink:#232325; --ink-2:#4A4A4D; --ink-3:#66666A;
+  --rule:#D9D9DB; --rule-2:#EBEBEC; --field:#A8A8AC; --ground:#F3F3F2; --white:#FFFFFF;
+  --sel:#EEEEEC; --dark:#2F2F31;
+  --pass-bg:#E2F0E5; --pass:#1D5A2C; --fail-bg:#F6E0DD; --fail:#8A2A1E;
+  --bar:#E07B00; --res:#F4F4F5; --res-2:#E2E2E4;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--ink);background:var(--ground);font-variant-numeric:tabular-nums;font-size:15px;line-height:1.4}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #1F5FAD;outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+.side{background:var(--krd-grey);color:var(--white);padding:28px 0;display:flex;flex-direction:column;gap:28px}
+.brand{padding:0 24px}
+.brand span{display:block;font-size:14px;color:var(--krd-lime);font-weight:700}
+.brand b{display:block;font-size:22px;font-weight:300}
+.brand-logo svg{width:180px;height:auto;display:block;margin-bottom:12px}
+.nav-group{display:flex;flex-direction:column}
+.nav-title{padding:0 24px 8px;font-size:13px;color:#BDBDC0}
+.nav-btn{display:flex;align-items:center;min-height:48px;padding:0 24px;border:0;background:transparent;color:var(--white);text-align:left;cursor:pointer;font-size:15px;text-decoration:none}
+.nav-btn:not([aria-current]):hover{background:rgba(255,255,255,.08)}
+.nav-btn[aria-current="page"]{background:var(--krd-lime);color:#2A2A2B;font-weight:700}
+.nav-note{padding:10px 24px 0;font-size:13px;color:#BDBDC0}
+
+.main-col{display:flex;flex-direction:column;min-width:0}
+.top{background:var(--white);border-bottom:1px solid var(--rule);padding:16px 32px;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.top-fields{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink-2)}
+.f input,.f select{min-height:44px;padding:0 10px;border:1px solid var(--field);border-radius:0;background:var(--white);font-size:15px;color:var(--ink);width:100%}
+.f input:focus,.f select:focus{border-color:var(--ink)}
+.btn{min-height:44px;padding:0 18px;border:1px solid var(--field);border-radius:0;background:var(--white);color:var(--ink);font-weight:700;cursor:pointer}
+.btn:hover{background:var(--ground)}
+.btn.primary{border:2px solid var(--ink);padding:0 17px}
+.btn.sm{min-height:36px;padding:0 12px;font-size:13px}
+.linkbtn{border:0;background:none;padding:6px 4px;font-weight:700;text-decoration:underline;cursor:pointer;color:var(--ink);font-size:14px}
+
+.calc-grid{padding:28px 32px 48px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start}
+.panel{background:var(--white);border:1px solid var(--rule)}
+.sec{padding:20px 24px;border-bottom:1px solid var(--rule);display:flex;flex-direction:column;gap:14px}
+.sec:last-child{border-bottom:0}
+.sec h2{margin:0;font-size:17px;font-weight:700}
+.sec .lead{margin:-8px 0 0;font-size:13px;color:var(--ink-3)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.span2{grid-column:span 2}
+.hint{font-size:13px;color:var(--ink-3);margin:0}
+
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--field);background:var(--white)}
+.seg button{min-height:42px;border:0;background:var(--white);cursor:pointer;font-size:14px;padding:0 8px}
+.seg button+button{border-left:1px solid var(--field)}
+.seg button[aria-pressed="true"]{background:var(--sel);font-weight:700;box-shadow:inset 0 0 0 2px var(--ink)}
+.seg-wrap{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink-2)}
+
+.drawwrap{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:16px;align-items:start}
+#draw svg{width:100%;height:auto;display:block;max-height:420px}
+#draw rect[data-cid]{cursor:pointer}
+.ctabs{display:flex;flex-direction:column;gap:6px}
+.ctab{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;padding:6px 12px;border:1px solid var(--rule);background:var(--white);font-size:14px;text-align:left;cursor:pointer}
+.ctab[aria-pressed="true"]{border:2px solid var(--ink);background:var(--sel);font-weight:700;padding:5px 11px}
+.ctab small{font-weight:400;color:var(--ink-3);white-space:nowrap}
+.ctab small.hot{color:var(--fail);font-weight:700}
+.ctab.over{box-shadow:inset 0 0 0 3px var(--krd-lime)}
+.addrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+.faces{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--field);border:1px solid var(--field)}
+.face{padding:8px 10px;font-size:13px;background:var(--white);border:0;text-align:left;cursor:pointer;min-height:60px;display:flex;flex-direction:column;justify-content:flex-start}
+.face b{display:block;font-size:14px}
+.face small{display:block;color:var(--ink-3);line-height:1.3;margin-top:2px}
+.face.cov{background:var(--res)}
+.face.set b::after{content:" (set)";font-weight:400;color:var(--ink-3);font-size:12px}
+
+.table-wrap{overflow-x:auto}
+.items{width:100%;border-collapse:collapse;min-width:880px}
+.items th{font-size:12px;font-weight:700;color:var(--ink-3);text-align:left;padding:6px;border-bottom:1.5px solid var(--ink)}
+.items td{padding:6px;border-top:1px solid var(--rule-2);vertical-align:top;text-align:left}
+.items input,.items select{min-height:36px;padding:0 8px;border:1px solid var(--field);border-radius:0;background:var(--white);font-size:14px;width:100%}
+.items .n{text-align:right;white-space:nowrap;padding-top:14px}
+.items tr.limrow td:last-child{box-shadow:inset -4px 0 0 var(--bar)}
+.pp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px}
+.pp label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--ink-3)}
+.pp.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pp .pl{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--ink-3)}
+.mini{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--field);min-height:36px;background:var(--white)}
+.mini button{border:0;background:var(--white);font-size:13px;cursor:pointer;padding:0 4px}
+.mini button+button{border-left:1px solid var(--field)}
+.mini button[aria-pressed="true"]{background:var(--sel);font-weight:700;box-shadow:inset 0 0 0 2px var(--ink)}
+.sv{min-height:36px;display:flex;align-items:center;padding:0 8px;border:1px dashed var(--field);background:var(--res);font-size:13px;color:var(--ink-2)}
+.sug{margin-top:6px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--rule);background:var(--res);padding:6px 8px;font-size:12px;color:var(--ink-2)}
+.sug[hidden]{display:none}
+.dn{margin-top:6px;border:1px solid var(--rule);background:var(--res);padding:4px 8px;font-size:12px;color:var(--ink-2)}
+.dn[hidden]{display:none}
+.over{margin-top:6px;border:1px solid #E0B46A;background:#FFF6E6;color:#6E4300;padding:4px 8px;font-size:12px;font-weight:700}
+.limtag{display:block;margin-top:4px;font-size:12px;font-weight:700;color:#7A4500}
+.limtag:empty{display:none}
+.wh{font-size:12px;color:var(--ink-3);margin-top:4px}
+.grip{display:inline-flex;align-items:center;justify-content:center;width:22px;height:36px;cursor:grab;color:var(--ink-3);font-weight:700;letter-spacing:-2px;user-select:none}
+.xbtn{min-height:36px;width:32px;border:1px solid var(--field);background:var(--white);cursor:pointer;font-size:16px}
+.empty{padding:16px 6px;color:var(--ink-2)}
+.arow{display:grid;grid-template-columns:28px minmax(0,1fr) 36px;gap:8px;align-items:center}
+.arow b{font-size:14px;color:var(--ink-3);text-align:right}
+.arow input{min-height:40px;padding:0 10px;border:1px solid var(--field);border-radius:0;background:var(--white);font-size:15px;width:100%}
+.r-ass{margin:0 0 2mm;padding-left:6mm;font-size:10pt}
+.r-ass li{padding:0.8mm 0}
+
+.results{display:flex;flex-direction:column;gap:20px;position:sticky;top:16px}
+.results .panel{background:var(--res);border-color:var(--rule)}
+.answer{background:var(--res-2);color:var(--ink);border-top:3px solid var(--ink);padding:18px 24px 20px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.answer .k{font-size:14px;color:var(--ink-2)}
+.answer .v{font-size:32px;font-weight:300;line-height:1.15;margin-top:4px}
+.answer .v b{font-weight:700}
+.answer .gov{font-size:14px;color:var(--ink-2);text-align:right}
+.answer .gov b{color:var(--ink)}
+.panel-head{padding:16px 24px 8px;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.panel-head h2{margin:0;font-size:17px}
+table.bal{table-layout:fixed;width:calc(100% - 48px);margin:0 24px 16px;border-collapse:collapse;font-size:14px}
+table.bal th{font-size:13px;font-weight:700;color:var(--ink-3);text-align:right;padding:8px 6px;border-bottom:1.5px solid var(--ink)}
+table.bal th:first-child,table.bal td:first-child{text-align:left;width:36%}
+table.bal td{text-align:right;padding:9px 6px;border-top:1px solid var(--rule);vertical-align:top}
+table.bal tr.tot td{font-weight:700;background:var(--res-2)}
+table.bal td.ok{color:var(--pass)}
+table.bal td.bad{color:var(--fail)}
+table.bal .na{color:var(--ink-3)}
+table.bal small{display:block;font-size:12px;color:var(--ink-3);font-weight:400}
+.tag{display:inline-block;padding:3px 8px;font-size:12px;font-weight:700}
+.tag.pass{background:var(--pass-bg);color:var(--pass)}
+.tag.fail{background:var(--fail-bg);color:var(--fail)}
+.lims{padding:0 24px 16px}
+.lim{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:12px;padding:9px 0;border-top:1px solid var(--rule);font-size:14px;align-items:baseline}
+.lim span{color:var(--ink-2);font-size:13px}
+.notes{display:flex;flex-direction:column;gap:8px;padding:0 24px 16px}
+.notes:empty{display:none}
+.warnnote{margin:0;border:1px solid #E0B46A;background:#FFF6E6;color:#6E4300;padding:8px 12px;font-size:13px}
+.infonote{margin:0;border:1px solid var(--rule);background:var(--white);color:var(--ink-2);padding:8px 12px;font-size:13px}
+
+.wk{padding:4px 24px 18px;font-size:14px}
+.wk h3{display:flex;justify-content:space-between;align-items:baseline;margin:16px 0 6px;padding-bottom:4px;border-bottom:1.5px solid var(--ink);font-size:15px}
+.wk h3 small{font-size:12px;font-weight:700}
+.wk h3 small.pass{color:var(--pass)} .wk h3 small.fail{color:var(--fail)} .wk h3 small.mute{color:var(--ink-3);font-weight:400}
+.wk ul{margin:0 0 6px;padding-left:18px;color:var(--ink-2);font-size:13px;line-height:1.55}
+.wk .eq{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:4px 0;border-top:1px solid var(--rule-2)}
+.wk .eq span{color:var(--ink-2)} .wk .eq b{text-align:right;white-space:nowrap}
+.wk table.ft{width:100%;border-collapse:collapse;font-size:13px;margin:2px 0 6px}
+.wk table.ft th,.wk table.ft td{padding:5px 6px;border-top:1px solid var(--rule-2);text-align:left;vertical-align:top}
+.wk table.ft th{border-top:0;color:var(--ink-3);font-weight:700}
+.wk table.ft td:last-child,.wk table.ft th:last-child{text-align:right}
+.wk table.ft tr.gov td{font-weight:700;background:var(--res-2)}
+.wk .sub{color:var(--ink-3);font-size:12px}
+.disclaimer{font-size:13px;color:var(--ink-3);margin:0}
+
+.impwrap{position:relative;display:inline-flex}.imenu{position:absolute;top:calc(100% + 4px);right:0;z-index:30;background:#fff;border:1px solid #414142;min-width:220px;display:flex;flex-direction:column;box-shadow:0 6px 18px rgba(0,0,0,.14)}.imenu[hidden]{display:none}.imenu button{min-height:44px;text-align:left;padding:0 14px;border:0;background:#fff;cursor:pointer;font:inherit;font-weight:400;color:#232325}.imenu button+button{border-top:1px solid #EBEBEC}.imenu button:hover,.imenu button:focus-visible{background:#EEEEEC}#cloudErr{font-size:13px;color:#8A2A1E}#cloudErr:empty{display:none}
+dialog{border:0;padding:0;max-width:500px;width:calc(100% - 32px)}
+dialog::backdrop{background:rgba(35,35,37,.55)}
+.modal{padding:24px;display:flex;flex-direction:column;gap:14px}
+.modal h2{margin:0;font-size:20px}
+.logo-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo-row .fname{font-size:14px;color:var(--ink-2);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.logo-prev{height:96px;border:1px dashed var(--field);display:flex;align-items:center;justify-content:center;color:var(--ink-3);font-size:13px;background:var(--ground);text-align:center}
+.logo-prev img{max-height:80px;max-width:90%;display:block;margin:0 auto}
+.checkrow{display:flex;gap:10px;align-items:center;font-size:15px;min-height:44px}
+.checkrow input{width:20px;height:20px}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--white);color:var(--ink);border:2px solid var(--ink);padding:12px 18px;font-size:14px;display:none;z-index:10;max-width:calc(100% - 32px)}
+.toast.show{display:block}
+
+#report{display:none}
+@media print{
+  @page{size:A3 landscape;margin:0}
+  body{background:#fff}
+  .app,.toast,dialog{display:none !important}
+  #report{display:block;font-size:11pt;color:#232325;padding:0 14mm}
+  #report *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.r-page{width:100%;border-collapse:collapse}
+.r-page>thead>tr>td,.r-page>tfoot>tr>td{height:12mm;padding:0}
+.r-page>tbody>tr>td{padding:0}
+.r-block{display:grid;grid-template-columns:52mm 1fr;border:1.5px solid #232325}
+.r-logo{border-right:1.5px solid #232325;display:flex;align-items:center;justify-content:center;padding:4mm;min-height:28mm}
+.r-logo img{max-width:100%;max-height:22mm}
+.r-title{padding:3mm 4mm;border-bottom:1.5px solid #232325}
+.r-title small{display:block;font-size:9pt;color:#66666A}
+.r-title b{font-size:16pt}
+.r-meta{display:grid;grid-template-columns:repeat(4,1fr)}
+.r-meta div{padding:2mm 3mm;font-size:10pt}
+.r-meta div+div{border-left:1px solid #A8A8AC}
+.r-meta small{display:block;font-size:8pt;color:#66666A}
+.r-answer{border:1.5px solid #232325;padding:4mm 5mm;margin:5mm 0;display:flex;justify-content:space-between;align-items:flex-end;gap:4mm}
+.r-answer small{font-size:9pt;color:#66666A;display:block}
+.r-answer b{font-size:17pt}
+.r-h{font-weight:700;border-bottom:1.5px solid #232325;padding-bottom:1mm;margin:5mm 0 2mm;break-after:avoid}
+.r-draw{display:grid;grid-template-columns:70mm 1fr;gap:6mm;align-items:start}
+.r-draw svg{width:100%;height:auto;max-height:80mm}
+.r-kv div{display:flex;justify-content:space-between;gap:4mm;border-bottom:1px solid #EBEBEC;padding:1.2mm 0;font-size:10pt}
+.r-kv span{color:#4A4A4D}
+#report table.bal{width:100%;margin:0 0 2mm;table-layout:auto;font-size:9.5pt}
+#report table.bal td,#report table.bal th{padding:1.4mm 1.5mm}
+#report table.bal tr{break-inside:avoid}
+#report .notes,#report .lims{padding:0}
+#report .notes{margin-top:2mm}
+#report .warnnote,#report .infonote{font-size:9pt;padding:1.5mm 3mm}
+#report .lim{font-size:10pt;padding:1.4mm 0}
+.r-items{width:100%;border-collapse:collapse;font-size:9.5pt;margin-bottom:3mm}
+.r-items th,.r-items td{border-bottom:1px solid #EBEBEC;padding:1.2mm 1.5mm;text-align:left}
+.r-items th{color:#66666A}
+.r-items .n{text-align:right}
+.r-sub{font-size:10pt;font-weight:700;margin:3mm 0 1mm}
+.r-work .wk{padding:0;font-size:10pt}
+.r-work .wk h3{font-size:11pt;margin:4mm 0 1.5mm;break-after:avoid}
+.r-work .wk ul,.r-work .wk table.ft{font-size:9.5pt}
+.r-work .wk table.ft{break-inside:avoid}
+.r-foot{margin-top:6mm;border-top:1px solid #A8A8AC;padding-top:2mm;font-size:9pt;color:#66666A}
+
+@media (max-width:1150px){
+  .calc-grid{grid-template-columns:minmax(0,1fr)}
+  .results{position:static}
+}
+@media (max-width:760px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px 0;gap:8px}
+  .nav-title,.nav-note{display:none}
+  .nav-group{flex-direction:row;flex-wrap:wrap}
+  .nav-btn{min-height:40px;padding:0 14px}
+  .brand-logo svg{width:120px;margin-bottom:4px}
+  .top,.calc-grid{padding-left:16px;padding-right:16px}
+  .sec{padding:18px 16px}
+  .grid3,.grid4,.drawwrap{grid-template-columns:minmax(0,1fr)}
+  .span2{grid-column:auto}
+  .faces{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .seg{grid-auto-flow:row}
+  .seg button+button{border-left:0;border-top:1px solid var(--field)}
+  table.bal{width:calc(100% - 32px);margin:0 16px 16px}
+  .panel-head,.lims,.notes,.wk{padding-left:16px;padding-right:16px}
+}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:36px;padding:0 12px;border:1px solid var(--field);background:var(--white);font-size:13px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--sel);font-weight:700;box-shadow:inset 0 0 0 2px var(--ink)}
+.subhead{font-size:15px;font-weight:700;margin:6px 0 -4px;padding-top:12px;border-top:1px solid var(--rule-2)}
+.items.slim{min-width:560px}
+.checkrow.sm{min-height:36px;font-size:14px;flex-wrap:wrap}
+.checkrow select{min-height:36px;padding:0 8px;border:1px solid var(--field);border-radius:0;background:var(--white);font-size:14px}
+.demo{background:var(--res-2);color:var(--ink);border-bottom:1px solid var(--rule);padding:8px 32px;font-size:13px}.demo b{font-weight:700}.demo .linkbtn{padding:0 4px;font-size:13px}
+@media (max-width:760px){.demo{padding:8px 16px}}
+.datastat .st{font-size:14px;flex:1;min-width:200px}
+.warnrow{color:#7A4300}
+table.bal tr.limrow td:last-child{box-shadow:inset -4px 0 0 var(--bar)}
+.hide{display:none !important}
+</style>
+<style>
+.tag.chk{background:#FBEFD9;color:#7A4300}
+.span3{grid-column:1/-1}
+.libt{min-width:560px}
+.libt td small,.loopt td small{display:block;font-size:12px;color:var(--ink-3);margin-top:2px}
+.libt .sumc{font-size:13px;color:var(--ink-2)}
+.libt tr.lrow{cursor:pointer}
+.libt tr.on td,.loopt tr.on td{background:var(--sel)}
+.libt tr.on td:first-child,.loopt tr.on td:first-child{box-shadow:inset 3px 0 0 var(--ink)}
+.libform{margin-top:16px;border-top:1px solid var(--rule-2);padding-top:12px}
+.libform h3{font-size:15px;margin:0 0 10px}
+.certrow{display:flex;gap:6px;align-items:stretch}
+.certrow input{flex:1;min-width:0}
+.certrow .btn{flex:none;min-height:44px}
+.loopt{min-width:1020px}
+.loopt td{vertical-align:top}
+.cabrow{display:grid;grid-template-columns:minmax(0,1fr) 64px 14px 32px;gap:4px;align-items:center;margin-bottom:4px}
+.cabrow .u{font-size:12px;color:var(--ink-3)}
+.cabrow .xsp{width:32px}
+.loopt .res{white-space:nowrap}
+.pick{width:30px;min-height:36px;border:1px solid var(--field);background:var(--white);cursor:pointer;font-size:12px}
+.pick[aria-pressed="true"]{background:var(--ink);color:var(--white);border-color:var(--ink)}
+.linkbtn.sm{font-size:13px;padding:2px 0;min-height:0}
+table.bal.sum tr[data-sel]{cursor:pointer}
+table.bal.sum tr.on td{background:var(--res-2)}
+#report table.bal.sum td:nth-child(2),#report table.bal.sum th:nth-child(2){text-align:left}
+.wk table.kvt{margin-bottom:8px}
+.wk table.kvt td:first-child{color:var(--ink-2);width:40%}
+table.bal.certt select{min-height:32px}
+#loopPanel .panel-head .tag{margin-left:auto}
+#report .r-two{display:grid;grid-template-columns:1fr 1.6fr;gap:8mm}
+#report .r-pb{break-before:page;height:0}
+#report .r-loops{display:grid;grid-template-columns:repeat(4,1fr);gap:4mm;padding-top:1mm}
+#report .r-loop table.kvt{display:block}
+#report .r-loop table.kvt tbody{display:grid;grid-template-columns:1fr 1fr;column-gap:3mm}
+#report .r-loop table.kvt tr{display:flex;justify-content:space-between;gap:1mm;border-bottom:1px solid #EBEBEC}
+#report .r-loop table.kvt td{border:0;padding:0.5mm 0.5mm;width:auto !important}
+#report .r-loop{border:1px solid #A8A8AC;padding:2.5mm;font-size:8.5pt;break-inside:avoid}
+#report .r-lt{font-size:10pt;border-bottom:1.5px solid #232325;padding-bottom:1mm;margin-bottom:2mm;display:flex;gap:2mm;align-items:baseline}
+#report .r-st{margin-left:auto;font-size:8.5pt;font-weight:700;padding:0.5mm 2mm}
+#report .r-st.pass{background:#E2F0E5;color:#1D5A2C}#report .r-st.fail{background:#F6E0DD;color:#8A2A1E}#report .r-st.check{background:#FBEFD9;color:#7A4300}
+#report .r-lh{font-weight:700;font-size:9.5pt;margin:2mm 0 1mm}
+#report .r-loop .wk{padding:0}
+#report .r-loop .wk h3{font-size:9pt;margin:2mm 0 0.5mm;padding:0;border:0}
+#report .r-loop table.ft{font-size:8.5pt;width:100%}
+#report .r-loop table.ft td{padding:0.6mm 1mm}
+#report .r-loop table.bal{font-size:8.5pt}
+#report .r-loop .warnnote,#report .r-loop .infonote{font-size:8pt;padding:1mm 2mm;margin:1mm 0}
+#report .r-brk{break-before:page}
+#report .r-works{columns:3;column-gap:8mm}
+#report .r-works .r-work{break-inside:avoid;margin-bottom:4mm}
+#report .r-works .wk{padding:0;font-size:9pt}
+#report table.bal.sum{font-size:9pt}
+@media print{@page{size:A3 landscape;margin:0}}
+</style>
+
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><div class="brand-logo" id="brandLogo"></div><b>Calculators</b></div>
+    <nav class="nav-group" aria-label="Calculators">
+      <div class="nav-title">Calculators</div>
+      <a class="nav-btn" href="KRD_ArcPressure_Calculator_v4.html">Arc pressure</a>
+      <a class="nav-btn" href="KRD_Cable_Sizing_Calculator_v13.html">Cable sizing</a>
+      <a class="nav-btn" href="KRD_EnclosureHeat_Calculator_v13.html">Enclosure heat</a>
+      <a class="nav-btn" aria-current="page" href="KRD_IS_Calculator_v1.html">Intrinsically safe</a>
+      <a class="nav-btn" href="KRD_MaxDemand_Calculator_v9.html">Maximum demand</a>
+      <div class="nav-note">More calculators appear here as they're completed.</div>
+    </nav>
+  </aside>
+
+  <div class="main-col">
+    <div class="demo" role="note"><span id="libStat"></span> <button class="linkbtn" type="button" id="btnSend">Send library to server</button></div>
+    <header class="top">
+      <div class="top-fields">
+        <label class="f" style="width:300px">Calculation name<input data-k="name"></label>
+        <label class="f" style="width:140px">Job no.<input data-k="job"></label>
+        <label class="f" style="width:64px">Rev<input data-k="rev"></label>
+      </div>
+      <div class="actions">
+        <button class="linkbtn" type="button" id="btnNew">Start new</button>
+        <span class="impwrap"><button class="btn" type="button" id="btnImport" aria-haspopup="menu" aria-expanded="false">Import ▾</button><div class="imenu" id="impMenu" role="menu" hidden><button type="button" role="menuitem" data-imp="calc">Saved calculation</button><button type="button" role="menuitem" data-imp="file">Library from file</button><button type="button" role="menuitem" data-imp="pass">Library with password</button></div></span>
+        <button class="btn" type="button" id="btnSave">Save</button>
+        <button class="btn" type="button" id="btnDxf">Export DXF</button>
+        <button class="btn primary" type="button" id="btnPdf">Export PDF</button>
+        <input type="file" id="fileImport" accept=".json,application/json" hidden>
+        <input type="file" id="fileLib" accept=".json,application/json" hidden>
+        <input type="file" id="fileCert" accept="application/pdf,.pdf" hidden>
+      </div>
+    </header>
+
+    <div class="calc-grid">
+      <div class="panel" aria-label="Inputs">
+
+        <div class="sec">
+          <h2>General</h2>
+          <div class="grid3">
+            <label class="f"><span>Equipment group</span><select data-k="group"><option value="I">Group I (mining)</option><option value="IIA">IIA</option><option value="IIB">IIB</option><option value="IIC">IIC</option></select></label>
+            <label class="f"><span>Max ambient (°C)</span><input data-k="amb" inputmode="decimal"></label>
+            <label class="f"><span>Simple apparatus power limit (W)</span><input data-k="saP" inputmode="decimal"></label>
+          </div>
+          <p class="hint">Simple apparatus (switches, RTDs, E-stops) has no U<sub>i</sub>, I<sub>i</sub> or P<sub>i</sub>. It is checked against the source P<sub>o</sub> using this limit. 1.3 W is the usual T4 figure at 40 °C. Check it against AS/NZS 60079.11.</p>
+        </div>
+
+        <div class="sec">
+          <h2>Equipment library</h2>
+          <p class="lead">Each source, field device and cable is entered once and picked in the loops below. Values come from the IECEx certificate or cable datasheet.</p>
+          <div class="seg" id="libTabs" role="group" aria-label="Library"><button type="button" data-tab="src">Sources</button><button type="button" data-tab="dev">Field devices</button><button type="button" data-tab="cab">Cables</button></div>
+          <div id="libEd"></div>
+        </div>
+
+        <div class="sec">
+          <h2>Loops</h2>
+          <p class="lead">One row per circuit. Add a second cable for a junction box or a device's fixed cable. Select a loop to see its block and working.</p>
+          <div id="loopEd"></div>
+        </div>
+
+        <div class="sec" id="assumSec"></div>
+      </div>
+
+      <div class="results" aria-live="polite">
+        <div class="panel">
+          <div class="answer" id="answer"></div>
+          <div class="panel-head"><h2>All loops</h2><span class="hint">Max length is for cable 1</span></div>
+          <div class="table-wrap" id="sumTable"></div>
+        </div>
+        <div class="panel" id="loopPanel"></div>
+        <div class="panel">
+          <div class="panel-head"><h2>Working</h2><span class="hint" id="workFor"></span></div>
+          <div id="working"></div>
+        </div>
+        <p class="disclaimer">Design aid only. Entity concept to AS/NZS 60079.14 and AS/NZS 60079.11. Use the parameters on each certificate, check each certificate is Current on the IECEx website, and record the loops in the descriptive system document.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<dialog id="dlgPass" aria-labelledby="passTitle">
+  <div class="modal">
+    <h2 id="passTitle">Library with password</h2>
+    <label class="f">Data password<input type="text" name="username" autocomplete="username" value="KRD calculator data" readonly tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"><input type="password" id="cPass" name="password" autocomplete="current-password"></label>
+    <div id="cloudErr"></div>
+    <p class="hint" id="passHint"></p>
+    <div class="modal-actions"><button class="btn" type="button" id="cCancel">Cancel</button><button class="btn primary" type="button" id="bCloud">Get library</button></div>
+  </div>
+</dialog>
+
+<dialog id="dlgCert" aria-labelledby="certTitle">
+  <div class="modal" style="width:min(640px,94vw)">
+    <h2 id="certTitle">Values found in the certificate</h2>
+    <p class="hint" id="certFile"></p>
+    <label class="f"><span>Put them in</span><select id="certTarget"></select></label>
+    <div id="certFound"></div>
+    <p class="hint">Only ticked values are used. Check each one against the certificate. Where a certificate lists values for several gas groups, pick the one for your group.</p>
+    <div class="modal-actions"><button class="btn" type="button" id="certCancel">Cancel</button><button class="btn primary" type="button" id="certUse">Use these values</button></div>
+  </div>
+</dialog>
+
+<dialog id="pdfDlg" aria-labelledby="pdfTitle">
+  <div class="modal">
+    <h2 id="pdfTitle">Export PDF</h2>
+    <label class="f">File name<input id="pdfName"></label>
+    <label class="f">Calculated by<input id="pdfBy"></label>
+    <label class="checkrow"><input type="checkbox" id="pdfKrd">Use the KRD logo</label>
+    <div class="f" id="logoPick">Logo
+      <div class="logo-row">
+        <button type="button" class="btn" id="logoBtn">Choose logo</button>
+        <span class="fname" id="logoName">No file chosen</span>
+        <button type="button" class="linkbtn" id="logoRemove" hidden>Remove</button>
+        <input type="file" id="pdfLogo" accept="image/*" hidden>
+      </div>
+    </div>
+    <div class="logo-prev" id="logoPrev">Logo preview</div>
+    <label class="checkrow"><input type="checkbox" id="pdfWork" checked>Show full calculations</label>
+    <p class="hint">Your browser's print window opens next. Choose "Save as PDF" as the printer, Paper size: A3 and Layout: Landscape.</p>
+    <div class="modal-actions">
+      <button class="btn" type="button" id="pdfCancel">Cancel</button>
+      <button class="btn primary" type="button" id="pdfGo">Create PDF</button>
+    </div>
+  </div>
+</dialog>
+
+<div id="report"></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function(){
+"use strict";
+/* ================= KRD LOGO (inline so the page stays one file) ================= */
+const KRD_SYM='<rect x="56.62" y="53.78" width="507.117" height="507.117" fill="#E3E421"/><g fill="#fff"><polygon points="238.084 529.72 155.219 446.854 237.891 364.18 194.796 364.18 118.271 440.704 118.271 364.18 87.796 364.18 87.796 482.802 118.101 452.833 194.989 529.72 238.084 529.72"/><path d="M387.531,529.409l-44.055-56.629c22.844-1.497,40.962-19.557,40.962-41.602v-25.028c0-23.021-19.745-41.751-44.013-41.751h-91.827v30.475h91.827c7.464,0,13.538,5.059,13.538,11.276v25.028c0,6.217-6.074,11.274-13.538,11.274h-91.827v30.475h55.211l43.941,56.482h39.78Z"/><path d="M462.739,364.464h-64.437v30.929h64.437c21.444,0,38.891,17.448,38.891,38.891v25.34c0,21.444-17.448,38.891-38.891,38.891h-64.437v30.929h64.437c38.499,0,69.82-31.321,69.82-69.82v-25.34c0-38.499-31.321-69.82-69.82-69.82Z"/></g>';
+const KRD_TXT="M598.349,395.231h36.139v4.251h-31.154v18.912h29.174v4.252h-29.174v20.671h31.52v4.251h-36.505v-52.338ZM640.867,409.745h4.618v6.524h.147c1.686-4.545,6.744-7.624,12.095-7.624,10.629,0,13.854,5.571,13.854,14.587v24.337h-4.618v-23.604c0-6.524-2.126-11.436-9.603-11.436-7.331,0-11.729,5.571-11.875,12.975v22.064h-4.618v-37.824ZM712.266,444.491c-.073,11.289-4.398,18.179-16.787,18.179-7.55,0-15.027-3.372-15.687-11.436h4.618c1.026,5.571,5.938,7.55,11.069,7.55,8.503,0,12.168-5.058,12.168-14.294v-5.131h-.146c-2.126,4.618-6.597,7.77-12.022,7.77-12.095,0-17.08-8.65-17.08-19.425,0-10.409,6.158-19.059,17.08-19.059,5.498,0,10.189,3.445,12.022,7.624h.146v-6.524h4.618v34.746ZM707.647,428.217c0-7.404-3.445-15.687-12.168-15.687-8.796,0-12.461,7.844-12.461,15.687,0,7.624,3.958,15.027,12.461,15.027,7.99,0,12.168-7.331,12.168-15.027ZM721.138,395.231h4.618v7.403h-4.618v-7.403ZM721.138,409.745h4.618v37.824h-4.618v-37.824ZM734.553,409.745h4.618v6.524h.146c1.686-4.545,6.744-7.624,12.095-7.624,10.629,0,13.854,5.571,13.854,14.587v24.337h-4.618v-23.604c0-6.524-2.126-11.436-9.603-11.436-7.33,0-11.729,5.571-11.875,12.975v22.064h-4.618v-37.824ZM776.704,429.903c.073,6.744,3.592,14.88,12.461,14.88,6.744,0,10.409-3.958,11.875-9.676h4.618c-1.979,8.576-6.963,13.561-16.493,13.561-12.021,0-17.08-9.236-17.08-20.012,0-9.969,5.058-20.012,17.08-20.012,12.168,0,17.006,10.629,16.64,21.258h-29.102ZM801.187,426.018c-.22-6.964-4.545-13.488-12.022-13.488-7.55,0-11.729,6.598-12.461,13.488h24.483ZM814.75,429.903c.073,6.744,3.592,14.88,12.461,14.88,6.744,0,10.409-3.958,11.875-9.676h4.618c-1.979,8.576-6.964,13.561-16.494,13.561-12.021,0-17.08-9.236-17.08-20.012,0-9.969,5.058-20.012,17.08-20.012,12.168,0,17.006,10.629,16.64,21.258h-29.102ZM839.233,426.018c-.22-6.964-4.545-13.488-12.022-13.488-7.55,0-11.729,6.598-12.461,13.488h24.483ZM850.085,409.745h4.251v8.87h.146c2.346-6.084,7.477-9.676,14.294-9.383v4.618c-8.356-.439-14.074,5.718-14.074,13.562v20.158h-4.618v-37.824ZM873.249,395.231h4.618v7.403h-4.618v-7.403ZM873.249,409.745h4.618v37.824h-4.618v-37.824ZM886.664,409.745h4.618v6.524h.146c1.686-4.545,6.744-7.624,12.095-7.624,10.629,0,13.854,5.571,13.854,14.587v24.337h-4.618v-23.604c0-6.524-2.126-11.436-9.603-11.436-7.33,0-11.729,5.571-11.875,12.975v22.064h-4.618v-37.824ZM958.063,444.491c-.073,11.289-4.398,18.179-16.787,18.179-7.55,0-15.027-3.372-15.687-11.436h4.618c1.026,5.571,5.938,7.55,11.068,7.55,8.503,0,12.168-5.058,12.168-14.294v-5.131h-.146c-2.126,4.618-6.597,7.77-12.022,7.77-12.095,0-17.08-8.65-17.08-19.425,0-10.409,6.158-19.059,17.08-19.059,5.498,0,10.189,3.445,12.022,7.624h.146v-6.524h4.618v34.746ZM953.445,428.217c0-7.404-3.445-15.687-12.168-15.687-8.796,0-12.461,7.844-12.461,15.687,0,7.624,3.958,15.027,12.461,15.027,7.99,0,12.168-7.331,12.168-15.027ZM598.203,470.63h7.33l18.106,45.888,18.033-45.888h7.33v52.338h-4.984v-45.228h-.146l-17.886,45.228h-4.691l-17.959-45.228h-.147v45.228h-4.984v-52.338ZM658.095,496.726c.439-8.87,6.67-12.681,15.32-12.681,6.67,0,13.928,2.052,13.928,12.168v20.085c0,1.759.879,2.785,2.712,2.785.513,0,1.1-.146,1.466-.293v3.885c-1.026.22-1.759.293-3.005.293-4.691,0-5.425-2.639-5.425-6.597h-.146c-3.225,4.911-6.524,7.697-13.781,7.697-6.964,0-12.682-3.445-12.682-11.069,0-10.629,10.336-10.996,20.305-12.168,3.812-.439,5.938-.953,5.938-5.131,0-6.231-4.472-7.771-9.896-7.771-5.718,0-9.969,2.639-10.116,8.796h-4.618ZM682.725,502.297h-.146c-.587,1.1-2.639,1.466-3.885,1.686-7.843,1.393-17.593,1.319-17.593,8.723,0,4.618,4.105,7.477,8.43,7.477,7.037,0,13.268-4.471,13.195-11.875v-6.011ZM696.507,485.145h4.618v6.524h.147c1.686-4.545,6.744-7.624,12.095-7.624,10.629,0,13.854,5.571,13.854,14.587v24.337h-4.618v-23.604c0-6.524-2.126-11.436-9.603-11.436-7.331,0-11.729,5.571-11.875,12.975v22.064h-4.618v-37.824ZM735.506,496.726c.44-8.87,6.67-12.681,15.32-12.681,6.67,0,13.928,2.052,13.928,12.168v20.085c0,1.759.879,2.785,2.712,2.785.513,0,1.1-.146,1.466-.293v3.885c-1.026.22-1.759.293-3.005.293-4.691,0-5.425-2.639-5.425-6.597h-.146c-3.225,4.911-6.524,7.697-13.781,7.697-6.964,0-12.682-3.445-12.682-11.069,0-10.629,10.336-10.996,20.305-12.168,3.812-.439,5.938-.953,5.938-5.131,0-6.231-4.472-7.771-9.896-7.771-5.718,0-9.969,2.639-10.116,8.796h-4.618ZM760.136,502.297h-.147c-.586,1.1-2.639,1.466-3.885,1.686-7.844,1.393-17.593,1.319-17.593,8.723,0,4.618,4.105,7.477,8.43,7.477,7.037,0,13.268-4.471,13.195-11.875v-6.011ZM805.953,519.89c-.073,11.289-4.398,18.179-16.787,18.179-7.55,0-15.027-3.372-15.687-11.436h4.618c1.026,5.571,5.938,7.55,11.068,7.55,8.503,0,12.168-5.058,12.168-14.294v-5.131h-.146c-2.126,4.618-6.597,7.77-12.022,7.77-12.095,0-17.08-8.65-17.08-19.425,0-10.409,6.158-19.059,17.08-19.059,5.498,0,10.189,3.445,12.022,7.624h.146v-6.524h4.618v34.746ZM801.334,503.617c0-7.404-3.445-15.687-12.168-15.687-8.796,0-12.461,7.844-12.461,15.687,0,7.624,3.958,15.027,12.461,15.027,7.99,0,12.168-7.331,12.168-15.027ZM817.464,505.303c.073,6.744,3.592,14.88,12.461,14.88,6.744,0,10.409-3.958,11.875-9.676h4.618c-1.979,8.576-6.964,13.561-16.494,13.561-12.021,0-17.08-9.236-17.08-20.012,0-9.969,5.058-20.012,17.08-20.012,12.168,0,17.006,10.629,16.64,21.258h-29.102ZM841.947,501.418c-.22-6.964-4.545-13.488-12.022-13.488-7.55,0-11.729,6.598-12.461,13.488h24.483ZM852.798,485.145h4.252v6.377h.22c2.419-4.544,6.377-7.477,12.388-7.477,4.985,0,9.456,2.419,10.849,7.403,2.272-4.984,7.037-7.403,12.021-7.403,8.283,0,12.535,4.325,12.535,13.268v25.656h-4.618v-25.436c0-6.231-2.346-9.603-8.943-9.603-7.99,0-10.262,6.598-10.262,13.635v21.404h-4.618v-25.656c.073-5.131-2.052-9.383-7.917-9.383-7.99,0-11.216,6.011-11.289,13.928v21.111h-4.618v-37.824ZM916.575,505.303c.073,6.744,3.592,14.88,12.461,14.88,6.744,0,10.409-3.958,11.875-9.676h4.618c-1.979,8.576-6.964,13.561-16.494,13.561-12.021,0-17.08-9.236-17.08-20.012,0-9.969,5.058-20.012,17.08-20.012,12.168,0,17.006,10.629,16.64,21.258h-29.102ZM941.059,501.418c-.22-6.964-4.545-13.488-12.022-13.488-7.55,0-11.729,6.598-12.461,13.488h24.483ZM951.836,485.145h4.618v6.524h.146c1.686-4.545,6.744-7.624,12.095-7.624,10.629,0,13.854,5.571,13.854,14.587v24.337h-4.618v-23.604c0-6.524-2.126-11.436-9.603-11.436-7.33,0-11.729,5.571-11.875,12.975v22.064h-4.618v-37.824ZM998.605,485.145h7.697v3.885h-7.697v25.51c0,3.005.44,4.765,3.738,4.984,1.32,0,2.639-.073,3.958-.22v3.958c-1.393,0-2.712.147-4.105.147-6.157,0-8.283-2.053-8.21-8.503v-25.876h-6.597v-3.885h6.597v-11.362h4.618v11.362Z";
+const krdLogo=txt=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="50 47 980 520" role="img" aria-label="KRD Engineering + Management">${KRD_SYM}<path fill="${txt}" d="${KRD_TXT}"/><path fill="#E3E421" d="M1023.38,425.139v7.843h-14.587v14.587h-7.843v-14.587h-14.587v-7.843h14.587v-14.587h7.843v14.587h14.587Z"/></svg>`;
+const krdLogoUri=()=>"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(krdLogo("#404041"));
+document.getElementById("brandLogo").innerHTML=krdLogo("#fff");
+
+/* ================= HELPERS ================= */
+const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
+const num=(v,d=0)=>{const n=parseFloat(String(v==null?"":v).replace(",","."));return isFinite(n)?n:d;};
+const has=v=>String(v==null?"":v).trim()!==""&&isFinite(parseFloat(String(v).replace(",",".")));
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=(n,d=0)=>isFinite(n)?(+n).toFixed(d):"–";
+const f1=n=>fmt(n,1),f2=n=>fmt(n,2),f3=n=>fmt(n,3);
+const tr=n=>isFinite(n)?String(+(+n).toFixed(4)):"–";
+const sg=(n,s=4)=>isFinite(n)?String(+(+n).toPrecision(s)):"–";
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("show"),3200);}
+const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);return true;}catch(e){return false;}},del(k){try{localStorage.removeItem(k);}catch(e){}}};
+window.__parseCert=(t)=>parseCert(t);
+
+/* ================= REFERENCE ================= */
+const CALC_TYPE="krd-is-calc",LIB_TYPE="krd-is-library",KEY="krd-is-last";
+const SB_URL='https://ypcnmpnelzoxwxitwdym.supabase.co',SB_KEY='sb_publishable_GjZtxpzDLoZdcZdDCKqneg_T7TsN-xJ';
+const GROUPS={I:"Group I (mining)",IIA:"IIA",IIB:"IIB",IIC:"IIC"};
+/* 1 % rule: when both Ci and Li are over 1 % of Co and Lo, use 50 % of Co and Lo, with Co no more than
+   600 nF for IIC and 1 µF for the other groups (check against AS/NZS 60079.14) */
+const CHALF_MAX={I:1e-6,IIA:1e-6,IIB:1e-6,IIC:600e-9};
+const IECEX_URL="https://www.iecex-certs.com/";
+const PDFJS="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const stamp=()=>new Date().toISOString();
+const str=v=>v==null?"":String(v);
+
+/* library fields: key, label, unit shown, input kind */
+const LIBF={
+ src:{one:"source",add:"Add source",cols:[
+  ["name","Name","","t"],["cert","IECEx certificate no.","","cert"],["mark","Ex marking","","t"],
+  ["uo","U<sub>o</sub>","V","n"],["io","I<sub>o</sub>","mA","n"],["po","P<sub>o</sub>","W","n"],
+  ["co","C<sub>o</sub>","µF","n"],["lo","L<sub>o</sub>","mH","n"],["lr","L<sub>o</sub>/R<sub>o</sub>","µH/Ω","n"],
+  ["um","U<sub>m</sub>","","t"],["cond","Certificate conditions","","wide"]]},
+ dev:{one:"field device",add:"Add field device",cols:[
+  ["name","Name","","t"],["cert","IECEx certificate no.","","cert"],["mark","Ex marking","","t"],["type","Type","","type"],
+  ["ui","U<sub>i</sub>","V","n"],["ii","I<sub>i</sub>","mA","n"],["pi","P<sub>i</sub>","W","n"],
+  ["ci","C<sub>i</sub>","nF","n"],["li","L<sub>i</sub>","µH","n"]]},
+ cab:{one:"cable",add:"Add cable",cols:[
+  ["name","Name","","t"],["c","Capacitance","nF/m","n"],["l","Inductance","µH/m","n"],["lr","L/R ratio","µH/Ω","n"]]}};
+const KINDS=["src","dev","cab"];
+function newItem(k){const o={id:uid(),upd:stamp()};LIBF[k].cols.forEach(c=>{o[c[0]]="";});if(k==="dev")o.type="entity";return o;}
+function newLoop(id){return {id,tag:"IS-"+String(id).padStart(2,"0"),desc:"",src:"",dev:"",cabs:[{cab:"",len:""}]};}
+function emptyLib(){return {src:[],dev:[],cab:[]};}
+function fresh(lib){return {type:CALC_TYPE,name:"I.S. entity calculation",job:"",rev:"A",calcBy:"",krdLogo:false,logo:"",logoName:"",
+  group:"I",amb:"40",saP:"1.3",lib:lib||emptyLib(),libSel:{src:"",dev:"",cab:""},tab:"src",loops:[newLoop(1)],sel:1,assum:[],srv:null};}
+let S=fresh(),R=null;
+
+function cleanItem(k,o){const n=newItem(k);o=o&&typeof o==="object"?o:{};
+  LIBF[k].cols.forEach(c=>{n[c[0]]=str(o[c[0]]);});n.id=str(o.id)||n.id;n.upd=str(o.upd)||n.upd;
+  if(k==="dev")n.type=o.type==="simple"?"simple":"entity";return n;}
+function cleanLib(l){const o=emptyLib();if(l&&typeof l==="object")KINDS.forEach(k=>{if(Array.isArray(l[k]))o[k]=l[k].map(x=>cleanItem(k,x));});return o;}
+function clean(){
+  ["name","job","rev","calcBy","logo","logoName","amb","saP"].forEach(k=>{S[k]=str(S[k]);});
+  if(!GROUPS[S.group])S.group="I";S.krdLogo=!!S.krdLogo;
+  S.lib=cleanLib(S.lib);
+  if(!S.libSel||typeof S.libSel!=="object")S.libSel={src:"",dev:"",cab:""};
+  KINDS.forEach(k=>{if(!S.lib[k].some(x=>x.id===S.libSel[k]))S.libSel[k]=S.lib[k].length?S.lib[k][0].id:"";});
+  if(!KINDS.includes(S.tab))S.tab="src";
+  if(!Array.isArray(S.loops))S.loops=[];
+  const seen=new Set();
+  S.loops=S.loops.map((l,i)=>{l=l&&typeof l==="object"?l:{};let id=Math.round(num(l.id,i+1));if(id<1||seen.has(id))id=Math.max(0,...seen)+1;seen.add(id);
+    const cabs=(Array.isArray(l.cabs)?l.cabs:[]).map(c=>({cab:str(c&&c.cab),len:str(c&&c.len)}));
+    return {id,tag:str(l.tag),desc:str(l.desc),src:str(l.src),dev:str(l.dev),cabs:cabs.length?cabs:[{cab:"",len:""}]};});
+  if(!S.loops.length)S.loops=[newLoop(1)];
+  if(!S.loops.some(l=>l.id===S.sel))S.sel=S.loops[0].id;
+  if(!Array.isArray(S.assum))S.assum=[];S.assum=S.assum.map(str);
+  if(!S.srv||typeof S.srv!=="object"||!isFinite(S.srv.rev))S.srv=null;}
+(function(){const raw=store.get(KEY);if(!raw)return;try{const d=JSON.parse(raw);if(d&&d.type===CALC_TYPE)S=Object.assign(fresh(),d);}catch(e){}})();
+const autosave=()=>store.set(KEY,JSON.stringify(Object.assign({},S,{logo:"",logoName:""})));
+const item=(k,id)=>id?S.lib[k].find(x=>x.id===id)||null:null;
+const loopById=id=>S.loops.find(l=>l.id===id);
+const nextLoopId=()=>Math.max(0,...S.loops.map(l=>l.id))+1;
+
+/* ================= FORMAT ================= */
+const PFX=[[1e9,"G"],[1e6,"M"],[1e3,"k"],[1,""],[1e-3,"m"],[1e-6,"µ"],[1e-9,"n"],[1e-12,"p"]];
+function eng(v,u){if(v==null||!isFinite(v))return "–";if(v===0)return "0 "+u;const a=Math.abs(v);
+  const pf=u==="F"?PFX.filter(x=>x[0]<=1e-6):PFX; /* capacitance in µF, nF, pF only, as on drawings */
+  for(const [m,p] of pf){if(a>=m*0.99995||m===pf[pf.length-1][0]){const x=v/m;return `${+x.toPrecision(4)} ${p}${u}`;}}return `${+v.toPrecision(4)} ${u}`;}
+function lenFmt(m){if(m==null||isNaN(m))return "–";if(m===Infinity||m>=1e5)return "> 100 km";if(m<0)return "0 m";if(m>=1000)return `${+(m/1000).toPrecision(3)} km`;return `${+m.toPrecision(3)} m`;}
+const pctU=u=>u==null||!isFinite(u)?"–":u>=0.995?`${Math.round(u*100)} %`:`${+(u*100).toPrecision(2)} %`;
+const KEYN={U:"Voltage",I:"Current",P:"Power",C:"Capacitance",L:"Inductance"};
+const iname=(k,o)=>o?(o.name||"Unnamed "+LIBF[k].one):"";
+
+/* ================= CALCULATION ================= */
+function calcLoop(L){
+  const s=item("src",L.src),d=item("dev",L.dev),flags=[],rows=[];
+  const r={L,s,d,flags,rows,state:"pass",gov:null,maxLen:NaN,maxBy:""};
+  if(!s)flags.push([true,"No source selected."]);
+  if(!d)flags.push([true,"No field device selected."]);
+  const cabs=L.cabs.map((c,i)=>{const o=item("cab",c.cab),len=num(c.len,NaN);
+    if(!o)flags.push([true,`Cable ${i+1}: no cable selected.`]);
+    else{if(!has(o.c)||!has(o.l))flags.push([true,`Cable ${i+1} (${esc(iname("cab",o))}): capacitance or inductance per metre not entered.`]);}
+    if(!isFinite(len)||len<0)flags.push([true,`Cable ${i+1}: length not entered.`]);
+    const cpm=o?num(o.c,NaN)*1e-9:NaN,lpm=o?num(o.l,NaN)*1e-6:NaN;
+    return {i,o,len,cpm,lpm,lr:o&&has(o.lr)?num(o.lr):null,C:cpm*len,L:lpm*len};});
+  r.cabs=cabs;
+  if(!s||!d){r.state="check";return r;}
+  const simple=d.type==="simple";r.simple=simple;
+  const need=(o,k,lab)=>{if(!has(o[k])){flags.push([true,`${lab} not entered for ${esc(o.name||"item")}.`]);return NaN;}return num(o[k]);};
+  const Uo=need(s,"uo","U<sub>o</sub>"),Io=need(s,"io","I<sub>o</sub>")/1000,Co=need(s,"co","C<sub>o</sub>")*1e-6,Lo=need(s,"lo","L<sub>o</sub>")*1e-3;
+  const Po=has(s.po)?num(s.po):null,LR=has(s.lr)?num(s.lr):null;
+  let Ui=null,Ii=null,Pi=null,Ci=0,Li=0;
+  if(!simple){Ui=need(d,"ui","U<sub>i</sub>");Ii=need(d,"ii","I<sub>i</sub>")/1000;Pi=has(d.pi)?num(d.pi):null;
+    if(has(d.ci))Ci=num(d.ci)*1e-9;else flags.push([true,`C<sub>i</sub> not entered for ${esc(d.name||"device")}. Taken as 0: enter 0 if the certificate says so.`]);
+    if(has(d.li))Li=num(d.li)*1e-6;else flags.push([true,`L<sub>i</sub> not entered for ${esc(d.name||"device")}. Taken as 0: enter 0 if the certificate says so.`]);}
+  const Cc=cabs.reduce((a,c)=>a+c.C,0),Lc=cabs.reduce((a,c)=>a+c.L,0);
+  /* 1 % rule */
+  const big=!simple&&Ci>0.01*Co&&Li>0.01*Lo;
+  const CoE=big?Math.min(Co/2,CHALF_MAX[S.group]):Co,LoE=big?Lo/2:Lo;
+  Object.assign(r,{Uo,Io,Po,Co,Lo,LR,Ui,Ii,Pi,Ci,Li,Cc,Lc,big,CoE,LoE});
+  const res=(ok)=>isNaN(ok)?"Check":ok?"Pass":"Fail";
+  const cmp=(a,b)=>isFinite(a)&&isFinite(b)?a>=b:NaN;
+  if(simple){
+    rows.push({k:"U",req:"U<sub>i</sub> ≥ U<sub>o</sub>",val:"Simple apparatus",res:"Pass",use:null});
+    rows.push({k:"I",req:"I<sub>i</sub> ≥ I<sub>o</sub>",val:"Simple apparatus",res:"Pass",use:null});
+    const lim=num(S.saP,1.3);
+    if(Po==null){rows.push({k:"P",req:"P<sub>o</sub> ≤ simple apparatus limit",val:"P<sub>o</sub> not entered",res:"Check",use:null});flags.push([true,`P<sub>o</sub> not entered for ${esc(s.name||"source")}, so the simple apparatus power can't be checked.`]);}
+    else rows.push({k:"P",req:"P<sub>o</sub> ≤ simple apparatus limit",val:`${eng(Po,"W")} ≤ ${eng(lim,"W")}`,res:Po<=lim?"Pass":"Fail",use:Po/lim});
+  }else{
+    rows.push({k:"U",req:"U<sub>i</sub> ≥ U<sub>o</sub>",val:`${eng(Ui,"V")} ≥ ${eng(Uo,"V")}`,res:res(cmp(Ui,Uo)),use:Uo/Ui});
+    rows.push({k:"I",req:"I<sub>i</sub> ≥ I<sub>o</sub>",val:`${eng(Ii,"A")} ≥ ${eng(Io,"A")}`,res:res(cmp(Ii,Io)),use:Io/Ii});
+    if(Po==null||Pi==null)rows.push({k:"P",req:"P<sub>i</sub> ≥ P<sub>o</sub>",val:Po==null&&Pi==null?"N/A":Po==null?"P<sub>o</sub> not listed":"P<sub>i</sub> not listed",res:"N/A",use:null});
+    else rows.push({k:"P",req:"P<sub>i</sub> ≥ P<sub>o</sub>",val:`${eng(Pi,"W")} ≥ ${eng(Po,"W")}`,res:res(cmp(Pi,Po)),use:Po/Pi});
+  }
+  rows.push({k:"C",req:`C<sub>o</sub>${big?" (50 %)":""} ≥ C<sub>i</sub> + C<sub>c</sub>`,val:`${eng(CoE,"F")} ≥ ${eng(Ci+Cc,"F")}`,res:res(cmp(CoE,Ci+Cc)),use:(Ci+Cc)/CoE});
+  const lOk=cmp(LoE,Li+Lc);
+  const lrOk=LR!=null&&cabs.every(c=>c.lr!=null&&c.lr<=LR);
+  r.lrUsed=lOk===false&&lrOk;
+  rows.push({k:"L",req:r.lrUsed?"L/R<sub>cable</sub> ≤ L<sub>o</sub>/R<sub>o</sub>":`L<sub>o</sub>${big?" (50 %)":""} ≥ L<sub>i</sub> + L<sub>c</sub>`,
+    val:r.lrUsed?`${cabs.map(c=>sg(c.lr,3)).join(", ")} ≤ ${sg(LR,3)} µH/Ω`:`${eng(LoE,"H")} ≥ ${eng(Li+Lc,"H")}`,
+    res:r.lrUsed?"Pass":res(lOk),use:r.lrUsed?null:(Li+Lc)/LoE});
+  /* max length of cable 1 with the other cables as entered */
+  const c1=cabs[0],rest=cabs.slice(1);
+  const rC=rest.reduce((a,c)=>a+c.C,0),rL=rest.reduce((a,c)=>a+c.L,0);
+  if(c1&&c1.o&&isFinite(c1.cpm)&&isFinite(c1.lpm)){
+    const mC=c1.cpm>0?(CoE-Ci-rC)/c1.cpm:Infinity;
+    const mL=lrOk?Infinity:c1.lpm>0?(LoE-Li-rL)/c1.lpm:Infinity;
+    r.mC=mC;r.mL=mL;r.maxLen=Math.min(mC,mL);r.maxBy=mC<=mL?"C":"L";}
+  const used=rows.filter(x=>x.use!=null&&isFinite(x.use));
+  r.gov=used.length?used.reduce((a,b)=>b.use>a.use?b:a):null;
+  if(rows.some(x=>x.res==="Fail"))r.state="fail";else if(rows.some(x=>x.res==="Check")||flags.length)r.state="check";
+  if(rows.some(x=>x.res==="Fail")&&isFinite(r.maxLen)&&c1&&r.maxLen<c1.len)flags.unshift([true,`Cable 1 is ${lenFmt(c1.len)} but the most allowed is ${lenFmt(r.maxLen)}.`]);
+  return r;}
+function compute(){const loops=S.loops.map(calcLoop);
+  const n=loops.length,pass=loops.filter(r=>r.state==="pass").length,fail=loops.filter(r=>r.state==="fail").length,chk=n-pass-fail;
+  const close=loops.filter(r=>r.gov).reduce((a,b)=>!a||b.gov.use>a.gov.use?b:a,null);
+  return {loops,n,pass,fail,chk,close};}
+
+/* ================= TOP INPUTS ================= */
+function syncInputs(){$$("[data-k]").forEach(el=>{el.value=S[el.dataset.k]==null?"":S[el.dataset.k];});}
+$$("[data-k]").forEach(el=>el.addEventListener(el.tagName==="SELECT"?"change":"input",()=>{S[el.dataset.k]=el.value;update();}));
+
+/* ================= LIBRARY STATUS ================= */
+function renderLibStat(){const l=S.lib,c=k=>l[k].length;
+  $("#libStat").innerHTML=`<b>Equipment library:</b> ${c("src")} source${c("src")===1?"":"s"} &middot; ${c("dev")} field device${c("dev")===1?"":"s"} &middot; ${c("cab")} cable${c("cab")===1?"":"s"}. `+
+   (S.srv?`Last synced with the server ${esc(new Date(S.srv.at).toLocaleString("en-AU",{dateStyle:"short",timeStyle:"short"}))}.`:"Not synced with the server yet. Use Import → Library with password.");}
+
+/* ================= LIBRARY EDITOR ================= */
+const usedBy=(k,id)=>k==="cab"?S.loops.filter(l=>l.cabs.some(c=>c.cab===id)):S.loops.filter(l=>l[k]===id);
+function summary(k,o){const v=(f,u)=>has(o[f])?`${tr(num(o[f]))} ${u}`:"–";
+  if(k==="src")return `U<sub>o</sub> ${v("uo","V")} · I<sub>o</sub> ${v("io","mA")} · P<sub>o</sub> ${v("po","W")} · C<sub>o</sub> ${v("co","µF")} · L<sub>o</sub> ${v("lo","mH")}`;
+  if(k==="dev")return o.type==="simple"?"Simple apparatus":`U<sub>i</sub> ${v("ui","V")} · I<sub>i</sub> ${v("ii","mA")} · P<sub>i</sub> ${v("pi","W")} · C<sub>i</sub> ${v("ci","nF")} · L<sub>i</sub> ${v("li","µH")}`;
+  return `${v("c","nF/m")} · ${v("l","µH/m")} · L/R ${v("lr","µH/Ω")}`;}
+function renderLibTabs(){$$("#libTabs button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tab===S.tab)));}
+function renderLib(){renderLibTabs();const k=S.tab,F=LIBF[k],list=S.lib[k],sel=item(k,S.libSel[k]);
+  const rows=list.map(o=>{const n=usedBy(k,o.id).length;
+    return `<tr class="lrow${o.id===S.libSel[k]?" on":""}" data-lsel="${o.id}"><td><b>${esc(iname(k,o))}</b>${k!=="cab"?`<small>${esc(o.cert||"No certificate no.")}</small>`:""}</td><td class="sumc">${summary(k,o)}</td><td class="n">${n||"–"}</td><td><button type="button" class="xbtn" data-ldel="${o.id}" aria-label="Remove ${esc(iname(k,o))}">×</button></td></tr>`;}).join("");
+  const form=sel?`<div class="libform"><h3>${esc(iname(k,sel))}</h3><div class="grid3">${F.cols.map(c=>{const [f,lab,u,kind]=c,L=`<span>${lab}${u?` (${u})`:""}</span>`;
+      if(kind==="type")return `<label class="f">${L}<select data-lf="type"><option value="entity"${sel.type==="entity"?" selected":""}>Entity (certified)</option><option value="simple"${sel.type==="simple"?" selected":""}>Simple apparatus</option></select></label>`;
+      if(kind==="cert")return `<label class="f span2">${L}<span class="certrow"><input data-lf="${f}" value="${esc(sel[f])}"><button type="button" class="btn sm" data-iecex="1" title="Copies the number and opens the IECEx certificate search">IECEx ↗</button></span></label>`;
+      const dis=k==="dev"&&sel.type==="simple"&&["ui","ii","pi","ci","li"].includes(f);
+      return `<label class="f${kind==="wide"?" span3":""}">${L}<input data-lf="${f}" value="${esc(sel[f])}"${kind==="n"?' inputmode="decimal"':""}${dis?' disabled placeholder="Simple apparatus"':""}></label>`;}).join("")}</div>
+      <p class="hint">Used in ${usedBy(k,sel.id).map(l=>esc(l.tag||"loop "+l.id)).join(", ")||"no loops yet"}.</p></div>`:`<p class="hint">No ${F.one}s yet.</p>`;
+  $("#libEd").innerHTML=`<div class="table-wrap"><table class="items libt"><thead><tr><th>${k==="cab"?"Cable":"Name / certificate"}</th><th>Values</th><th class="n">Loops</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+   <div class="addrow"><button class="btn sm" type="button" id="libAdd">${F.add}</button>${k!=="cab"?'<button class="btn sm" type="button" id="libCert">Read certificate PDF</button>':""}</div>${form}`;}
+function updLibRow(){const k=S.tab,o=item(k,S.libSel[k]);if(!o)return;const tr=$(`#libEd tr[data-lsel="${o.id}"]`);if(!tr)return;
+  tr.children[0].innerHTML=`<b>${esc(iname(k,o))}</b>${k!=="cab"?`<small>${esc(o.cert||"No certificate no.")}</small>`:""}`;tr.children[1].innerHTML=summary(k,o);
+  const h=$("#libEd .libform h3");if(h)h.textContent=iname(k,o);}
+$("#libTabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b)return;S.tab=b.dataset.tab;renderLib();autosave();});
+const libEd=$("#libEd");
+libEd.addEventListener("click",e=>{const k=S.tab;let b;
+  if((b=e.target.closest("[data-ldel]"))){const o=item(k,b.dataset.ldel),u=usedBy(k,o.id);
+    if(!confirm(`Remove ${iname(k,o)} from the library?${u.length?` It is used in ${u.length} loop${u.length>1?"s":""}, which will show it as missing.`:""}`))return;
+    S.lib[k]=S.lib[k].filter(x=>x!==o);if(S.libSel[k]===o.id)S.libSel[k]=S.lib[k].length?S.lib[k][0].id:"";renderLib();renderLoops();update();return;}
+  if(e.target.closest("#libAdd")){const o=newItem(k);S.lib[k].push(o);S.libSel[k]=o.id;renderLib();renderLoops();update();const f=$('#libEd [data-lf="name"]');if(f)f.focus();return;}
+  if(e.target.closest("#libCert")){$("#fileCert").click();return;}
+  if(e.target.closest("[data-iecex]")){const o=item(k,S.libSel[k]),no=o?o.cert.trim():"";
+    if(no&&navigator.clipboard)navigator.clipboard.writeText(no).then(()=>toast("Certificate number copied. Paste it into the IECEx search."),()=>{});
+    window.open(IECEX_URL,"_blank","noopener");return;}
+  if(e.target.closest("input,select,button"))return;
+  const r=e.target.closest("[data-lsel]");if(r){S.libSel[k]=r.dataset.lsel;renderLib();autosave();}});
+libEd.addEventListener("input",e=>{const el=e.target.closest("[data-lf]");if(!el||el.tagName==="SELECT")return;const o=item(S.tab,S.libSel[S.tab]);if(!o)return;
+  o[el.dataset.lf]=el.value;o.upd=stamp();updLibRow();if(el.dataset.lf==="name")renderLoopNames();update();});
+libEd.addEventListener("change",e=>{const el=e.target.closest('select[data-lf]');if(!el)return;const o=item(S.tab,S.libSel[S.tab]);if(!o)return;
+  o[el.dataset.lf]=el.value;o.upd=stamp();renderLib();update();});
+
+/* ================= LOOPS EDITOR ================= */
+const opts=(k,cur,none)=>`<option value="">${none}</option>`+S.lib[k].map(o=>`<option value="${o.id}"${o.id===cur?" selected":""}>${esc(iname(k,o))}</option>`).join("")+(cur&&!item(k,cur)?`<option value="${esc(cur)}" selected>(missing from library)</option>`:"");
+function renderLoops(){
+  const rows=S.loops.map(l=>`<tr class="${l.id===S.sel?"on":""}" data-loop="${l.id}">
+    <td><button type="button" class="pick" data-pick="${l.id}" aria-pressed="${l.id===S.sel}" aria-label="Show loop ${esc(l.tag)}">▸</button></td>
+    <td><input data-lp="tag" value="${esc(l.tag)}" aria-label="Tag"></td>
+    <td><input data-lp="desc" value="${esc(l.desc)}" aria-label="Description"></td>
+    <td><select data-lp="src" aria-label="Source">${opts("src",l.src,"Choose…")}</select></td>
+    <td><select data-lp="dev" aria-label="Field device">${opts("dev",l.dev,"Choose…")}</select></td>
+    <td class="cabs">${l.cabs.map((c,i)=>`<div class="cabrow"><select data-cab="${i}" aria-label="Cable ${i+1}">${opts("cab",c.cab,`Cable ${i+1}…`)}</select><input data-len="${i}" value="${esc(c.len)}" inputmode="decimal" aria-label="Cable ${i+1} length (m)" placeholder="m"><span class="u">m</span>${i?`<button type="button" class="xbtn" data-cdel="${i}" aria-label="Remove cable ${i+1}">×</button>`:'<span class="xsp"></span>'}</div>`).join("")}<button type="button" class="linkbtn sm" data-cadd="1">Add cable</button></td>
+    <td class="n res" data-out="${l.id}"></td>
+    <td><button type="button" class="xbtn" data-del="${l.id}" aria-label="Remove loop ${esc(l.tag)}">×</button></td></tr>`).join("");
+  $("#loopEd").innerHTML=`<div class="table-wrap"><table class="items loopt"><thead><tr><th></th><th>Tag</th><th>Description</th><th>Source</th><th>Field device</th><th>Cables and lengths</th><th class="n">Result</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+   <div class="addrow"><button class="btn sm" type="button" id="loopAdd">Add loop</button><button class="btn sm" type="button" id="loopDup">Duplicate selected loop</button></div>`;
+  updLoopOut();}
+function renderLoopNames(){/* names changed in library: refresh option text only */
+  $$("#loopEd select[data-lp],#loopEd select[data-cab]").forEach(sel=>{const k=sel.dataset.lp||"cab";Array.from(sel.options).forEach(op=>{const o=item(k,op.value);if(o)op.textContent=iname(k,o);});});}
+function updLoopOut(){if(!R)return;R.loops.forEach(r=>{const td=$(`#loopEd [data-out="${r.L.id}"]`);if(!td)return;
+  td.innerHTML=r.state==="pass"?'<span class="tag pass">Pass</span>':r.state==="fail"?'<span class="tag fail">Fail</span>':'<span class="tag chk">Check</span>';
+  td.parentElement.classList.toggle("limrow",!!R.close&&R.close===r);});}
+const loopEd=$("#loopEd");
+const selLoop=id=>{S.sel=id;$$("#loopEd tr[data-loop]").forEach(tr=>{const on=+tr.dataset.loop===id;tr.classList.toggle("on",on);const b=tr.querySelector("[data-pick]");if(b)b.setAttribute("aria-pressed",String(on));});renderResults();autosave();};
+loopEd.addEventListener("click",e=>{let b;
+  if((b=e.target.closest("[data-pick]"))){selLoop(+b.dataset.pick);return;}
+  if((b=e.target.closest("[data-del]"))){if(S.loops.length===1){toast("A calculation needs at least one loop.");return;}const l=loopById(+b.dataset.del);
+    if(!confirm(`Remove loop ${l.tag||l.id}?`))return;S.loops=S.loops.filter(x=>x!==l);if(S.sel===l.id)S.sel=S.loops[0].id;renderLoops();renderLib();update();return;}
+  if((b=e.target.closest("[data-cdel]"))){const l=loopById(+b.closest("tr").dataset.loop);l.cabs.splice(+b.dataset.cdel,1);renderLoops();renderLib();update();return;}
+  if((b=e.target.closest("[data-cadd]"))){const l=loopById(+b.closest("tr").dataset.loop);l.cabs.push({cab:"",len:""});renderLoops();update();return;}
+  if(e.target.closest("#loopAdd")){const id=nextLoopId(),l=newLoop(id);S.loops.push(l);S.sel=id;renderLoops();update();const t=$(`#loopEd tr[data-loop="${id}"] [data-lp="desc"]`);if(t)t.focus();return;}
+  if(e.target.closest("#loopDup")){const src=loopById(S.sel),id=nextLoopId(),l=JSON.parse(JSON.stringify(src));l.id=id;l.tag="IS-"+String(id).padStart(2,"0");S.loops.push(l);S.sel=id;renderLoops();renderLib();update();return;}
+  if(e.target.closest("input,select,button"))return;
+  const tr=e.target.closest("tr[data-loop]");if(tr)selLoop(+tr.dataset.loop);});
+loopEd.addEventListener("focusin",e=>{const tr=e.target.closest("tr[data-loop]");if(tr&&+tr.dataset.loop!==S.sel)selLoop(+tr.dataset.loop);});
+loopEd.addEventListener("input",e=>{const el=e.target,tr=el.closest("tr[data-loop]");if(!tr||el.tagName==="SELECT")return;const l=loopById(+tr.dataset.loop);
+  if(el.dataset.lp)l[el.dataset.lp]=el.value;else if(el.dataset.len!=null)l.cabs[+el.dataset.len].len=el.value;update();});
+loopEd.addEventListener("change",e=>{const el=e.target,tr=el.closest("tr[data-loop]");if(!tr||el.tagName!=="SELECT")return;const l=loopById(+tr.dataset.loop);
+  if(el.dataset.lp)l[el.dataset.lp]=el.value;else if(el.dataset.cab!=null)l.cabs[+el.dataset.cab].cab=el.value;renderLib();update();});
+
+/* ================= ASSUMPTIONS ================= */
+function renderAssum(){
+  $("#assumSec").innerHTML=`<h2>Assumptions</h2>
+  <p class="lead">Anything the calculation relies on that isn't an input above, e.g. cable datasheet sources or certificate revisions. These print as a numbered list in the PDF.</p>
+  ${S.assum.length?S.assum.map((a,i)=>`<div class="arow"><b>${i+1}.</b><input data-as="${i}" value="${esc(a)}" aria-label="Assumption ${i+1}"><button type="button" class="xbtn" data-asdel="${i}" aria-label="Remove assumption ${i+1}">×</button></div>`).join(""):'<p class="hint">No assumptions added.</p>'}
+  <div class="addrow"><button class="btn sm" type="button" id="addAssum">Add assumption</button></div>`;}
+$("#assumSec").addEventListener("input",e=>{const el=e.target.closest("[data-as]");if(!el)return;S.assum[+el.dataset.as]=el.value;autosave();});
+$("#assumSec").addEventListener("click",e=>{
+  if(e.target.closest("#addAssum")){S.assum.push("");renderAssum();autosave();const ins=$$("#assumSec [data-as]");if(ins.length)ins[ins.length-1].focus();return;}
+  const d=e.target.closest("[data-asdel]");if(d){S.assum.splice(+d.dataset.asdel,1);renderAssum();autosave();}});
+
+/* ================= RESULTS ================= */
+const resCls=x=>x==="Pass"?"ok":x==="Fail"?"bad":"na";
+const stTag=st=>st==="pass"?"Pass":st==="fail"?"Fail":"Check";
+function sumTable(clickable){return `<table class="bal sum"><thead><tr><th>Loop</th>${clickable?"":"<th>Source → field device</th>"}<th>Closest limit</th><th>Max length</th><th>Result</th></tr></thead><tbody>${R.loops.map(r=>{const l=r.L;
+  return `<tr class="${R.close===r?"limrow":""}${clickable&&l.id===S.sel?" on":""}"${clickable?` data-sel="${l.id}" tabindex="0"`:""}><td>${esc(l.tag||"–")}<small>${esc(l.desc)}</small></td>${clickable?"":`<td>${esc(iname("src",r.s)||"–")}<small>${esc(iname("dev",r.d)||"–")}</small></td>`}<td>${r.gov?`${KEYN[r.gov.k]} ${pctU(r.gov.use)}`:"–"}</td><td>${lenFmt(r.maxLen)}</td><td class="${r.state==="pass"?"ok":r.state==="fail"?"bad":"na"}">${stTag(r.state)}</td></tr>`;}).join("")}</tbody></table>`;}
+function blockHtml(r){const s=r.s,d=r.d,kv=rows=>`<table class="ft kvt"><tbody>${rows.map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td></tr>`).join("")}</tbody></table>`;
+  let h="";
+  if(s)h+=`<h3><span>Source: ${esc(iname("src",s))}</span><small class="mute">${esc(s.cert||"")}</small></h3>`+kv([["U<sub>o</sub>",eng(r.Uo,"V")],["I<sub>o</sub>",eng(r.Io,"A")],["P<sub>o</sub>",r.Po==null?"Not listed":eng(r.Po,"W")],["C<sub>o</sub>",eng(r.Co,"F")],["L<sub>o</sub>",eng(r.Lo,"H")],...(r.LR!=null?[["L<sub>o</sub>/R<sub>o</sub>",`${sg(r.LR,3)} µH/Ω`]]:[]),["U<sub>m</sub>",esc(s.um||"–")],["Ex marking",esc(s.mark||"–")]]);
+  r.cabs.forEach(c=>{h+=`<h3><span>Cable ${c.i+1}: ${esc(c.o?iname("cab",c.o):"not selected")}</span></h3>`+kv([["L",c.o&&has(c.o.l)?`${tr(num(c.o.l))} µH/m`:"–"],["C",c.o&&has(c.o.c)?`${tr(num(c.o.c))} nF/m`:"–"],["L/R",c.lr!=null?`${tr(c.lr)} µH/Ω`:"–"],["Length",isFinite(c.len)?`${tr(c.len)} m`:"–"],["L<sub>c</sub>",eng(c.L,"H")],["C<sub>c</sub>",eng(c.C,"F")]]);});
+  if(d)h+=`<h3><span>Field device: ${esc(iname("dev",d))}</span><small class="mute">${esc(d.cert||"")}</small></h3>`+(r.simple?kv([["Type","Simple apparatus"],["C<sub>i</sub>","0"],["L<sub>i</sub>","0"]]):kv([["U<sub>i</sub>",eng(r.Ui,"V")],["I<sub>i</sub>",eng(r.Ii,"A")],["P<sub>i</sub>",r.Pi==null?"Not listed":eng(r.Pi,"W")],["C<sub>i</sub>",eng(r.Ci,"F")],["L<sub>i</sub>",eng(r.Li,"H")],["Ex marking",esc(d.mark||"–")]]));
+  return h;}
+function reqTable(r){return `<table class="bal req"><thead><tr><th>Requirement</th><th>Values</th><th>Result</th></tr></thead><tbody>${r.rows.map(x=>`<tr class="${r.gov===x?"limrow":""}"><td>${x.req}</td><td>${x.val}</td><td class="${resCls(x.res)}">${x.res}</td></tr>`).join("")}</tbody></table>`;}
+function loopNotes(r){const n=[];const l=r.L;
+  if(r.s&&r.s.cond.trim())n.push([true,`${esc(iname("src",r.s))} certificate condition: ${esc(r.s.cond)}. Check the loop meets it.`]);
+  if(isFinite(r.maxLen))n.push([false,`Max allowable length of cable 1 is ${lenFmt(r.maxLen)} (${r.maxBy==="C"?"capacitance":"inductance"})${r.cabs.length>1?", with the other cables as entered":""}. Installed: ${isFinite(r.cabs[0].len)?lenFmt(r.cabs[0].len):"–"}.`]);
+  if(r.Co!=null&&isFinite(r.Co)&&!r.simple&&r.d){const pc=r.Ci/r.Co*100,pl=r.Li/r.Lo*100;
+    n.push([r.big,r.big?`1 % rule: C<sub>i</sub> is ${sg(pc,2)} % of C<sub>o</sub> and L<sub>i</sub> is ${sg(pl,2)} % of L<sub>o</sub>. Both are over 1 %, so 50 % of C<sub>o</sub> (max ${eng(CHALF_MAX[S.group],"F")}) and L<sub>o</sub> are used. Check against AS/NZS 60079.14.`:`1 % rule: C<sub>i</sub> is ${sg(pc,2)} % of C<sub>o</sub> and L<sub>i</sub> is ${sg(pl,2)} % of L<sub>o</sub>. They aren't both over 1 %, so full C<sub>o</sub> and L<sub>o</sub> apply.`]);}
+  if(r.lrUsed)n.push([true,"L<sub>i</sub> + L<sub>c</sub> is over L<sub>o</sub>, so the cable L/R ratio has been checked against L<sub>o</sub>/R<sub>o</sub> instead. Check the certificate allows the L/R method for this source."]);
+  if(r.simple)n.push([false,`Simple apparatus: checked against the ${tr(num(S.saP,1.3))} W limit in General. Its temperature class still needs checking for the area.`]);
+  return r.flags.concat(n);}
+const notesHtml=n=>n.map(x=>`<p class="${x[0]?"warnnote":"infonote"}">${x[1]}</p>`).join("");
+function workHtml(r){const l=r.L;let h="";
+  if(!r.s||!r.d)return '<p class="hint" style="padding:0 24px 16px">Choose a source and field device for this loop.</p>';
+  h+=`<h3><span>Cables</span></h3>`;
+  r.cabs.forEach(c=>{h+=`<div class="eq"><span>C<sub>c${c.i+1}</sub> = ${tr(c.len)} m × ${c.o?tr(num(c.o.c)):"–"} nF/m</span><b>${eng(c.C,"F")}</b></div><div class="eq"><span>L<sub>c${c.i+1}</sub> = ${tr(c.len)} m × ${c.o?tr(num(c.o.l)):"–"} µH/m</span><b>${eng(c.L,"H")}</b></div>`;});
+  if(r.cabs.length>1)h+=`<div class="eq"><span>C<sub>c</sub> = ${r.cabs.map(c=>eng(c.C,"F")).join(" + ")}</span><b>${eng(r.Cc,"F")}</b></div><div class="eq"><span>L<sub>c</sub> = ${r.cabs.map(c=>eng(c.L,"H")).join(" + ")}</span><b>${eng(r.Lc,"H")}</b></div>`;
+  r.rows.forEach(x=>{h+=`<h3><span>${KEYN[x.k]}</span><small class="${x.res==="Pass"?"pass":x.res==="Fail"?"fail":"mute"}">${x.res}${r.gov===x?", closest to limit":""}</small></h3>`;
+    if(x.k==="C")h+=`<div class="eq"><span>C<sub>i</sub> + C<sub>c</sub> = ${eng(r.Ci,"F")} + ${eng(r.Cc,"F")}</span><b>${eng(r.Ci+r.Cc,"F")}</b></div>`+(r.big?`<div class="eq"><span>C<sub>o</sub> × 50 % = min(${eng(r.Co,"F")} / 2, ${eng(CHALF_MAX[S.group],"F")})</span><b>${eng(r.CoE,"F")}</b></div>`:"");
+    if(x.k==="L"&&!r.lrUsed)h+=`<div class="eq"><span>L<sub>i</sub> + L<sub>c</sub> = ${eng(r.Li,"H")} + ${eng(r.Lc,"H")}</span><b>${eng(r.Li+r.Lc,"H")}</b></div>`+(r.big?`<div class="eq"><span>L<sub>o</sub> × 50 % = ${eng(r.Lo,"H")} / 2</span><b>${eng(r.LoE,"H")}</b></div>`:"");
+    h+=`<div class="eq"><span>${x.req}: ${x.val}</span><b>${x.use!=null&&isFinite(x.use)?pctU(x.use)+" of limit":x.res}</b></div>`;});
+  const c1=r.cabs[0];
+  if(c1&&c1.o&&isFinite(r.maxLen)){const rest=r.cabs.length>1;
+    h+=`<h3><span>Max length of cable 1</span></h3>`;
+    h+=`<div class="eq"><span>By C: (${eng(r.CoE,"F")} − ${eng(r.Ci,"F")}${rest?` − ${eng(r.Cc-c1.C,"F")}`:""}) ÷ ${tr(num(c1.o.c))} nF/m</span><b>${lenFmt(r.mC)}</b></div>`;
+    h+=r.mL===Infinity&&r.lrUsed?`<div class="eq"><span>By L: L/R method, no length limit from inductance</span><b>–</b></div>`:`<div class="eq"><span>By L: (${eng(r.LoE,"H")} − ${eng(r.Li,"H")}${rest?` − ${eng(r.Lc-c1.L,"H")}`:""}) ÷ ${tr(num(c1.o.l))} µH/m</span><b>${lenFmt(r.mL)}</b></div>`;
+    h+=`<ul><li>The lower of the two governs: ${lenFmt(r.maxLen)}.</li></ul>`;}
+  return `<div class="wk">${h}</div>`;}
+function renderResults(){
+  const A=$("#answer");
+  A.innerHTML=`<div><div class="k">Loops</div><div class="v">${R.fail?`<b>${R.fail} of ${R.n}</b> fail`:`<b>${R.pass} of ${R.n}</b> pass`}</div></div><div class="gov">${R.close?`Closest to a limit<br><b>${esc(R.close.L.tag||"loop")} ${KEYN[R.close.gov.k].toLowerCase()} ${pctU(R.close.gov.use)}</b>`:""}${R.chk?`<br>${R.chk} loop${R.chk>1?"s":""} to check`:""}</div>`;
+  $("#sumTable").innerHTML=sumTable(true);
+  const r=R.loops.find(x=>x.L.id===S.sel)||R.loops[0];
+  $("#loopPanel").innerHTML=`<div class="panel-head"><h2>${esc(r.L.tag||"Loop")}${r.L.desc?" · "+esc(r.L.desc):""}</h2><span class="tag ${r.state==="pass"?"pass":r.state==="fail"?"fail":"chk"}">${stTag(r.state)}</span></div>
+    <div class="wk">${blockHtml(r)}</div><div class="panel-head" style="padding-top:8px"><h2>Circuit requirements</h2></div>${reqTable(r)}<div class="notes">${notesHtml(loopNotes(r))}</div>`;
+  $("#workFor").textContent=r.L.tag||"";
+  $("#working").innerHTML=workHtml(r);}
+$("#sumTable").addEventListener("click",e=>{const tr=e.target.closest("[data-sel]");if(tr)selLoop(+tr.dataset.sel);});
+$("#sumTable").addEventListener("keydown",e=>{const tr=e.target.closest("[data-sel]");if(tr&&(e.key==="Enter"||e.key===" ")){e.preventDefault();selLoop(+tr.dataset.sel);}});
+
+function update(){R=compute();renderResults();updLoopOut();renderLibStat();autosave();}
+
+/* ================= FILES ================= */
+const safeName=n=>(String(n||"calculation").trim().replace(/[\\/:*?"<>|]+/g,"").replace(/\s+/g," ")||"calculation");
+function download(name,obj,type){const b=obj instanceof Blob?obj:new Blob([typeof obj==="string"?obj:JSON.stringify(obj,null,2)],{type:type||"application/json"}),a=document.createElement("a");
+  a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
+function readJSON(input,cb){const f=input.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{let d=null;try{d=JSON.parse(rd.result);}catch(e){}cb(d,f.name);input.value="";};rd.readAsText(f);}
+function renderAll(){syncInputs();renderLib();renderLoops();renderAssum();update();}
+function loadState(d){S=Object.assign(fresh(),d);clean();renderAll();}
+$("#btnSave").addEventListener("click",()=>{download(safeName(S.name)+".krdis.json",{type:CALC_TYPE,version:1,saved:stamp(),calc:Object.assign({},S,{logo:"",logoName:""})});toast("Calculation saved");});
+/* merge a library into S.lib: new items are added, newer edits replace older ones */
+function mergeLib(into,from){const c={add:0,upd:0};KINDS.forEach(k=>{(from[k]||[]).forEach(o=>{const i=into[k].findIndex(x=>x.id===o.id);
+  if(i<0){into[k].push(o);c.add++;}else if(String(o.upd)>String(into[k][i].upd)){into[k][i]=o;c.upd++;}});});return c;}
+const impBtn=$("#btnImport"),impMenu=$("#impMenu");
+function impShow(on){impMenu.hidden=!on;impBtn.setAttribute('aria-expanded',String(on));if(on){const f=impMenu.querySelector('button');if(f)f.focus();}}
+impBtn.addEventListener('click',e=>{e.stopPropagation();impShow(impMenu.hidden);});
+document.addEventListener('click',e=>{if(!impMenu.hidden&&!impMenu.contains(e.target))impShow(false);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!impMenu.hidden){impShow(false);impBtn.focus();}});
+impMenu.addEventListener('click',e=>{const b=e.target.closest('[data-imp]');if(!b)return;impShow(false);
+  if(b.dataset.imp==='calc')$("#fileImport").click();else if(b.dataset.imp==='file')$("#fileLib").click();else openPass("get");});
+$("#fileImport").addEventListener("change",e=>readJSON(e.target,(d,n)=>{
+  if(d&&d.type===LIB_TYPE){toast("That's a library file. Use Import → Library from file.");return;}
+  if(!d||d.type!==CALC_TYPE||!d.calc||!Array.isArray(d.calc.loops)){toast("That file isn't a saved I.S. calculation.");return;}
+  loadState(Object.assign({},d.calc,{type:CALC_TYPE}));toast("Opened "+n);}));
+$("#fileLib").addEventListener("change",e=>readJSON(e.target,(d,n)=>{
+  const lib=d&&d.type===LIB_TYPE?d:d&&d.type===CALC_TYPE&&d.calc?d.calc.lib:null;
+  if(!lib){toast("That file isn't an I.S. library or calculation.");return;}
+  const c=mergeLib(S.lib,cleanLib(lib));clean();renderLib();renderLoops();update();toast(`Library from ${n}: ${c.add} added, ${c.upd} updated`);}));
+$("#btnNew").addEventListener("click",()=>{if(!confirm("Start a new calculation? The equipment library is kept. Anything else not saved to a file will be cleared."))return;
+  const keep=S.lib,srv=S.srv;loadState(Object.assign(fresh(keep),{srv}));toast("New calculation started");});
+
+/* ---------- shared library on the KRD data server (Supabase). The password is checked on the server ---------- */
+async function rpc(fn,body){let r;
+  try{r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});}
+  catch(e){throw new Error("Couldn't reach the data server. Check the internet connection.");}
+  let b=null;try{b=await r.json();}catch(e){}
+  if(!r.ok){const m=b&&b.message||"";
+    if(/wrong password/i.test(m))throw new Error("Wrong password.");
+    if(/changed on the server/i.test(m))throw new Error("Someone changed the library on the server since you last got it. Get the library again, then send.");
+    if(r.status===404||/could not find the function/i.test(m))throw new Error("The library isn't set up on the data server yet (is_lib_get / is_lib_put).");
+    throw new Error("The data server didn't answer properly"+(m?" ("+m+")":"")+".");}
+  return b;}
+let passMode="get";
+function openPass(mode){passMode=mode;$("#cPass").value="";$("#cloudErr").textContent="";
+  $("#passTitle").textContent=mode==="get"?"Library with password":"Send library to server";
+  $("#bCloud").textContent=mode==="get"?"Get library":"Send library";
+  $("#passHint").textContent=mode==="get"?"Adds the shared equipment library to this calculation. Items you have edited here are kept if they are newer.":"Gets the server library first, adds anything new from here, then saves it back. Items removed here aren't removed from the server.";
+  $("#dlgPass").showModal();$("#cPass").focus();}
+$("#btnSend").addEventListener("click",()=>openPass("send"));
+async function doCloud(){const p=$("#cPass").value,er=$("#cloudErr");if(!p){er.textContent="Enter the data password.";return;}
+  $("#bCloud").disabled=true;er.textContent="";
+  try{const g=await rpc("is_lib_get",{pass:p});const srvLib=g&&g.data?cleanLib(g.data):emptyLib(),rev=g&&isFinite(g.rev)?+g.rev:0;
+    if(passMode==="get"){const c=mergeLib(S.lib,srvLib);S.srv={rev,at:stamp()};clean();renderLib();renderLoops();update();$("#dlgPass").close();toast(g&&g.data?`Library downloaded: ${c.add} added, ${c.upd} updated`:"The server library is empty. Use Send library to server to fill it.");}
+    else{const c=mergeLib(srvLib,JSON.parse(JSON.stringify(S.lib)));const out=Object.assign({type:LIB_TYPE,version:1},srvLib);
+      const p2=await rpc("is_lib_put",{pass:p,lib:out,base_rev:rev});mergeLib(S.lib,srvLib);S.srv={rev:p2&&isFinite(p2.rev)?+p2.rev:rev+1,at:stamp()};clean();renderLib();renderLoops();update();$("#dlgPass").close();toast(`Library sent: ${KINDS.reduce((a,k)=>a+srvLib[k].length,0)} items on the server`);}}
+  catch(e){er.textContent=e.message;}
+  $("#bCloud").disabled=false;}
+$("#bCloud").addEventListener("click",doCloud);
+$("#cPass").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();doCloud();}});
+$("#cCancel").addEventListener("click",()=>$("#dlgPass").close());
+
+/* ================= READ CERTIFICATE PDF ================= */
+const CP=[ /* key, kind, symbol pattern, unit family, library unit factor */
+ ["uo","src","U\\s?o","V"],["io","src","I\\s?o","A"],["po","src","P\\s?o","W"],["co","src","C\\s?o","F"],["lo","src","L\\s?o","H"],
+ ["ui","dev","U\\s?i","V"],["ii","dev","I\\s?i","A"],["pi","dev","P\\s?i","W"],["ci","dev","C\\s?i","F"],["li","dev","L\\s?i","H"]];
+const LIBU={uo:1,io:1e-3,po:1,co:1e-6,lo:1e-3,ui:1,ii:1e-3,pi:1,ci:1e-9,li:1e-6};
+const PM={G:1e9,M:1e6,k:1e3,"":1,m:1e-3,"µ":1e-6,u:1e-6,n:1e-9,p:1e-12};
+function parseCert(text){
+  const t=" "+String(text).replace(/[μ]/g,"µ").replace(/\s+/g," ")+" ";const out={};
+  const cert=t.match(/IECEx\s+[A-Z]{2,6}\s+\d{2}\.\d{3,5}\s?[XU]?\b/);if(cert)out.cert=[{v:cert[0].replace(/\s+/g," ").replace(/ ([XU])$/,"$1"),ctx:cert[0]}];
+  const mk=t.match(/\[?Ex\s+(?:\w+\s+)?\[?i[abc]\b[^.;,:=]{0,30}\b(Ga|Gb|Gc|Ma|Mb|Da|Db|Dc)\b\]?/);if(mk)out.mark=[{v:mk[0].trim(),ctx:mk[0]}];
+  CP.forEach(([k,kind,sym,u])=>{
+    const re=new RegExp(`(?:^|[^A-Za-z])(${sym})(?:max)?\\s*[:=]?\\s*(?:≤|<=|<)?\\s*(-?\\d+(?:[.,]\\d+)?|negligible|nil)\\s*(?:(G|M|k|m|µ|u|n|p)?\\s*${u==="F"?"F":u==="H"?"H":u})?`,"g");
+    let m;const found=[];
+    while((m=re.exec(t))){let v;
+      if(/negligible|nil/i.test(m[2])){if(u!=="F"&&u!=="H")continue;v=0;}
+      else{if(m[3]===undefined&&!/\d\s*(?:G|M|k|m|µ|u|n|p)?\s*[VAWFH]/.test(m[0])&&+m[2]!==0)continue;
+        v=parseFloat(m[2].replace(",","."))*(PM[m[3]||""]||1);}
+      const lib=+(v/LIBU[k]).toPrecision(6);
+      const i=m.index,ctx=t.slice(Math.max(0,i-30),Math.min(t.length,i+m[0].length+30)).trim();
+      if(!found.some(f=>f.v===lib))found.push({v:lib,ctx});}
+    if(found.length)out[k]=found;});
+  const um=t.match(/U\s?m\s*[:=]\s*(\d+(?:[.,]\d+)?)\s*V\s*(a\.?c\.?|d\.?c\.?|ac|dc|rms)?/i);if(um)out.um=[{v:`${um[1]} V${um[2]?" "+um[2]:""}`,ctx:um[0]}];
+  const lr=t.match(/L\s?o\s?\/\s?R\s?o\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*(µ|u|m)?H\s?\/\s?(?:Ω|ohm)/i);
+  if(lr){const v=parseFloat(lr[1].replace(",","."))*(lr[2]==="m"?1000:1);out.lr=[{v:+v.toPrecision(6),ctx:lr[0]}];}
+  return out;}
+const CERT_LAB={cert:"IECEx certificate no.",mark:"Ex marking",uo:"U<sub>o</sub> (V)",io:"I<sub>o</sub> (mA)",po:"P<sub>o</sub> (W)",co:"C<sub>o</sub> (µF)",lo:"L<sub>o</sub> (mH)",lr:"L<sub>o</sub>/R<sub>o</sub> (µH/Ω)",um:"U<sub>m</sub>",
+  ui:"U<sub>i</sub> (V)",ii:"I<sub>i</sub> (mA)",pi:"P<sub>i</sub> (W)",ci:"C<sub>i</sub> (nF)",li:"L<sub>i</sub> (µH)"};
+let CF=null;
+function showCert(found,fname){CF=found;const srcN=["uo","io","po","co","lo"].filter(k=>found[k]).length,devN=["ui","ii","pi","ci","li"].filter(k=>found[k]).length;
+  const kind=devN>srcN?"dev":srcN?"src":S.tab==="dev"?"dev":"src";
+  $("#certFile").textContent=fname;
+  const tg=$("#certTarget");
+  tg.innerHTML=`<option value="new:src"${kind==="src"?" selected":""}>New source</option><option value="new:dev"${kind==="dev"?" selected":""}>New field device</option>`+
+    ["src","dev"].map(k=>S.lib[k].map(o=>`<option value="${k}:${o.id}">${k==="src"?"Source":"Field device"}: ${esc(iname(k,o))}</option>`).join("")).join("");
+  const keys=Object.keys(CERT_LAB).filter(k=>found[k]);
+  $("#certFound").innerHTML=keys.length?`<table class="bal certt"><thead><tr><th>Use</th><th>Value</th><th>From the text</th></tr></thead><tbody>${keys.map(k=>{const f=found[k];
+    return `<tr><td><label class="checkrow sm"><input type="checkbox" data-cuse="${k}" checked>${CERT_LAB[k]}</label></td><td>${f.length>1?`<select data-cval="${k}">${f.map((x,i)=>`<option value="${i}">${esc(x.v)}</option>`).join("")}</select>`:`<b>${esc(f[0].v)}</b>`}</td><td><small>${esc(f[0].ctx)}</small></td></tr>`;}).join("")}</tbody></table>`:
+    '<p class="warnnote">No entity parameters were found in the text. The PDF may be a scan, or the certificate lists them in a format this page doesn\'t recognise yet. Enter the values by hand.</p>';
+  $("#certUse").disabled=!keys.length;$("#dlgCert").showModal();}
+$("#certFound").addEventListener("change",e=>{const s=e.target.closest("[data-cval]");if(!s)return;const f=CF[s.dataset.cval][+s.value];s.closest("tr").querySelector("small").textContent=f.ctx;});
+$("#certCancel").addEventListener("click",()=>$("#dlgCert").close());
+$("#certUse").addEventListener("click",()=>{const [a,b]=$("#certTarget").value.split(":");let k,o;
+  if(a==="new"){k=b;o=newItem(k);S.lib[k].push(o);}else{k=a;o=item(k,b);}if(!o)return;
+  const allowed=new Set(LIBF[k].cols.map(c=>c[0]));let n=0;
+  $$("#certFound [data-cuse]").forEach(cb=>{const f=cb.dataset.cuse;if(!cb.checked||!allowed.has(f))return;const sel=$(`#certFound [data-cval="${f}"]`);o[f]=String(CF[f][sel?+sel.value:0].v);n++;});
+  if(k==="dev"&&o.type==="simple"&&["ui","ii","ci","li"].some(f=>has(o[f])))o.type="entity";
+  if(!o.name)o.name=$("#certFile").textContent.replace(/\.pdf$/i,"");o.upd=stamp();
+  S.tab=k;S.libSel[k]=o.id;$("#dlgCert").close();renderLib();renderLoops();update();toast(`${n} value${n===1?"":"s"} added to ${iname(k,o)}. Check them against the certificate.`);});
+function loadPdfJs(){if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
+  return new Promise((ok,no)=>{const s=document.createElement("script");s.src=PDFJS+"pdf.min.js";
+    s.onload=()=>{if(!window.pdfjsLib)return no(new Error("PDF reader didn't load."));window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+"pdf.worker.min.js";ok(window.pdfjsLib);};
+    s.onerror=()=>no(new Error("Couldn't load the PDF reader. Check the internet connection."));document.head.appendChild(s);});}
+async function pdfText(buf){const lib=await loadPdfJs();const doc=await lib.getDocument({data:buf}).promise;let t="";
+  for(let p=1;p<=Math.min(doc.numPages,30);p++){const pg=await doc.getPage(p);const c=await pg.getTextContent();t+=c.items.map(i=>i.str).join(" ")+"\n";}return t;}
+$("#fileCert").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;e.target.value="";toast("Reading "+f.name+"…");
+  try{const t=await pdfText(await f.arrayBuffer());showCert(parseCert(t),f.name);}catch(err){alert("Couldn't read that PDF: "+err.message);}});
+
+/* ================= DXF (A3 landscape sheets, 4 loops each, mm) ================= */
+function dxfStr(s){return String(s).replace(/<sub>(.*?)<\/sub>/g,"$1").replace(/<[^>]+>/g,"").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&#39;/g,"'").replace(/&quot;/g,'"')
+  .replace(/[^\x20-\x7E]/g,ch=>"\\U+"+ch.codePointAt(0).toString(16).toUpperCase().padStart(4,"0"));}
+function buildDxf(){const E=[],W=420,H=297,GAP=40;
+  const L=(x1,y1,x2,y2,ly)=>E.push(`0\nLINE\n8\n${ly}\n10\n${+x1.toFixed(3)}\n20\n${+y1.toFixed(3)}\n30\n0\n11\n${+x2.toFixed(3)}\n21\n${+y2.toFixed(3)}\n31\n0`);
+  const T=(x,y,h,s,ly,al)=>{al=al||0;const tx=dxfStr(s);if(!tx)return;
+    E.push(`0\nTEXT\n8\n${ly}\n10\n${+x.toFixed(3)}\n20\n${+y.toFixed(3)}\n30\n0\n40\n${h}\n1\n${tx}\n7\nSTANDARD`+(al?`\n72\n${al}\n11\n${+x.toFixed(3)}\n21\n${+y.toFixed(3)}\n31\n0`:""));};
+  const RC=(x,y,w,h,ly)=>{L(x,y,x+w,y,ly);L(x+w,y,x+w,y-h,ly);L(x+w,y-h,x,y-h,ly);L(x,y-h,x,y,ly);};
+  /* table: title row then key/value rows; returns height */
+  const RH=3.6,TH=1.8;
+  const table=(x,y,w,title,rows,c1)=>{const h=RH*(rows.length+1);RC(x,y,w,h,"IS-TABLE");L(x,y-RH,x+w,y-RH,"IS-TABLE");T(x+w/2,y-RH+1,2.2,title,"IS-TEXT",1);
+    rows.forEach((r,i)=>{const yy=y-RH*(i+2);if(i)L(x,yy+RH,x+w,yy+RH,"IS-TABLE");T(x+c1/2,yy+1,TH,r[0],"IS-TEXT",1);T(x+c1+(w-c1)/2,yy+1,TH,r[1],"IS-TEXT",1);});
+    L(x+c1,y-RH,x+c1,y-h,"IS-TABLE");return h;};
+  const wrap=(s,n)=>{const out=[];String(s).split(/\s+/).forEach(w=>{const l=out.length?out[out.length-1]:null;if(l!=null&&(l+" "+w).length<=n)out[out.length-1]=l+" "+w;else out.push(w);});return out.filter(x=>x!=="");};
+  const box=(x,y,w,h,lines)=>{lines=lines.flatMap(s=>wrap(s,15));RC(x,y,w,Math.max(h,lines.length*2.9+4),"IS-EQUIP");const hh=Math.max(h,lines.length*2.9+4),top=y-(hh-lines.length*2.9)/2-2.3;lines.forEach((s,i)=>T(x+w/2,top-i*2.9,1.8,s,"IS-TEXT",1));return hh;};
+  const shortReq=q=>q.k==="P"&&q.req.indexOf("simple")>=0?"Po \u2264 SA limit":q.req;
+  const ent=R.loops;const sheets=Math.max(1,Math.ceil(ent.length/4));
+  for(let sh=0;sh<sheets;sh++){const ox=sh*(W+GAP);
+    RC(ox,H,W,H,"FRAME");RC(ox+10,H-10,W-20,H-20,"FRAME");T(ox+W-12,13,2.5,`${S.name} - sheet ${sh+1} of ${sheets}`,"FRAME",2);
+    ent.slice(sh*4,sh*4+4).forEach((r,j)=>{const x0=ox+18+j*100,colW=44,bx=x0+52,lx=bx+12;let y=H-22;const l=r.L,s=r.s,d=r.d;
+      /* source */
+      const sRows=s?[["Uo",eng(r.Uo,"V")],["Io",eng(r.Io,"A")],["Um",s.um||"-"],["Co",eng(r.Co,"F")],["Lo",eng(r.Lo,"H")],["Po",r.Po==null?"N/A":eng(r.Po,"W")]]:[["Source","not selected"]];
+      const hs=table(x0,y,colW,"DEVICE PARAMETERS",sRows,20);
+      const hb=box(bx,y,26,Math.max(hs,22),s?[iname("src",s).toUpperCase().replace(/Μ/g,"µ"),s.mark||"",s.cert||""].filter(Boolean):["NO SOURCE"]);
+      L(x0+colW,y-hs/2,bx,y-hs/2,"IS-LINE");
+      const yTop=y-hb;y=yTop-10;
+      /* cables */
+      r.cabs.forEach(c=>{const cr=[["L",c.o&&has(c.o.l)?`${tr(num(c.o.l))}uH/m`:"-"],["C",c.o&&has(c.o.c)?`${tr(num(c.o.c))}nF/m`:"-"],["L/R",c.lr!=null?`${tr(c.lr)}uH/Ω`:"-"],["Length",isFinite(c.len)?`${tr(c.len)}m`:"-"],["Lc",eng(c.L,"H")],["Cc",eng(c.C,"F")]];
+        const hc=table(x0,y,colW,"CABLE PARAMETERS",cr,20);L(x0+colW,y-hc/2,lx,y-hc/2,"IS-LINE");
+        wrap(c.o?iname("cab",c.o).toUpperCase().replace(/Μ/g,"µ"):"CABLE NOT SELECTED",18).forEach((s2,i2,a2)=>T(lx+2,y-hc/2+1+(a2.length-1)*1.45-i2*2.9,1.8,s2,"IS-TEXT"));y-=hc+8;});
+      /* field device */
+      const dRows=d?(r.simple?[["Type","Simple apparatus"]]:[["Ui",eng(r.Ui,"V")],["Ii",eng(r.Ii,"A")],["Pi",r.Pi==null?"N/A":eng(r.Pi,"W")],["Ci",eng(r.Ci,"F")],["Li",eng(r.Li,"H")]]):[["Device","not selected"]];
+      const hd=table(x0,y,colW,"DEVICE PARAMETERS",dRows,20);
+      const hb2=box(bx,y,26,Math.max(hd,16),d?[iname("dev",d).toUpperCase().replace(/Μ/g,"µ"),r.simple?"(SIMPLE APPARATUS)":(d.mark||""),d.cert||""].filter(Boolean):["NO DEVICE"]);
+      L(x0+colW,y-hd/2,bx,y-hd/2,"IS-LINE");
+      const yDev=y;L(lx,yTop,lx,yDev,"IS-LINE");
+      y-=Math.max(hd,hb2)+8;
+      /* circuit requirements */
+      const w=92,rr=r.rows,rh=4.2,h=rh*(rr.length+2);RC(x0,y,w,h,"IS-TABLE");
+      T(x0+w/2,y-3,2.2,"CIRCUIT REQUIREMENTS:","IS-TEXT",1);T(x0+w/2,y-6.6,2.2,`${l.tag||""} ${l.desc||""}`.trim().toUpperCase().replace(/Μ/g,"µ"),"IS-TEXT",1);
+      L(x0,y-2*rh,x0+w,y-2*rh,"IS-TABLE");L(x0+30,y-2*rh,x0+30,y-h,"IS-TABLE");L(x0+76,y-2*rh,x0+76,y-h,"IS-TABLE");
+      rr.forEach((q,i)=>{const yy=y-rh*(i+3);if(i)L(x0,yy+rh,x0+w,yy+rh,"IS-TABLE");T(x0+15,yy+1.2,1.8,shortReq(q),"IS-TEXT",1);T(x0+53,yy+1.2,1.8,q.val,"IS-TEXT",1);T(x0+84,yy+1.2,1.8,q.res.toUpperCase(),"IS-TEXT",1);});
+      y-=h+5;
+      const note=t2=>{wrap(t2,50).forEach(s2=>{T(x0,y,1.8,s2,"IS-TEXT");y-=3;});y-=1;};
+      if(isFinite(r.maxLen))note(`*NOTE: MAX LENGTH OF ALLOWABLE CABLE (CABLE 1) CALCULATED TO BE ${lenFmt(r.maxLen)}`);
+      if(r.simple)note("*NOTE: SIMPLE APPARATUS AS PER AS/NZS 60079.11");
+      if(r.big)note("*NOTE: 1% RULE APPLIED - 50% OF Co AND Lo USED");
+      if(r.s&&r.s.cond.trim())note(`*NOTE: SOURCE CERTIFICATE CONDITION: ${r.s.cond}`);
+    });}
+  const layers=[["FRAME",8],["IS-TABLE",7],["IS-TEXT",7],["IS-LINE",7],["IS-EQUIP",7]];
+  const hdr=`0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n9\n$DWGCODEPAGE\n3\nANSI_1252\n9\n$INSUNITS\n70\n4\n9\n$EXTMIN\n10\n0\n20\n0\n30\n0\n9\n$EXTMAX\n10\n${sheets*(W+GAP)-GAP}\n20\n${H}\n30\n0\n0\nENDSEC`;
+  const tab=`0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLTYPE\n70\n1\n0\nLTYPE\n2\nCONTINUOUS\n70\n0\n3\nSolid line\n72\n65\n73\n0\n40\n0.0\n0\nENDTAB\n0\nTABLE\n2\nLAYER\n70\n${layers.length}\n${layers.map(l=>`0\nLAYER\n2\n${l[0]}\n70\n0\n62\n${l[1]}\n6\nCONTINUOUS`).join("\n")}\n0\nENDTAB\n0\nTABLE\n2\nSTYLE\n70\n1\n0\nSTYLE\n2\nSTANDARD\n70\n0\n40\n0.0\n41\n1.0\n50\n0.0\n71\n0\n42\n2.5\n3\ntxt\n4\n\n0\nENDTAB\n0\nENDSEC`;
+  return `${hdr}\n${tab}\n0\nSECTION\n2\nENTITIES\n${E.join("\n")}\n0\nENDSEC\n0\nEOF\n`;}
+$("#btnDxf").addEventListener("click",()=>{R=compute();download(safeName(S.name)+".dxf",buildDxf(),"application/dxf");toast("DXF exported: A3 landscape sheets, 4 loops each, in mm");});
+
+/* ================= PDF ================= */
+const dlg=$("#pdfDlg");
+const reportLogo=()=>S.krdLogo?krdLogoUri():S.logo;
+function showLogo(){$("#pdfKrd").checked=!!S.krdLogo;$("#logoPick").style.display=S.krdLogo?"none":"flex";$("#logoPrev").innerHTML=reportLogo()?`<img src="${reportLogo()}" alt="Selected logo">`:"Logo preview";$("#logoName").textContent=S.logo?(S.logoName||"Logo selected"):"No file chosen";$("#logoRemove").hidden=!S.logo;}
+$("#btnPdf").addEventListener("click",()=>{$("#pdfName").value=safeName(S.name);$("#pdfBy").value=S.calcBy||"";showLogo();dlg.showModal();});
+$("#logoBtn").addEventListener("click",()=>$("#pdfLogo").click());
+$("#pdfKrd").addEventListener("change",e=>{S.krdLogo=e.target.checked;showLogo();autosave();});
+$("#logoRemove").addEventListener("click",()=>{S.logo="";S.logoName="";showLogo();});
+$("#pdfLogo").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{S.logo=rd.result;S.logoName=f.name;showLogo();e.target.value="";};rd.readAsDataURL(f);});
+$("#pdfCancel").addEventListener("click",()=>dlg.close());
+function goPdf(){S.calcBy=$("#pdfBy").value;autosave();buildReport($("#pdfWork").checked);dlg.close();
+  const old=document.title;document.title=safeName($("#pdfName").value);setTimeout(()=>{window.print();document.title=old;},60);}
+$("#pdfGo").addEventListener("click",goPdf);
+dlg.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"&&e.target.type!=="checkbox"){e.preventDefault();goPdf();}});
+function buildReport(showWork){R=compute();
+  const ans=R.fail?`${R.fail} of ${R.n} loops fail`:R.chk?`${R.pass} of ${R.n} pass, ${R.chk} to check`:`All ${R.n} loops pass`;
+  const kv=[["Equipment group",GROUPS[S.group]],["Max ambient",`${tr(num(S.amb,40))} °C`],["Simple apparatus power limit",`${tr(num(S.saP,1.3))} W`],["Library",`${S.lib.src.length} sources, ${S.lib.dev.length} field devices, ${S.lib.cab.length} cables`]];
+  const blocks=[];for(let i=0;i<R.loops.length;i+=4)blocks.push(R.loops.slice(i,i+4));
+  const loopCard=r=>`<div class="r-loop"><div class="r-lt"><b>${esc(r.L.tag||"Loop")}</b> ${esc(r.L.desc)}<span class="r-st ${r.state}">${stTag(r.state)}</span></div><div class="wk">${blockHtml(r)}</div>
+    <div class="r-lh">Circuit requirements</div>${reqTable(r)}<div class="notes">${notesHtml(loopNotes(r))}</div></div>`;
+  $("#report").innerHTML=`<table class="r-page"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td>
+  <div class="r-block"><div class="r-logo">${reportLogo()?`<img src="${reportLogo()}" alt="">`:""}</div>
+   <div><div class="r-title"><small>I.S. entity calculation</small><b>${esc(S.name)}</b></div>
+   <div class="r-meta"><div><small>Job no.</small>${esc(S.job||"–")}</div><div><small>Rev</small>${esc(S.rev||"–")}</div><div><small>Calculated by</small>${esc(S.calcBy||"–")}</div><div><small>Date</small>${new Date().toLocaleDateString("en-AU")}</div></div></div></div>
+  <div class="r-answer"><div><small>Entity checks</small><b>${esc(ans)}</b></div><div style="text-align:right;font-size:10pt">${R.close?`Closest to a limit: ${esc(R.close.L.tag)} ${KEYN[R.close.gov.k].toLowerCase()} ${pctU(R.close.gov.use)}`:""}</div></div>
+  <div class="r-two"><div><div class="r-h">General</div><div class="r-kv">${kv.map(k=>`<div><span>${esc(k[0])}</span><b>${esc(k[1])}</b></div>`).join("")}</div>
+  ${S.assum.some(a=>a.trim())?`<div class="r-h">Assumptions</div><ol class="r-ass">${S.assum.filter(a=>a.trim()).map(a=>`<li>${esc(a)}</li>`).join("")}</ol>`:""}</div>
+  <div><div class="r-h">All loops</div>${sumTable(false)}</div></div>
+  ${blocks.map(b=>`<div class="r-pb"></div><div class="r-loops">${b.map(loopCard).join("")}</div>`).join("")}
+  ${showWork?`<div class="r-h r-brk">Calculations</div><div class="r-works">${R.loops.map(r=>`<div class="r-work"><div class="r-lt"><b>${esc(r.L.tag||"Loop")}</b> ${esc(r.L.desc)}</div>${workHtml(r)}</div>`).join("")}</div>`:""}
+  <div class="r-foot">Design aid only. Entity concept to AS/NZS 60079.14 and AS/NZS 60079.11. Parameters from each equipment certificate and cable datasheet. Check each certificate is Current on the IECEx website.</div></td></tr></tbody></table>`;}
+
+/* ================= START ================= */
+clean();renderAll();
+
+})();
+</script>
+</body>
+</html>
