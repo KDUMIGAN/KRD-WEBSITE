@@ -895,23 +895,23 @@ function buildDxf(){const E=[],W=420,H=297,GAP=40;
       /* source */
       const sRows=s?[["Uo",eng(r.Uo,"V")],["Io",eng(r.Io,"A")],["Um",s.um||"-"],["Co",eng(r.Co,"F")],["Lo",eng(r.Lo,"H")],["Po",r.Po==null?"N/A":eng(r.Po,"W")]]:[["Source","not selected"]];
       const hs=table(x0,y,colW,"DEVICE PARAMETERS",sRows,20);
-      const hb=box(bx,y,26,Math.max(hs,22),s?[iname("src",s).toUpperCase().replace(/Μ/g,"µ"),s.mark||"",s.cert||""].filter(Boolean):["NO SOURCE"]);
+      const hb=box(bx,y,26,Math.max(hs,22),s?[iname("src",s).toUpperCase().replace(/Μ/g,"µ").replace(/(\d)( ?)MM(²|2)?(?![A-Z])/g,(m,d,sp,p)=>d+sp+"mm"+(p||"")),s.mark||"",s.cert||""].filter(Boolean):["NO SOURCE"]);
       L(x0+colW,y-hs/2,bx,y-hs/2,"IS-LINE");
       const yTop=y-hb;y=yTop-10;
       /* cables */
       r.cabs.forEach(c=>{const cr=[["L",c.o&&has(c.o.l)?`${tr(num(c.o.l))}uH/m`:"-"],["C",c.o&&has(c.o.c)?`${tr(num(c.o.c))}nF/m`:"-"],["L/R",c.lr!=null?`${tr(c.lr)}uH/Ω`:"-"],["Length",isFinite(c.len)?`${tr(c.len)}m`:"-"],["Lc",eng(c.L,"H")],["Cc",eng(c.C,"F")]];
         const hc=table(x0,y,colW,"CABLE PARAMETERS",cr,20);L(x0+colW,y-hc/2,lx,y-hc/2,"IS-LINE");
-        wrap(c.o?iname("cab",c.o).toUpperCase().replace(/Μ/g,"µ"):"CABLE NOT SELECTED",18).forEach((s2,i2,a2)=>T(lx+2,y-hc/2+1+(a2.length-1)*1.45-i2*2.9,1.8,s2,"IS-TEXT"));y-=hc+8;});
+        wrap(c.o?iname("cab",c.o).toUpperCase().replace(/Μ/g,"µ").replace(/(\d)( ?)MM(²|2)?(?![A-Z])/g,(m,d,sp,p)=>d+sp+"mm"+(p||"")):"CABLE NOT SELECTED",18).forEach((s2,i2,a2)=>T(lx+2,y-hc/2+1+(a2.length-1)*1.45-i2*2.9,1.8,s2,"IS-TEXT"));y-=hc+8;});
       /* field device */
       const dRows=d?(r.simple?[["Ci","0"],["Li","0"]]:[["Ui",eng(r.Ui,"V")],["Ii",eng(r.Ii,"A")],["Pi",r.Pi==null?"N/A":eng(r.Pi,"W")],["Ci",eng(r.Ci,"F")],["Li",eng(r.Li,"H")]]):[["Device","not selected"]];
       const hd=table(x0,y,colW,"DEVICE PARAMETERS",dRows,20);
-      const hb2=box(bx,y,26,Math.max(hd,16),d?[iname("dev",d).toUpperCase().replace(/Μ/g,"µ"),r.simple?"(SIMPLE APPARATUS)":(d.mark||""),d.cert||""].filter(Boolean):["NO DEVICE"]);
+      const hb2=box(bx,y,26,Math.max(hd,16),d?[iname("dev",d).toUpperCase().replace(/Μ/g,"µ").replace(/(\d)( ?)MM(²|2)?(?![A-Z])/g,(m,d,sp,p)=>d+sp+"mm"+(p||"")),r.simple?"(SIMPLE APPARATUS)":(d.mark||""),d.cert||""].filter(Boolean):["NO DEVICE"]);
       L(x0+colW,y-hd/2,bx,y-hd/2,"IS-LINE");
       const yDev=y;L(lx,yTop,lx,yDev,"IS-LINE");
       y-=Math.max(hd,hb2)+8;
       /* circuit requirements */
       const w=92,rr=r.rows,rh=4.2,h=rh*(rr.length+2);RC(x0,y,w,h,"IS-TABLE");
-      T(x0+w/2,y-3,2.2,"CIRCUIT REQUIREMENTS:","IS-TEXT",1);T(x0+w/2,y-6.6,2.2,`${l.tag||""} ${l.desc||""}`.trim().toUpperCase().replace(/Μ/g,"µ"),"IS-TEXT",1);
+      T(x0+w/2,y-3,2.2,"CIRCUIT REQUIREMENTS:","IS-TEXT",1);T(x0+w/2,y-6.6,2.2,`${l.tag||""} ${l.desc||""}`.trim().toUpperCase().replace(/Μ/g,"µ").replace(/(\d)( ?)MM(²|2)?(?![A-Z])/g,(m,d,sp,p)=>d+sp+"mm"+(p||"")),"IS-TEXT",1);
       L(x0,y-2*rh,x0+w,y-2*rh,"IS-TABLE");L(x0+32,y-2*rh,x0+32,y-h,"IS-TABLE");L(x0+78,y-2*rh,x0+78,y-h,"IS-TABLE");
       rr.forEach((q,i)=>{const yy=y-rh*(i+3);if(i)L(x0,yy+rh,x0+w,yy+rh,"IS-TABLE");T(x0+16,yy+1.2,1.8,shortReq(q),"IS-TEXT",1);T(x0+55,yy+1.2,1.8,q.val,"IS-TEXT",1);T(x0+85,yy+1.2,1.8,q.res.toUpperCase(),"IS-TEXT",1);});
       y-=h+5;
