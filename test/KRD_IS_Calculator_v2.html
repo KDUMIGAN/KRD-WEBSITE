@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Intrinsically Safe Calculator v1</title>
+<title>Intrinsically Safe Calculator v2</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%2256 53 508 508%22%3E%3Crect x=%2256.62%22 y=%2253.78%22 width=%22507.117%22 height=%22507.117%22 fill=%22#E3E421%22/%3E%3Cg fill=%22#fff%22%3E%3Cpolygon points=%22238.084 529.72 155.219 446.854 237.891 364.18 194.796 364.18 118.271 440.704 118.271 364.18 87.796 364.18 87.796 482.802 118.101 452.833 194.989 529.72 238.084 529.72%22/%3E%3Cpath d=%22M387.531,529.409l-44.055-56.629c22.844-1.497,40.962-19.557,40.962-41.602v-25.028c0-23.021-19.745-41.751-44.013-41.751h-91.827v30.475h91.827c7.464,0,13.538,5.059,13.538,11.276v25.028c0,6.217-6.074,11.274-13.538,11.274h-91.827v30.475h55.211l43.941,56.482h39.78Z%22/%3E%3Cpath d=%22M462.739,364.464h-64.437v30.929h64.437c21.444,0,38.891,17.448,38.891,38.891v25.34c0,21.444-17.448,38.891-38.891,38.891h-64.437v30.929h64.437c38.499,0,69.82-31.321,69.82-69.82v-25.34c0-38.499-31.321-69.82-69.82-69.82Z%22/%3E%3C/g%3E%3C/svg%3E">
 <style>
 :root{
@@ -324,7 +324,7 @@ table.bal.certt select{min-height:32px}
       <a class="nav-btn" href="KRD_ArcPressure_Calculator_v4.html">Arc pressure</a>
       <a class="nav-btn" href="KRD_Cable_Sizing_Calculator_v13.html">Cable sizing</a>
       <a class="nav-btn" href="KRD_EnclosureHeat_Calculator_v13.html">Enclosure heat</a>
-      <a class="nav-btn" aria-current="page" href="KRD_IS_Calculator_v1.html">Intrinsically safe</a>
+      <a class="nav-btn" aria-current="page" href="KRD_IS_Calculator_v2.html">Intrinsically safe</a>
       <a class="nav-btn" href="KRD_MaxDemand_Calculator_v9.html">Maximum demand</a>
       <div class="nav-note">More calculators appear here as they're completed.</div>
     </nav>
@@ -868,6 +868,8 @@ $("#fileCert").addEventListener("change",async e=>{const f=e.target.files[0];if(
 
 /* ================= DXF (A3 landscape sheets, 4 loops each, mm) ================= */
 function dxfStr(s){return String(s).replace(/<sub>(.*?)<\/sub>/g,"$1").replace(/<[^>]+>/g,"").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&#39;/g,"'").replace(/&quot;/g,'"')
+  /* AutoCAD's standard txt font has no ≥ ≤ Ω ² glyphs, so write them as plain text; µ is kept (it displays) */
+  .replace(/≥/g,">=").replace(/≤/g,"<=").replace(/Ω/g,"ohm").replace(/²/g,"2").replace(/³/g,"3").replace(/[–—]/g,"-").replace(/[→]/g,"->").replace(/×/g,"x").replace(/[‘’]/g,"'").replace(/[“”]/g,'"')
   .replace(/[^\x20-\x7E]/g,ch=>"\\U+"+ch.codePointAt(0).toString(16).toUpperCase().padStart(4,"0"));}
 function buildDxf(){const E=[],W=420,H=297,GAP=40;
   const L=(x1,y1,x2,y2,ly)=>E.push(`0\nLINE\n8\n${ly}\n10\n${+x1.toFixed(3)}\n20\n${+y1.toFixed(3)}\n30\n0\n11\n${+x2.toFixed(3)}\n21\n${+y2.toFixed(3)}\n31\n0`);
@@ -880,8 +882,12 @@ function buildDxf(){const E=[],W=420,H=297,GAP=40;
     rows.forEach((r,i)=>{const yy=y-RH*(i+2);if(i)L(x,yy+RH,x+w,yy+RH,"IS-TABLE");T(x+c1/2,yy+1,TH,r[0],"IS-TEXT",1);T(x+c1+(w-c1)/2,yy+1,TH,r[1],"IS-TEXT",1);});
     L(x+c1,y-RH,x+c1,y-h,"IS-TABLE");return h;};
   const wrap=(s,n)=>{const out=[];String(s).split(/\s+/).forEach(w=>{const l=out.length?out[out.length-1]:null;if(l!=null&&(l+" "+w).length<=n)out[out.length-1]=l+" "+w;else out.push(w);});return out.filter(x=>x!=="");};
-  const box=(x,y,w,h,lines)=>{lines=lines.flatMap(s=>wrap(s,15));RC(x,y,w,Math.max(h,lines.length*2.9+4),"IS-EQUIP");const hh=Math.max(h,lines.length*2.9+4),top=y-(hh-lines.length*2.9)/2-2.3;lines.forEach((s,i)=>T(x+w/2,top-i*2.9,1.8,s,"IS-TEXT",1));return hh;};
-  const shortReq=q=>q.k==="P"&&q.req.indexOf("simple")>=0?"Po \u2264 SA limit":q.req;
+  const box=(x,y,w,h,lines)=>{lines=lines.flatMap(s=>wrap(s,13));RC(x,y,w,Math.max(h,lines.length*2.9+4),"IS-EQUIP");const hh=Math.max(h,lines.length*2.9+4),top=y-(hh-lines.length*2.9)/2-2.3;lines.forEach((s,i)=>T(x+w/2,top-i*2.9,1.8,s,"IS-TEXT",1));return hh;};
+  const shortReq=q=>{const half=q.req.indexOf("50")>=0;
+    switch(q.k){case "U":return "Ui >= Uo";case "I":return "Ii >= Io";
+      case "P":return q.req.indexOf("simple")>=0?"Po <= SA limit":"Pi >= Po";
+      case "C":return half?"Co/2 >= Ci+Cc":"Co >= Ci+Cc";
+      case "L":return q.req.indexOf("L/R")>=0?"L/R <= Lo/Ro":half?"Lo/2 >= Li+Lc":"Lo >= Li+Lc";}return q.req;};
   const ent=R.loops;const sheets=Math.max(1,Math.ceil(ent.length/4));
   for(let sh=0;sh<sheets;sh++){const ox=sh*(W+GAP);
     RC(ox,H,W,H,"FRAME");RC(ox+10,H-10,W-20,H-20,"FRAME");T(ox+W-12,13,2.5,`${S.name} - sheet ${sh+1} of ${sheets}`,"FRAME",2);
@@ -897,7 +903,7 @@ function buildDxf(){const E=[],W=420,H=297,GAP=40;
         const hc=table(x0,y,colW,"CABLE PARAMETERS",cr,20);L(x0+colW,y-hc/2,lx,y-hc/2,"IS-LINE");
         wrap(c.o?iname("cab",c.o).toUpperCase().replace(/Μ/g,"µ"):"CABLE NOT SELECTED",18).forEach((s2,i2,a2)=>T(lx+2,y-hc/2+1+(a2.length-1)*1.45-i2*2.9,1.8,s2,"IS-TEXT"));y-=hc+8;});
       /* field device */
-      const dRows=d?(r.simple?[["Type","Simple apparatus"]]:[["Ui",eng(r.Ui,"V")],["Ii",eng(r.Ii,"A")],["Pi",r.Pi==null?"N/A":eng(r.Pi,"W")],["Ci",eng(r.Ci,"F")],["Li",eng(r.Li,"H")]]):[["Device","not selected"]];
+      const dRows=d?(r.simple?[["Ci","0"],["Li","0"]]:[["Ui",eng(r.Ui,"V")],["Ii",eng(r.Ii,"A")],["Pi",r.Pi==null?"N/A":eng(r.Pi,"W")],["Ci",eng(r.Ci,"F")],["Li",eng(r.Li,"H")]]):[["Device","not selected"]];
       const hd=table(x0,y,colW,"DEVICE PARAMETERS",dRows,20);
       const hb2=box(bx,y,26,Math.max(hd,16),d?[iname("dev",d).toUpperCase().replace(/Μ/g,"µ"),r.simple?"(SIMPLE APPARATUS)":(d.mark||""),d.cert||""].filter(Boolean):["NO DEVICE"]);
       L(x0+colW,y-hd/2,bx,y-hd/2,"IS-LINE");
@@ -906,10 +912,10 @@ function buildDxf(){const E=[],W=420,H=297,GAP=40;
       /* circuit requirements */
       const w=92,rr=r.rows,rh=4.2,h=rh*(rr.length+2);RC(x0,y,w,h,"IS-TABLE");
       T(x0+w/2,y-3,2.2,"CIRCUIT REQUIREMENTS:","IS-TEXT",1);T(x0+w/2,y-6.6,2.2,`${l.tag||""} ${l.desc||""}`.trim().toUpperCase().replace(/Μ/g,"µ"),"IS-TEXT",1);
-      L(x0,y-2*rh,x0+w,y-2*rh,"IS-TABLE");L(x0+30,y-2*rh,x0+30,y-h,"IS-TABLE");L(x0+76,y-2*rh,x0+76,y-h,"IS-TABLE");
-      rr.forEach((q,i)=>{const yy=y-rh*(i+3);if(i)L(x0,yy+rh,x0+w,yy+rh,"IS-TABLE");T(x0+15,yy+1.2,1.8,shortReq(q),"IS-TEXT",1);T(x0+53,yy+1.2,1.8,q.val,"IS-TEXT",1);T(x0+84,yy+1.2,1.8,q.res.toUpperCase(),"IS-TEXT",1);});
+      L(x0,y-2*rh,x0+w,y-2*rh,"IS-TABLE");L(x0+32,y-2*rh,x0+32,y-h,"IS-TABLE");L(x0+78,y-2*rh,x0+78,y-h,"IS-TABLE");
+      rr.forEach((q,i)=>{const yy=y-rh*(i+3);if(i)L(x0,yy+rh,x0+w,yy+rh,"IS-TABLE");T(x0+16,yy+1.2,1.8,shortReq(q),"IS-TEXT",1);T(x0+55,yy+1.2,1.8,q.val,"IS-TEXT",1);T(x0+85,yy+1.2,1.8,q.res.toUpperCase(),"IS-TEXT",1);});
       y-=h+5;
-      const note=t2=>{wrap(t2,50).forEach(s2=>{T(x0,y,1.8,s2,"IS-TEXT");y-=3;});y-=1;};
+      const note=t2=>{wrap(t2,48).forEach(s2=>{T(x0,y,1.8,s2,"IS-TEXT");y-=3;});y-=1;};
       if(isFinite(r.maxLen))note(`*NOTE: MAX LENGTH OF ALLOWABLE CABLE (CABLE 1) CALCULATED TO BE ${lenFmt(r.maxLen)}`);
       if(r.simple)note("*NOTE: SIMPLE APPARATUS AS PER AS/NZS 60079.11");
       if(r.big)note("*NOTE: 1% RULE APPLIED - 50% OF Co AND Lo USED");
