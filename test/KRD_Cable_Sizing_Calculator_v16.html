@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cable Sizing Calculator v15</title>
+<title>Cable Sizing Calculator v16</title>
 <link rel="icon" id="favicon">
 <style>
 :root{
@@ -369,7 +369,7 @@ dialog::backdrop{background:rgba(35,35,37,.55)}
                 <label class="f" id="libArrF">Rated arrangement<select data-k="libArr" id="libArr"></select></label>
               </div>
               <div class="lib-strip" id="libStrip"></div>
-              <p class="hint">Every size of the cable type is checked and the smallest that passes is selected. Ratings come from the datasheet for the arrangement chosen. Nearby circuits and temperature below apply on top of it.</p>
+              <p class="hint">The installation method comes from the datasheet rating you pick here. Every size of the cable type is checked and the smallest that passes is selected. Nearby circuits and temperature below apply on top of it.</p>
             </div>
             <div id="srcBus" style="display:none;flex-direction:column;gap:12px">
               <div class="datastrip" id="busStrip"></div>
@@ -527,10 +527,11 @@ dialog::backdrop{background:rgba(35,35,37,.55)}
     <!-- LIBRARY -->
     <section class="view" id="view-lib" aria-label="Cable library">
       <header class="lib-head">
-        <div><h1>Cable library</h1><p>Cable types from manufacturer datasheets, each with its table of sizes. They appear in the calculator under Cable library.</p></div>
+        <div><h1>Cable library</h1><p>Cable types from manufacturer datasheets, each with its table of sizes, and busbar ratings. Cable types appear in the calculator under Cable library, busbars under Busbar.</p></div>
         <div class="actions">
           <button class="btn" type="button" id="libImport">Import library</button>
           <button class="btn" type="button" id="libSave">Save library</button>
+          <button class="btn" type="button" id="libDelAll">Delete all</button>
           <input type="file" id="libFile" accept=".json,application/json" hidden>
         </div>
       </header>
@@ -541,28 +542,29 @@ dialog::backdrop{background:rgba(35,35,37,.55)}
             <thead><tr><th scope="col">Cable type</th><th scope="col">Voltage</th><th scope="col">Sizes</th><th scope="col">Rated arrangements</th><th scope="col"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Actions</span></th></tr></thead>
             <tbody id="libRows"></tbody>
           </table></div>
-          <div class="addrow lib-add"><button type="button" class="btn" id="libNew">Add cable type</button></div>
+          <div class="addrow lib-add"><button type="button" class="btn" id="libNew">Add cable type</button><button type="button" class="btn" id="libNewBus">Add busbar type</button></div>
         </div>
         <div class="panel form" id="libForm" hidden>
           <h2 id="formTitle">Add cable type</h2>
           <div class="grid3">
-            <label class="f span2">Cable type name<input id="lfName" placeholder="e.g. Nexans 12.7/22 kV single core Cu"></label>
-            <label class="f">Category<select id="lfCategory"><option>HV</option><option>Trailing / flexible</option><option>VSD</option><option>Other</option></select></label>
-            <label class="f">Voltage rating<select id="lfVoltage"><option>0.6/1 kV</option><option>3.8/6.6 kV</option><option>6.35/11 kV</option><option>12.7/22 kV</option><option>19/33 kV</option></select></label>
+            <label class="f span2"><span id="lfNameL">Cable type name</span><input id="lfName" placeholder="e.g. Nexans 12.7/22 kV single core Cu"></label>
+            <label class="f" id="lfCatF">Category<select id="lfCategory"><option>HV</option><option>Trailing / flexible</option><option>VSD</option><option>Other</option></select></label>
+            <label class="f" id="lfVoltF">Voltage rating<select id="lfVoltage"><option>0.6/1 kV</option><option>3.8/6.6 kV</option><option>6.35/11 kV</option><option>12.7/22 kV</option><option>19/33 kV</option></select></label>
             <label class="f">Conductor<select id="lfConductor"><option value="Cu">Copper</option><option value="Al">Aluminium</option></select></label>
-            <label class="f">Rated when<select id="lfInstalled"><option>In air</option><option>In duct</option><option>Buried direct</option></select></label>
+            <label class="f" id="lfCoresF">Construction<select id="lfCores"><option value="single">Single-core</option><option value="multi">Multicore</option></select></label>
+            <label class="f" id="lfInstF">Rated when<select id="lfInstalled"><option>In air</option><option>In duct</option><option>Buried direct</option></select></label>
             <label class="f">Reference ambient (°C)<input id="lfRefAmb" inputmode="decimal"></label>
-            <label class="f">Max conductor temp (°C)<input id="lfMaxT" inputmode="decimal"></label>
-            <label class="f">Conductor K factor<input id="lfK" inputmode="decimal"></label>
-            <label class="f">Screen rating (kA, 1 s)<input id="lfScreen" inputmode="decimal"></label>
+            <label class="f"><span id="lfMaxTL">Max conductor temp (°C)</span><input id="lfMaxT" inputmode="decimal"></label>
+            <label class="f" id="lfKF">Conductor K factor<input id="lfK" inputmode="decimal"></label>
+            <label class="f" id="lfScrF">Screen rating (kA, 1 s)<input id="lfScreen" inputmode="decimal"></label>
           </div>
-          <div class="sub">Rated arrangements</div>
+          <div id="lfArrBox"><div class="sub">Rated arrangements</div>
           <p class="hint">One rating column per arrangement on the datasheet, e.g. "trefoil touching" or "flat spaced". Leave one if the datasheet has a single rating.</p>
-          <div id="lfArrs"></div>
-          <div class="sub">Sizes</div>
-          <p class="hint">R at operating temperature and X at 50 Hz in Ω/km. Leave R, X or K blank and that check shows as not checked. To paste from Excel or a datasheet, copy the rows with the columns in the same order as this table.</p>
+          <div id="lfArrs"></div></div>
+          <div class="sub" id="lfSizesSub">Sizes</div>
+          <p class="hint" id="lfSizesHint">R at operating temperature and X at 50 Hz in Ω/km. Leave R, X or K blank and that check shows as not checked. To paste from Excel or a datasheet, copy the rows with the columns in the same order as this table.</p>
           <div class="table-wrap"><table class="items szt" id="lfSizes"></table></div>
-          <div class="addrow"><button type="button" class="btn sm" id="lfAddRow">Add size</button><button type="button" class="btn sm" id="lfPasteBtn">Paste rows</button><button type="button" class="linkbtn" id="lfClearRows">Clear all sizes</button></div>
+          <div class="addrow"><button type="button" class="btn sm" id="lfAddRow">Add row</button><button type="button" class="btn sm" id="lfPasteBtn">Paste rows</button><button type="button" class="linkbtn" id="lfClearRows">Clear all rows</button></div>
           <div id="lfPaste" hidden><label class="f">Paste rows here (one size per line, tab or comma separated)<textarea id="lfPasteTxt" rows="6"></textarea></label>
             <div class="addrow"><button type="button" class="btn sm primary" id="lfPasteAdd">Add these rows</button><button type="button" class="btn sm" id="lfPasteCancel">Cancel</button></div></div>
           <p class="warnnote" id="lfErr" hidden></p>
@@ -776,14 +778,20 @@ const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},
    {id,name,category,voltage,conductor,installed,refAmb,maxT,K,screen,src:"user"|"server",upd,
     arr:[{k,label}] rating columns, sizes:[{size,part,od,R,X,ratings:{k:A}}]}
    v13 libraries held one size per entry; they are converted on load. */
+const BUS_ARR=[{k:"bareEdge",label:"Bare, on edge"},{k:"paintEdge",label:"Painted, on edge"},{k:"bareFlat",label:"Bare, flat"},{k:"paintFlat",label:"Painted, flat"}];
 let LIB=[];
 const sv=v=>v==null?"":String(v).trim();
 const hasv=v=>sv(v)!=="";
 const luid=()=>"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function libNorm(c,src){if(!c||typeof c!=="object")return null;
-  const base={id:sv(c.id)||luid(),name:sv(c.name)||"Unnamed cable",category:["HV","Trailing / flexible","VSD","Other"].includes(c.category)?c.category:"Other",
+  const base={id:sv(c.id)||luid(),name:sv(c.name)||"Unnamed cable",category:["HV","Trailing / flexible","VSD","Other","Busbar"].includes(c.category)?c.category:"Other",
     voltage:sv(c.voltage)||"0.6/1 kV",installed:["In air","In duct","Buried direct"].includes(c.installed)?c.installed:"In air",
     refAmb:sv(c.refAmb),maxT:sv(c.maxT),K:sv(c.K),screen:sv(c.screen),src:src||(c.src==="server"?"server":"user"),upd:sv(c.upd)||new Date().toISOString()};
+  if(c.kind==="bus"||c.category==="Busbar"){
+    const sizes=(Array.isArray(c.sizes)?c.sizes:[]).filter(z=>z&&(hasv(z.w)||hasv(z.t))).map(z=>{const rt={};BUS_ARR.forEach(a=>{rt[a.k]=sv(z.ratings&&z.ratings[a.k]);});
+      return {n:sv(z.n)||"1",w:sv(z.w),t:sv(z.t),ratings:rt};}).sort((a,b)=>(parseFloat(a.n)*parseFloat(a.w)*parseFloat(a.t)||0)-(parseFloat(b.n)*parseFloat(b.w)*parseFloat(b.t)||0));
+    return Object.assign(base,{kind:"bus",category:"Busbar",voltage:"",installed:"In air",refAmb:sv(c.refAmb)||"35",maxT:sv(c.maxT)||"65",conductor:c.conductor==="Al"?"Al":"Cu",arr:BUS_ARR.map(a=>Object.assign({},a)),sizes});}
+  base.cores=c.cores==="multi"||c.cores==="single"?c.cores:(/single|\b1\s*-?\s*c(ore)?\b/i.test(base.name)?"single":"multi");
   if(Array.isArray(c.sizes)){
     const arr=(Array.isArray(c.arr)&&c.arr.length?c.arr:[{k:"r",label:"Datasheet rating"}]).map((a,i)=>({k:sv(a&&a.k)||("a"+i),label:sv(a&&a.label)||("Rating "+(i+1))}));
     const sizes=c.sizes.filter(z=>z&&hasv(z.size)).map(z=>{const rt={};arr.forEach(a=>{rt[a.k]=sv(z.ratings&&z.ratings[a.k]);});
@@ -816,12 +824,14 @@ let D3=null,D3src="",D30=null,D30src="";
 function setData(d,src){if(!d||!d.t)return false;
   if(d.type==="krd-as3008-data"&&d.t["3.9"]){D3=d;D3src=src;return "3008";}
   if(d.type==="krd-as3000-data"&&d.t["5.1"]){D30=d;D30src=src;return "3000";}return false;}
-const BUS_KEY="krd-busbar-data";let DB=null,DBsrc="";
-function setBusData(d,src){if(!d||d.type!=="krd-busbar-data"||!Array.isArray(d.bars))return false;
-  const bars=d.bars.map(b=>({mat:b&&b.mat==="Al"?"Al":"Cu",n:Math.max(1,Math.round(+b.n||1)),w:+b.w,t:+b.t,bareEdge:b.bareEdge,paintEdge:b.paintEdge,bareFlat:b.bareFlat,paintFlat:b.paintFlat}))
-    .filter(b=>isFinite(b.w)&&b.w>0&&isFinite(b.t)&&b.t>0);
-  if(!bars.length)return false;DB=Object.assign({},d,{bars});DBsrc=src;return true;}
-{const raw=store.get(BUS_KEY);if(raw){try{setBusData(JSON.parse(raw),"saved in this browser");}catch(e){}}}
+/* busbar data file (krd-busbar-data) -> one Busbar library entry per material */
+function busFromData(d){if(!d||d.type!=="krd-busbar-data"||!Array.isArray(d.bars))return null;const out=[];
+  ["Cu","Al"].forEach(mat=>{const bars=d.bars.filter(b=>b&&(b.mat==="Al"?"Al":"Cu")===mat);if(!bars.length)return;
+    out.push({id:"krd-busbar-"+mat.toLowerCase(),kind:"bus",category:"Busbar",name:`${mat==="Al"?"Aluminium":"Copper"} busbar, ${sv(d.standard)||"rating data"}`,conductor:mat,refAmb:sv(d.refAmb)||"35",maxT:sv(d.refBar)||"65",
+      sizes:bars.map(b=>({n:sv(b.n)||"1",w:sv(b.w),t:sv(b.t),ratings:{bareEdge:sv(b.bareEdge),paintEdge:sv(b.paintEdge),bareFlat:sv(b.bareFlat),paintFlat:sv(b.paintFlat)}}))});});
+  return out.length?out:null;}
+/* v15 kept busbar data separately: move it into the library */
+{const raw=store.get("krd-busbar-data");if(raw){try{const l=busFromData(JSON.parse(raw));if(l)mergeLib(l,false);}catch(e){}try{localStorage.removeItem("krd-busbar-data");}catch(e){}}}
 [DATA_KEY,DATA2_KEY].forEach(k=>{const raw=store.get(k);if(raw){try{setData(JSON.parse(raw),"saved in this browser");}catch(e){}}});
 function loadFromSite(){if(location.protocol==="file:"||!window.fetch)return;
   [[DATA_URL,DATA_KEY],[DATA2_URL,DATA2_KEY]].forEach(([u,k])=>fetch(u,{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(d=>{if(d&&setData(d,"loaded from this site")){store.set(k,JSON.stringify(d));update();}}).catch(()=>{}));}
@@ -842,8 +852,8 @@ async function getCloud(){const p=$("#cPass").value,er=$("#cloudErr");if(!p){er.
     try{const L2=await cloudGet(p,"krd-cable-library");const list=L2&&Array.isArray(L2.cables)?L2.cables:Array.isArray(L2)?L2:null;
       if(list){const m=mergeLib(list,true);libMsg=`. KRD cable library: ${m.add} added, ${m.upd} updated${m.kept?`, ${m.kept} of your edited copies kept`:""}`;}}
     catch(e2){if(!/isn't on the server/.test(e2.message))libMsg=". The KRD cable library didn't download";}
-    try{const B=await cloudGet(p,"krd-busbar-data");if(setBusData(B,"downloaded "+new Date().toLocaleDateString("en-AU"))){store.set(BUS_KEY,JSON.stringify(B));libMsg+=". Busbar data downloaded";}}
-    catch(e3){if(!/isn't on the server/.test(e3.message))libMsg+=". The busbar data didn't download";}
+    try{const bl=busFromData(await cloudGet(p,"krd-busbar-data"));if(bl){mergeLib(bl,true);libMsg+=". Busbar ratings downloaded";}}
+    catch(e3){if(!/isn't on the server/.test(e3.message))libMsg+=". The busbar ratings didn't download";}
     $("#cPass").value="";$("#dlgPass").close();toast((got===2?"AS/NZS 3008 and 3000 data downloaded":"Some data didn't download")+libMsg);renderLib();update();}
   catch(e){er.textContent=e.message;}
   $("#bCloud").disabled=false;}
@@ -1021,8 +1031,7 @@ function renderTiles(set,opts){
 $("#tiles").addEventListener("click",e=>{const t=e.target.closest(".tile");if(!t)return;S.install=t.dataset.id;update();});
 $("#dataStrip").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   if(b.id==="dataClear"&&confirm("Remove the AS/NZS 3008 and 3000 data from this browser? Get it again with the data password or a data file.")){try{localStorage.removeItem(DATA_KEY);localStorage.removeItem(DATA2_KEY);}catch(err){}D3=null;D3src="";D30=null;D30src="";update();toast("3008 data cleared from this browser");}});
-$("#dataFile").addEventListener("change",e=>readJSON(e.target,(d,n)=>{if(d&&d.type==="krd-busbar-data"){if(!setBusData(d,"loaded from "+n)){toast("That busbar data file has no usable bars.");return;}
-    const ok=store.set(BUS_KEY,JSON.stringify(d));update();toast(`Busbar data ${ok?"loaded and remembered":"loaded for this session"}`);return;}
+$("#dataFile").addEventListener("change",e=>readJSON(e.target,(d,n)=>{const bl=busFromData(d);if(bl){const m=mergeLib(bl,false);renderLib();update();toast(`Busbar ratings added to the Cable library: ${m.add} added, ${m.upd} updated`);return;}
   const w=d&&setData(d,"loaded from "+n);if(!w){toast("That isn't an AS/NZS 3008, 3000 or busbar data file.");return;}
   const ok=store.set(w==="3008"?DATA_KEY:DATA2_KEY,JSON.stringify(d));update();toast(`${w} data ${ok?"loaded and remembered":"loaded for this session"}`);}));
 
@@ -1083,8 +1092,8 @@ const protOk=(p,IzT)=>!p||p.missing||(p.Iset<=IzT+1e-9&&p.I2<=1.45*IzT+1e-9);
 function pickLim(rows,exempt,p){const f={cap:rows.findIndex(r=>r.ok.cap),vd:rows.findIndex(r=>r.ok.vd),sc:exempt?-1:rows.findIndex(r=>r.ok.sc),prot:p&&!p.missing?rows.findIndex(r=>r.ok.prot):-1};
   return Object.keys(f).sort((a,b)=>f[b]-f[a])[0];}
 function compute(){
-  const set=cableSet(S),opts=installOptions(set);if(!opts.find(o=>o.id===S.install))S.install=opts[0].id;
-  const inst=opts.find(o=>o.id===S.install);
+  const set=effSet(),opts=installOptions(set);if(!opts.find(o=>o.id===S.install))S.install=opts[0].id;
+  const inst=effInst(opts);
   const I=currentFromLoad(),L=num(S.length),par=Math.max(1,S.parallel),maxVd=num(S.maxVd,5),kA=num(S.faultKA),t=num(S.time);
   const g=groupNow(inst,set),Ishare=I/par,ta=inst.buried?num(S.soil):num(S.ambient);
   const P=protNow(I);
@@ -1128,6 +1137,10 @@ function compute(){
   const out={mode:"std",set,opts,inst,ins,g,tc,ref,vs,tkind,drive,pf,kph,base,V,K,smin,exempt,rows,selIdx,minIdx,lim,why,I,Ishare,par,L,maxVd,kA,t,ta,P};
   out.earth=selIdx>=0?earthSize(ins,rows[selIdx].s,isFlex()?"Cu":S.conductor,par):null;out.mainsE=mainsEarth(out,isFlex()?"Cu":S.conductor);return out;}
 
+const LIB_INST={"In air":"spaced","In duct":"duct","Buried direct":"buried"};
+function libCable(){return S.source==="lib"?LIB.find(x=>x.id===S.libId&&x.kind!=="bus")||null:null;}
+const effSet=()=>{const lc=libCable();return cableSet(lc?Object.assign({},S,{construction:lc.cores}):S);};
+function effInst(opts){const lc=libCable();return (lc&&opts.find(o=>o.id===LIB_INST[lc.installed]))||opts.find(o=>o.id===S.install);}
 const LIMNAME={cap:"current capacity",vd:"voltage drop",sc:"short circuit",prot:"protection device",sct:"short-circuit thermal",force:"short-circuit force"};
 /* ================= BUSBAR (third conductor option) =================
    Ratings come from the busbar data set (krd-busbar-data, e.g. DIN 43671), never from this file.
@@ -1140,23 +1153,31 @@ const BUS_GENERIC=(()=>{const sz=[[20,5],[25,5],[30,5],[40,5],[40,10],[50,5],[50
   [1,2,3,4].forEach(n=>sz.forEach(([w,t])=>o.push({n,w,t})));return o;})();
 const busKey=b=>`${b.n}x${b.w}x${b.t}`;
 const busLabel=b=>`${b.n} × ${b.w} × ${b.t}`;
-function busList(){const src=DB?DB.bars.filter(b=>b.mat===S.busMat):BUS_GENERIC.map(b=>Object.assign({mat:S.busMat},b));
+/* busbar ratings live in the Cable library as Busbar entries (kind "bus"); one row per bar arrangement */
+let DB=null;
+function busDB(){const es=LIB.filter(c=>c.kind==="bus");if(!es.length)return null;const seen=new Set(),bars=[];
+  es.slice().sort((a,b)=>(a.src==="server")-(b.src==="server")).forEach(e=>e.sizes.forEach(z=>{const n=Math.max(1,Math.round(num(z.n,1))),w=num(z.w,NaN),t=num(z.t,NaN);
+    if(!(w>0&&t>0))return;const key=e.conductor+n+"x"+w+"x"+t;if(seen.has(key))return;seen.add(key);
+    bars.push({mat:e.conductor,n,w,t,bareEdge:z.ratings.bareEdge,paintEdge:z.ratings.paintEdge,bareFlat:z.ratings.bareFlat,paintFlat:z.ratings.paintFlat,refAmb:num(e.refAmb,35),refBar:num(e.maxT,65),srcName:e.name,rated:true});}));
+  return {standard:[...new Set(es.map(e=>e.name))].join(", "),bars};}
+const busHave=()=>!!DB&&DB.bars.some(b=>b.mat===S.busMat);
+function busList(){const src=busHave()?DB.bars.filter(b=>b.mat===S.busMat):BUS_GENERIC.map(b=>Object.assign({mat:S.busMat},b));
   return src.slice().sort((a,b)=>a.n*a.w*a.t-b.n*b.w*b.t||a.n-b.n||a.w-b.w);}
 function busInputs(){const list=busList(),sel=$("#busArrSel"),want=S.busArr;
-  const opts=(DB?[`<option value="auto">Auto (smallest that passes)</option>`]:[`<option value="auto">Choose an arrangement (Auto needs rating data)</option>`])
+  const opts=(busHave()?[`<option value="auto">Auto (smallest that passes)</option>`]:[`<option value="auto">Choose an arrangement (Auto needs rating data)</option>`])
     .concat(list.map(b=>`<option value="${busKey(b)}">${busLabel(b)}</option>`));
   const html=opts.join("");if(sel.dataset.h!==html){sel.innerHTML=html;sel.dataset.h=html;}
   if(want!=="auto"&&!list.some(b=>busKey(b)===want))S.busArr="auto";sel.value=S.busArr;
   const m=BUS_MAT[S.busMat];$("#busKIn").placeholder=`${fmt(m.qk*Math.sqrt(Math.log((m.B+m.fin)/(m.B+num(S.busTmax,85)))),1)} calculated, typical`;$("#busSigIn").placeholder=`${m.sig} typical`;
   $("#busEncFF").style.display=S.busEnc==="board"?"flex":"none";
-  const bs=$("#busStrip");bs.className="datastrip"+(DB?"":" missing");
-  bs.innerHTML=`<span>${DB?`Busbar rating data: <b>${esc(DB.standard||"busbar data")}</b>, ${esc(DBsrc)} (${DB.bars.length} arrangements)`:"<b>Busbar rating data not loaded.</b> Use Import → Data with password or Data from file. The current rating can't be checked until it's loaded; the other checks still run on the arrangement you choose."}</span><span class="acts">${DB?`<button type="button" class="linkbtn" id="busClear">Clear busbar data</button>`:""}</span>`;
+  const bs=$("#busStrip"),hv=busHave(),own=hv?DB.bars.filter(b=>b.mat===S.busMat):[];bs.className="datastrip"+(hv?"":" missing");
+  bs.innerHTML=`<span>${hv?`Busbar ratings from the Cable library: <b>${esc([...new Set(own.map(b=>b.srcName))].join(", "))}</b> (${own.length} arrangements)`:`<b>No ${m0(S.busMat)} busbar ratings in the Cable library.</b> Add a busbar type on the Cable library page, use Import library, or Import → Data with password. The current rating can't be checked until then; the other checks still run on the arrangement you choose.`}</span>`;
   $("#discl").textContent="Design aid only. Verify busbar ratings against the data source and AS/NZS 61439, and short-circuit forces against IEC 60865.";
   $("#busHint").innerHTML="Blank boxes use the typical value shown in them. Replace typical values with the bar supplier's, switchboard maker's or study values where you have them.";}
-document.addEventListener("click",e=>{if(e.target&&e.target.id==="busClear"&&confirm("Remove the busbar rating data from this browser?")){try{localStorage.removeItem(BUS_KEY);}catch(err){}DB=null;DBsrc="";update();toast("Busbar data cleared from this browser");}});
+const m0=k=>k==="Al"?"aluminium":"copper";
 
 const busR=(m,T)=>1+m.alpha*(T-20);
-function busRating(b){if(!DB)return {base:NaN,why:"No rating data loaded"};
+function busRating(b){if(!b.rated)return {base:NaN,why:"No rating data loaded"};
   const k=(S.busFin==="paint"?"paint":"bare")+(S.busOri==="flat"?"Flat":"Edge"),v=b[k];
   if(hasv(v)&&isFinite(+v))return {base:+v,col:k,sub:false};
   if(S.busFin==="paint"){const k2="bare"+(S.busOri==="flat"?"Flat":"Edge"),v2=b[k2];
@@ -1168,20 +1189,21 @@ function busTemp(I,Ir,m,Ta,dTref,refBar){if(!(Ir>0))return NaN;if(I<=0)return Ta
   for(let i=0;i<80;i++){const mid=(lo+hi)/2;if(f(mid)>=0)hi=mid;else lo=mid;}return (lo+hi)/2;}
 function computeBus(I,P){
   const m=BUS_MAT[S.busMat]||BUS_MAT.Cu,Ta=num(S.ambient),Tmax=num(S.busTmax,85),L=num(S.length),maxVd=num(S.maxVd,5),kA=num(S.faultKA),t=num(S.time);
-  const refAmb=DB?num(DB.refAmb,35):35,refBar=DB?num(DB.refBar,65):65,dTref=refBar-refAmb,dTa=Tmax-Ta;
+  const dTa=Tmax-Ta;
   const encTyp=!hasv(S.busEncF),kenc=S.busEnc==="board"?(encTyp?0.8:num(S.busEncF,0.8)):1;
   const kac=hasv(S.busKac)?num(S.busKac,1.1):1.1,kacTyp=!hasv(S.busKac);
   const kap=hasv(S.busKappa)?num(S.busKappa,1.8):1.8,kapTyp=!hasv(S.busKappa);
   const kCalc=m.qk*Math.sqrt(Math.log((m.B+m.fin)/(m.B+Tmax))),kTyp=!hasv(S.busK),k=kTyp?kCalc:num(S.busK,kCalc);
   const sig=hasv(S.busSig)?num(S.busSig,m.sig):m.sig,sigTyp=!hasv(S.busSig);
   const a=num(S.busA,150),Ls=num(S.busL,500),beta=S.busSpan==="cont"?10:8,gap=num(S.busGap,10);
-  const kth=dTa>0&&dTref>0?Math.sqrt(Math.pow(dTa/dTref,BUS_EXP)*busR(m,refBar)/busR(m,Tmax)):NaN;
   const ip=kap*Math.SQRT2*kA,F=0.2*ip*ip*(Ls/1000)/(a/1000);
   const nCond=S.phase==="3"||S.phase==="2N"?3:2,threeW=S.phase==="3"||S.phase==="2N";
   const pf=Math.min(1,Math.max(0,num(S.pf,0.8)));
   const why=[];if(!(dTa>0))why.push(`Max bar temperature ${fmt(Tmax,0)} °C must be above the ambient ${fmt(Ta,0)} °C`);
   const list=busList(),pick=S.busArr==="auto"?null:list.find(b=>busKey(b)===S.busArr);
-  const rows=(pick?[pick]:list).map(b=>{const A=b.n*b.w*b.t,rt=busRating(b),Ir=rt.base*kenc,Iz=Ir*kth;
+  const rows=(pick?[pick]:list).map(b=>{const refAmb=b.rated?b.refAmb:35,refBar=b.rated?b.refBar:65,dTref=refBar-refAmb;
+    const kth=dTa>0&&dTref>0?Math.sqrt(Math.pow(dTa/dTref,BUS_EXP)*busR(m,refBar)/busR(m,Tmax)):NaN;
+    const A=b.n*b.w*b.t,rt=busRating(b),Ir=rt.base*kenc,Iz=Ir*kth;
     const Tb=isFinite(Iz)?busTemp(I,Ir,m,Ta,dTref,refBar):NaN;
     const Rdc=m.rho*busR(m,Tmax)/A,Rac=Rdc*kac;                          /* Ω/m at max bar temperature */
     const RacT=isFinite(Tb)?m.rho*busR(m,Tb)/A*kac:NaN;                 /* Ω/m at the bar temperature at load */
@@ -1193,26 +1215,26 @@ function computeBus(I,P){
     const Z=S.busOri==="flat"?b.n*b.t*b.w*b.w/6:b.n*b.w*b.t*b.t/6,sigma=F*Ls/(beta*Z),Lmax=sigma>0?Ls*Math.sqrt(sig/sigma):Infinity;
     const ok={cap:isFinite(Iz)&&Iz>=I,vd:vd<=maxVd,sct:A>=smin-1e-9,force:sigma<=sig+1e-9,prot:isFinite(Iz)?protOk(P,Iz):true};
     const chk={cap:!isFinite(Iz),prot:!isFinite(Iz)};
-    return {b,A,rt,Ir,Iz,IzT:Iz,Tb,Rdc,Rac,RacT,D,Wd,gmr,gmd,X,vd,heat,smin,Z,sigma,Lmax,ok,chk,all:ok.cap&&ok.vd&&ok.sct&&ok.force&&ok.prot};});
-  const selIdx=why.length||!DB?(pick&&!why.length&&rows[0]&&rows[0].ok.vd&&rows[0].ok.sct&&rows[0].ok.force?-2:-1):rows.findIndex(r=>r.all);
+    return {b,refAmb,refBar,dTref,kth,A,rt,Ir,Iz,IzT:Iz,Tb,Rdc,Rac,RacT,D,Wd,gmr,gmd,X,vd,heat,smin,Z,sigma,Lmax,ok,chk,all:ok.cap&&ok.vd&&ok.sct&&ok.force&&ok.prot};});
+  const selIdx=why.length||!busHave()?(pick&&!why.length&&rows[0]&&rows[0].ok.vd&&rows[0].ok.sct&&rows[0].ok.force?-2:-1):rows.findIndex(r=>r.all);
   /* -2: chosen arrangement shown, but current rating can't be checked without data */
   const first=k=>rows.findIndex(r=>r.ok[k]);
   const minIdx={cap:first("cap"),vd:first("vd"),sct:first("sct"),force:first("force"),prot:first("prot")};
   let lim="cap";if(selIdx>=0){const f={cap:minIdx.cap,vd:minIdx.vd,sct:minIdx.sct,force:minIdx.force,prot:P&&!P.missing?minIdx.prot:-1};lim=Object.keys(f).sort((x,y)=>f[y]-f[x])[0];}
-  return {mode:"bus",m,I,Ishare:I,par:1,P,Ta,Tmax,L,maxVd,kA,t,refAmb,refBar,dTref,dTa,kenc,encTyp,kac,kacTyp,kap,kapTyp,k,kCalc,kTyp,sig,sigTyp,a,Ls,beta,gap,kth,ip,F,nCond,threeW,pf,why,rows,pick,selIdx,minIdx,lim};}
+  return {mode:"bus",m,I,Ishare:I,par:1,P,Ta,Tmax,L,maxVd,kA,t,dTa,kenc,encTyp,kac,kacTyp,kap,kapTyp,k,kCalc,kTyp,sig,sigTyp,a,Ls,beta,gap,ip,F,nCond,threeW,pf,why,rows,pick,selIdx,minIdx,lim};}
 
 function renderBus(r){const A=$("#answer"),C=$("#checks"),T=$("#sizes"),Hd=$("#sizesHead"),W=$("#working"),mat=S.busMat;
   const shown=r.selIdx>=0?r.rows[r.selIdx]:r.selIdx===-2?r.rows[0]:null,show=shown||r.rows[r.rows.length-1];
   const desc=`${S.busOri==="flat"?"flat":"on edge"}, ${S.busFin==="paint"?"painted":"bare"}, ${S.busEnc==="board"?"in switchboard":"open air"}`;
   if(r.why.length){A.className="answer none";A.innerHTML=`<div><div class="k">Busbar per phase</div><div class="v" style="font-size:20px">${esc(r.why[0])}</div></div>`;}
-  else if(!DB&&!r.pick){A.className="answer none";A.innerHTML=`<div><div class="k">Busbar per phase</div><div class="v" style="font-size:20px">Load the busbar rating data, or choose an arrangement to run the other checks</div></div>`;}
+  else if(!busHave()&&!r.pick){A.className="answer none";A.innerHTML=`<div><div class="k">Busbar per phase</div><div class="v" style="font-size:20px">Add busbar ratings in the Cable library, or choose an arrangement to run the other checks</div></div>`;}
   else if(!shown){A.className="answer none";const lr=r.rows[r.rows.length-1],fl=lr?["cap","vd","sct","force","prot"].filter(k=>!lr.ok[k]&&!lr.chk[k]):[],
       fx=fl.length?`: ${fl.map(k=>LIMNAME[k]).join(", ")} fails${fl.includes("force")?` (largest support spacing ${fmt(lr.Lmax,0)} mm)`:""}`:"";
     A.innerHTML=`<div><div class="k">Busbar per phase</div><div class="v" style="font-size:20px">${r.pick?`${busLabel(r.pick)} ${mat} fails${fx}. Choose a larger arrangement or Auto.`:`No arrangement in the data set passes. Largest, ${lr?busLabel(lr.b):""}${fx}`}</div></div>`;}
   else{A.className="answer";A.innerHTML=`<div><div class="k">Busbar per phase, ${desc}</div><div class="v">${busLabel(shown.b)} <b>${mat}</b></div>${isFinite(shown.Iz)?capLine(r,shown.Iz):`<div class="capline">Capacity <b>not checked</b> (no rating data) · Load <b>${fmt(r.I,1)} A</b></div>`}
       <div class="capline">Bar <b>${isFinite(shown.Tb)?fmt(shown.Tb,1)+" °C":"–"}</b> at load · Heat loss in enclosure <b>${isFinite(shown.heat)?fmt(shown.heat,0)+" W":"–"}</b></div></div>
       <div class="gov">${r.selIdx>=0?`Limited by <b>${LIMNAME[r.lim]}</b>`:"Current rating <b>not checked</b>"}</div>`;}
-  if(!show||(!DB&&!r.pick)||r.why.length){C.innerHTML=T.innerHTML=Hd.innerHTML="";W.innerHTML=r.why.length?"":`<div class="wk">${H("Data")}${UL(["Load the busbar rating data with Import → Data with password or Data from file, or choose an arrangement to run the voltage drop, short-circuit and force checks without it"])}</div>`;$("#sizesNote").textContent="";return;}
+  if(!show||(!busHave()&&!r.pick)||r.why.length){C.innerHTML=T.innerHTML=Hd.innerHTML="";W.innerHTML=r.why.length?"":`<div class="wk">${H("Data")}${UL(["Add busbar ratings on the Cable library page (or Import → Data with password), or choose an arrangement to run the voltage drop, short-circuit and force checks without it"])}</div>`;$("#sizesNote").textContent="";return;}
   const s=show,nc=s.chk.cap;
   C.innerHTML=checkRow("cap",r,`Current rating (load ${fmt(r.I,1)} A)`,nc?"No rating data loaded":`${fmt(s.Iz,1)} A`,s.ok.cap,nc?"nc":"")+
     `<div class="check"><div class="who"><span>Bar temperature at load (limit ${fmt(r.Tmax,0)} °C)</span></div><b>${isFinite(s.Tb)?fmt(s.Tb,1)+" °C":"–"}</b>${nc?'<div class="tag chk">Not checked</div>':`<div class="tag ${s.Tb<=r.Tmax+1e-6?"pass":"fail"}">${s.Tb<=r.Tmax+1e-6?"Pass":"Fail"}</div>`}</div>`+
@@ -1235,22 +1257,22 @@ function workBus(r,s){const m=r.m,b=s.b,mat=S.busMat;let h=loadWork(r);
   /* current rating */
   let t=tg(s.ok.cap,s.chk.cap);h+=H("Current rating",t[0]+(t[1]==="pass"?gov("cap"):""),t[1]);
   h+=`<p class="rule">I<sub>B</sub> ≤ I<sub>Z</sub> = base rating × k<sub>encl</sub> × k<sub>θ</sub></p>`;
-  if(s.chk.cap)h+=UL([esc(s.rt.why||"No rating data loaded")+". Load the busbar rating data (Import → Data with password or Data from file)"]);
-  else{h+=UL([`${busLabel(b)} ${m.name}, ${S.busOri==="flat"?"flat":"on edge"}, ${S.busFin==="paint"?"painted":"bare"}: ${esc(DB.standard||"busbar data set")}, reference ${fmt(r.refAmb,0)} °C air, ${fmt(r.refBar,0)} °C bar`,
+  if(s.chk.cap)h+=UL([esc(s.rt.why||"No rating data loaded")+". Add busbar ratings on the Cable library page"]);
+  else{h+=UL([`${busLabel(b)} ${m.name}, ${S.busOri==="flat"?"flat":"on edge"}, ${S.busFin==="paint"?"painted":"bare"}: ${esc(b.srcName||"busbar data")}, reference ${fmt(s.refAmb,0)} °C air, ${fmt(s.refBar,0)} °C bar`,
       s.rt.sub?"No painted rating in the data set for this bar, so the bare rating is used (conservative)":"",
       `k<sub>θ</sub> scales the rating to the allowed rise: heat loss ∝ ΔT<sup>${BUS_EXP}</sup> (natural convection, typical) and resistance rises with temperature`]);
     h+=EQ(`Base rating (data set)`,`${fmt(s.rt.base,0)} A`);
     h+=EQ(`k<sub>encl</sub>${S.busEnc==="board"?(r.encTyp?" (typical, replace with switchboard maker's value)":" (entered)"):" (open air)"}`,f2(r.kenc,2));
-    h+=EQ(`k<sub>θ</sub> = √(((${fmt(r.Tmax,0)} − ${fmt(r.Ta,0)}) ÷ (${fmt(r.refBar,0)} − ${fmt(r.refAmb,0)}))<sup>${BUS_EXP}</sup> × R<sub>${fmt(r.refBar,0)}</sub> ÷ R<sub>${fmt(r.Tmax,0)}</sub>) = √(${f2(Math.pow(r.dTa/r.dTref,BUS_EXP),3)} × ${f2(busR(m,r.refBar)/busR(m,r.Tmax),3)})`,f2(r.kth,3));
-    h+=EQ(`I<sub>Z</sub> = ${fmt(s.rt.base,0)} × ${f2(r.kenc,2)} × ${f2(r.kth,3)}`,`${fmt(s.Iz,1)} A`);
+    h+=EQ(`k<sub>θ</sub> = √(((${fmt(r.Tmax,0)} − ${fmt(r.Ta,0)}) ÷ (${fmt(s.refBar,0)} − ${fmt(s.refAmb,0)}))<sup>${BUS_EXP}</sup> × R<sub>${fmt(s.refBar,0)}</sub> ÷ R<sub>${fmt(r.Tmax,0)}</sub>) = √(${f2(Math.pow(r.dTa/s.dTref,BUS_EXP),3)} × ${f2(busR(m,s.refBar)/busR(m,r.Tmax),3)})`,f2(s.kth,3));
+    h+=EQ(`I<sub>Z</sub> = ${fmt(s.rt.base,0)} × ${f2(r.kenc,2)} × ${f2(s.kth,3)}`,`${fmt(s.Iz,1)} A`);
     h+=EQ(`I<sub>B</sub> ${fmt(r.I,1)} A ≤ I<sub>Z</sub> ${fmt(s.Iz,1)} A`,s.ok.cap?"OK":"Too small");
     h+=spareWork(r,s.Iz);}
   /* bar temperature and heat loss */
   h+=H("Bar temperature and heat loss",s.chk.cap?"Not checked":`${fmt(s.Tb,1)} °C · ${fmt(s.heat,0)} W`,"mute");
   if(s.chk.cap)h+=UL(["Needs the rating data: the bar temperature is scaled from the tested rating"]);
-  else{h+=`<p class="rule">I² × R(T) ÷ R(${fmt(r.refBar,0)}) = (base × k<sub>encl</sub>)² × ((T − T<sub>a</sub>) ÷ ${fmt(r.dTref,0)})<sup>${BUS_EXP}</sup>, solved for T</p>`;
-    const lhs=r.I*r.I*busR(m,s.Tb)/busR(m,r.refBar),rhs=s.Ir*s.Ir*Math.pow((s.Tb-r.Ta)/r.dTref,BUS_EXP);
-    h+=EQ(`T = ${fmt(s.Tb,1)} °C: ${fmt(r.I,1)}² × ${f2(busR(m,s.Tb),4)} ÷ ${f2(busR(m,r.refBar),4)} = ${fmt(lhs,0)} ≈ ${fmt(s.Ir,1)}² × ((${fmt(s.Tb,1)} − ${fmt(r.Ta,0)}) ÷ ${fmt(r.dTref,0)})<sup>${BUS_EXP}</sup> = ${fmt(rhs,0)}`,`${fmt(s.Tb,1)} °C`);
+  else{h+=`<p class="rule">I² × R(T) ÷ R(${fmt(s.refBar,0)}) = (base × k<sub>encl</sub>)² × ((T − T<sub>a</sub>) ÷ ${fmt(s.dTref,0)})<sup>${BUS_EXP}</sup>, solved for T</p>`;
+    const lhs=r.I*r.I*busR(m,s.Tb)/busR(m,s.refBar),rhs=s.Ir*s.Ir*Math.pow((s.Tb-r.Ta)/s.dTref,BUS_EXP);
+    h+=EQ(`T = ${fmt(s.Tb,1)} °C: ${fmt(r.I,1)}² × ${f2(busR(m,s.Tb),4)} ÷ ${f2(busR(m,s.refBar),4)} = ${fmt(lhs,0)} ≈ ${fmt(s.Ir,1)}² × ((${fmt(s.Tb,1)} − ${fmt(r.Ta,0)}) ÷ ${fmt(s.dTref,0)})<sup>${BUS_EXP}</sup> = ${fmt(rhs,0)}`,`${fmt(s.Tb,1)} °C`);
     h+=EQ(`Bar temperature ${fmt(s.Tb,1)} °C ≤ max ${fmt(r.Tmax,0)} °C`,s.Tb<=r.Tmax+1e-6?"OK":"Too hot");
     h+=EQ(`R<sub>ac</sub>(T) = ρ<sub>20</sub> × (1 + α(T − 20)) ÷ A × k<sub>ac</sub> = ${m.rho} × (1 + ${m.alpha} × ${f2(s.Tb-20,1)}) ÷ ${fmt(s.A,0)} × ${f2(r.kac,2)}`,`${f2(s.RacT*1e6,2)} µΩ/m`);
     h+=EQ(`P = n × I² × R<sub>ac</sub> × L = ${r.nCond} × ${fmt(r.I,1)}² × ${f2(s.RacT*1e6,2)}×10⁻⁶ × ${fmt(r.L,1)}`,`${fmt(s.heat,0)} W`);
@@ -1309,15 +1331,17 @@ function buildBusReport(showWork){const r=compute(),s=r.selIdx>=0?r.rows[r.selId
   <div class="r-h">Inputs</div><div class="r-kv">${kv.map(k=>`<div><span>${esc(k[0])}</span><b>${esc(k[1])}</b></div>`).join("")}</div>
   <div class="r-h">Checks</div>${checks.map(c=>`<div class="r-row${c[0]===r.lim&&r.selIdx>=0?" lim":""}"><b>${esc(c[1])}</b><span></span><b>${esc(c[2])}</b></div>`).join("")}
   ${showWork?`<div class="r-h">Calculations</div><div class="r-work">${$("#working").innerHTML}</div>`:""}
-  <div class="r-foot">Design aid only. ${DB?`Ratings from ${esc(DB.standard||"the busbar data set")}.`:"Busbar rating data not loaded."} Verify against the busbar data source and AS/NZS 61439, and short-circuit forces against IEC 60865. Typical values are marked and should be replaced with supplier data.</div>`;}
+  <div class="r-foot">Design aid only. ${s&&s.b.rated?`Ratings from ${esc(s.b.srcName)} (Cable library).`:"Busbar ratings not loaded."} Verify against the busbar data source and AS/NZS 61439, and short-circuit forces against IEC 60865. Typical values are marked and should be replaced with supplier data.</div>`;}
 
 
 /* ================= RENDER ================= */
 function update(){
-  const set=cableSet(S),opts=installOptions(set);if(!opts.find(o=>o.id===S.install))S.install=opts[0].id;const inst=opts.find(o=>o.id===S.install);
+  DB=busDB();fillLibPick();
+  const set=effSet(),opts=installOptions(set);if(!opts.find(o=>o.id===S.install))S.install=opts[0].id;const inst=effInst(opts);
   const lib=S.source==="lib",bus=S.source==="bus";
   $("#srcStd").style.display=lib||bus?"none":"flex";$("#srcLib").style.display=lib?"flex":"none";$("#srcBus").style.display=bus?"flex":"none";
-  ["#secInst","#secGroup","#secEarth","#parF","#fillF","#vdMethF","#vdWorstF"].forEach(id=>{$(id).style.display=bus?"none":"";});
+  ["#secGroup","#secEarth","#parF","#fillF"].forEach(id=>{$(id).style.display=bus?"none":"";});
+  ["#secInst","#vdMethF","#vdWorstF"].forEach(id=>{$(id).style.display=bus||lib?"none":"";});
   $(".duo").style.display=bus?"none":"";$("#condH").textContent=bus?"Conductor":"Cable";
   if(bus)busInputs();else $("#discl").textContent="Design aid only. Verify the final selection against AS/NZS 3008.1.1 and AS/NZS 3000.";
   $("#phaseHint").textContent=PHASE_HINT[S.phase];
@@ -1558,41 +1582,58 @@ function renderResults(r){if(r.mode==="bus"){renderBus(r);return;}earthBox(r);
 /* ================= LIBRARY ================= */
 let libFilter="All";
 const sizeRange=c=>{const n=c.sizes.map(z=>num(z.size,NaN)).filter(isFinite);return n.length?(n.length===1?`${n[0]} mm²`:`${Math.min(...n)}–${Math.max(...n)} mm²`):"no sizes";};
-function fillLibPick(){const p=$("#libPick"),a=$("#libArr");
-  p.innerHTML=LIB.length?LIB.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join(""):`<option value="">No cable types yet</option>`;
-  if(LIB.length&&!LIB.find(c=>c.id===S.libId))S.libId=LIB[0].id;p.value=S.libId||"";
-  const c=LIB.find(x=>x.id===S.libId);
+function fillLibPick(){const p=$("#libPick"),a=$("#libArr"),CL=LIB.filter(c=>c.kind!=="bus");
+  p.innerHTML=CL.length?CL.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join(""):`<option value="">No cable types yet</option>`;
+  if(CL.length&&!CL.find(c=>c.id===S.libId))S.libId=CL[0].id;p.value=S.libId||"";
+  const c=CL.find(x=>x.id===S.libId);
   if(c&&!c.arr.find(x=>x.k===S.libArr))S.libArr=c.arr[0].k;
   a.innerHTML=c?c.arr.map(x=>`<option value="${esc(x.k)}">${esc(x.label)}</option>`).join(""):"";a.value=S.libArr||"";
   $("#libArrF").style.display=c&&c.arr.length>1?"flex":"none";
-  $("#libStrip").innerHTML=c?[["Sizes",`${c.sizes.length}, ${sizeRange(c)}`],["Conductor",c.conductor==="Al"?"Aluminium":"Copper"],["Rated",`${c.installed}, ${c.refAmb||"–"} °C`],["K factor",c.K||"not entered"]].map(v=>`<div><small>${v[0]}</small><b>${esc(v[1])}</b></div>`).join("")
+  $("#libStrip").innerHTML=c?[["Sizes",`${c.sizes.length}, ${sizeRange(c)}`],["Conductor",`${c.conductor==="Al"?"Aluminium":"Copper"}, ${c.cores==="single"?"single-core":"multicore"}`],["Rated",`${c.installed}, ${c.refAmb||"–"} °C`],["K factor",c.K||"not entered"]].map(v=>`<div><small>${v[0]}</small><b>${esc(v[1])}</b></div>`).join("")
     :`<div style="grid-column:1/-1"><small>Nothing to show</small><b>Add cable types on the Cable library page</b></div>`;}
 function renderLib(){
-  const cats=["All","HV","Trailing / flexible","VSD","Other"];
+  const cats=["All","HV","Trailing / flexible","VSD","Other","Busbar"];
   $("#filters").innerHTML=cats.map(c=>`<button type="button" aria-pressed="${c===libFilter}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
   const list=LIB.filter(c=>libFilter==="All"||c.category===libFilter);
-  $("#libRows").innerHTML=list.length?list.map(c=>`<tr class="${ED&&ED.id===c.id?"on":""}"><td><b>${esc(c.name)}</b>${c.src==="server"?'<span class="srvtag">KRD library</span>':""}${isDemo(c)?'<span class="srvtag">Demo</span>':""}<div class="hint">${esc(c.category)}, ${c.conductor==="Al"?"aluminium":"copper"}, rated ${esc(c.installed.toLowerCase())}</div></td>
+  $("#libRows").innerHTML=list.length?list.map(c=>c.kind==="bus"?busLibRow(c):`<tr class="${ED&&ED.id===c.id?"on":""}"><td><b>${esc(c.name)}</b>${c.src==="server"?'<span class="srvtag">KRD library</span>':""}${isDemo(c)?'<span class="srvtag">Demo</span>':""}<div class="hint">${esc(c.category)}, ${c.conductor==="Al"?"aluminium":"copper"}, rated ${esc(c.installed.toLowerCase())}</div></td>
     <td><span class="vtag ${c.category==="HV"?"hv":""}">${esc(c.voltage)}</span></td><td>${c.sizes.length} · ${esc(sizeRange(c))}</td><td>${c.arr.map(a=>esc(a.label)).join(", ")}</td>
     <td class="n"><button type="button" class="linkbtn" data-edit="${esc(c.id)}">Edit</button><button type="button" class="linkbtn" data-del="${esc(c.id)}">Delete</button></td></tr>`).join("")
-    :`<tr><td colspan="5" class="empty">No cable types here yet. Use Add cable type, Import library, or Import → Data with password for the KRD library.</td></tr>`;}
+    :`<tr><td colspan="5" class="empty">Nothing here yet. Use Add cable type, Add busbar type, Import library, or Import → Data with password for the KRD library.</td></tr>`;}
+function busLibRow(c){const ar=c.sizes.map(z=>num(z.n,1)*num(z.w,0)*num(z.t,0)).filter(x=>x>0),cols=BUS_ARR.filter(a=>c.sizes.some(z=>hasv(z.ratings[a.k]))).map(a=>a.label);
+  const ns=[...new Set(c.sizes.map(z=>z.n))].sort();
+  return `<tr class="${ED&&ED.id===c.id?"on":""}"><td><b>${esc(c.name)}</b>${c.src==="server"?'<span class="srvtag">KRD library</span>':""}<div class="hint">Busbar, ${c.conductor==="Al"?"aluminium":"copper"}, rated ${esc(c.refAmb)} °C air, ${esc(c.maxT)} °C bar</div></td>
+    <td>–</td><td>${c.sizes.length} · ${ar.length?`${Math.min(...ar)}–${Math.max(...ar)} mm²`:"no bars"} · ${ns.map(esc).join(", ")} per phase</td><td>${cols.length?cols.map(esc).join(", "):"No ratings entered"}</td>
+    <td class="n"><button type="button" class="linkbtn" data-edit="${esc(c.id)}">Edit</button><button type="button" class="linkbtn" data-del="${esc(c.id)}">Delete</button></td></tr>`;}
 $("#filters").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;libFilter=b.dataset.c;renderLib();});
 /* ---------- editor: one cable type with its table of sizes ---------- */
 let ED=null;
 const SZCOLS=[["size","Size (mm²)"],["part","Part no."],["od","OD (mm)"],["R","R (Ω/km)"],["X","X (Ω/km)"]];
-function edCols(){return SZCOLS.map(c=>({f:c[0],l:c[1]})).concat(ED.arr.map(a=>({f:"rt:"+a.k,l:`${a.label} (A)`})));}
+const BUSCOLS=[["n","Bars per phase"],["w","Width (mm)"],["t","Thickness (mm)"]];
+function edCols(){return (ED.kind==="bus"?BUSCOLS:SZCOLS).map(c=>({f:c[0],l:c[1]})).concat(ED.arr.map(a=>({f:"rt:"+a.k,l:`${a.label} (A)`})));}
 function edGet(z,f){return f.startsWith("rt:")?(z.ratings[f.slice(3)]||""):(z[f]||"");}
 function edSet(z,f,v){if(f.startsWith("rt:"))z.ratings[f.slice(3)]=v;else z[f]=v;}
-const newSize=()=>({size:"",part:"",od:"",R:"",X:"",ratings:{}});
-function openEditor(c){ED=c?JSON.parse(JSON.stringify(c)):{id:"",name:"",category:"HV",voltage:"0.6/1 kV",conductor:"Cu",installed:"In air",refAmb:"40",maxT:"90",K:"",screen:"",src:"user",arr:[{k:"r",label:"Datasheet rating"}],sizes:[newSize()]};
-  $("#formTitle").textContent=c?"Edit cable type":"Add cable type";
-  [["lfName","name"],["lfCategory","category"],["lfVoltage","voltage"],["lfConductor","conductor"],["lfInstalled","installed"],["lfRefAmb","refAmb"],["lfMaxT","maxT"],["lfK","K"],["lfScreen","screen"]].forEach(([id,k])=>{$("#"+id).value=ED[k]||"";});
+const newSize=()=>ED&&ED.kind==="bus"?{n:"1",w:"",t:"",ratings:{}}:{size:"",part:"",od:"",R:"",X:"",ratings:{}};
+const rowHas=z=>ED.kind==="bus"?hasv(z.w)||hasv(z.t)||Object.values(z.ratings).some(hasv):hasv(z.size)||Object.values(z.ratings).some(hasv);
+function openEditor(c,kind){const bus=c?c.kind==="bus":kind==="bus";
+  ED=c?JSON.parse(JSON.stringify(c)):bus?{id:"",kind:"bus",name:"",category:"Busbar",conductor:"Cu",refAmb:"35",maxT:"65",src:"user",arr:BUS_ARR.map(a=>Object.assign({},a)),sizes:[]}
+    :{id:"",name:"",category:"HV",voltage:"0.6/1 kV",conductor:"Cu",cores:"single",installed:"In air",refAmb:"40",maxT:"90",K:"",screen:"",src:"user",arr:[{k:"r",label:"Datasheet rating"}],sizes:[]};
+  ED.sizes.length||ED.sizes.push(newSize());
+  $("#formTitle").textContent=(c?"Edit ":"Add ")+(bus?"busbar type":"cable type");
+  ["#lfCatF","#lfVoltF","#lfCoresF","#lfInstF","#lfKF","#lfScrF","#lfArrBox"].forEach(id=>{$(id).style.display=bus?"none":"";});
+  $("#lfNameL").textContent=bus?"Busbar type name":"Cable type name";$("#lfName").placeholder=bus?"e.g. Copper busbar, DIN 43671":"e.g. Nexans 12.7/22 kV single core Cu";
+  $("#lfMaxTL").textContent=bus?"Reference bar temperature (°C)":"Max conductor temp (°C)";
+  $("#lfSizesSub").textContent=bus?"Bar arrangements":"Sizes";
+  $("#lfSizesHint").textContent=bus?"One row per bar arrangement (bars per phase × width × thickness), with the AC rating at the reference temperatures above. Leave a rating blank if the table has no value. To paste from Excel, copy the rows with the columns in the same order as this table."
+    :"R at operating temperature and X at 50 Hz in Ω/km. Leave R, X or K blank and that check shows as not checked. To paste from Excel or a datasheet, copy the rows with the columns in the same order as this table.";
+  $("#lfSave").textContent=bus?"Save busbar type":"Save cable type";
+  [["lfName","name"],["lfCategory","category"],["lfVoltage","voltage"],["lfConductor","conductor"],["lfCores","cores"],["lfInstalled","installed"],["lfRefAmb","refAmb"],["lfMaxT","maxT"],["lfK","K"],["lfScreen","screen"]].forEach(([id,k])=>{$("#"+id).value=ED[k]||"";});
   $("#lfErr").hidden=true;$("#lfPaste").hidden=true;$("#libForm").hidden=false;renderArrs();renderSizes();renderLib();$("#lfName").focus();
   $("#libForm").scrollIntoView({block:"start",behavior:"smooth"});}
 function renderArrs(){$("#lfArrs").innerHTML=ED.arr.map((a,i)=>`<div class="arrrow"><input data-arr="${i}" value="${esc(a.label)}" aria-label="Arrangement ${i+1}">${ED.arr.length>1?`<button type="button" class="xbtn" data-arrdel="${i}" aria-label="Remove ${esc(a.label)}">×</button>`:""}</div>`).join("")+
   `<div class="addrow"><button type="button" class="btn sm" id="lfAddArr">Add arrangement</button></div>`;}
 function renderSizes(){const cols=edCols();
   $("#lfSizes").innerHTML=`<thead><tr>${cols.map(c=>`<th>${esc(c.l)}</th>`).join("")}<th></th></tr></thead><tbody>${ED.sizes.map((z,i)=>`<tr>${cols.map(c=>`<td><input data-zi="${i}" data-zf="${esc(c.f)}" value="${esc(edGet(z,c.f))}" aria-label="${esc(c.l)}, row ${i+1}"${c.f==="part"?"":' inputmode="decimal"'}></td>`).join("")}<td class="x"><button type="button" class="xbtn" data-zdel="${i}" aria-label="Remove row ${i+1}">×</button></td></tr>`).join("")}</tbody>`;}
-const LF={lfName:"name",lfCategory:"category",lfVoltage:"voltage",lfConductor:"conductor",lfInstalled:"installed",lfRefAmb:"refAmb",lfMaxT:"maxT",lfK:"K",lfScreen:"screen"};
+const LF={lfCores:"cores",lfName:"name",lfCategory:"category",lfVoltage:"voltage",lfConductor:"conductor",lfInstalled:"installed",lfRefAmb:"refAmb",lfMaxT:"maxT",lfK:"K",lfScreen:"screen"};
 $("#libForm").addEventListener("input",e=>{const el=e.target;if(!ED)return;
   if(LF[el.id]){ED[LF[el.id]]=el.value;return;}
   if(el.dataset.arr!=null){ED.arr[+el.dataset.arr].label=el.value;return;}
@@ -1603,7 +1644,7 @@ $("#libForm").addEventListener("click",e=>{if(!ED)return;let b;
   if((b=e.target.closest("[data-arrdel]"))){const a=ED.arr[+b.dataset.arrdel];if(!confirm(`Remove the "${a.label}" rating column?`))return;ED.arr.splice(+b.dataset.arrdel,1);ED.sizes.forEach(z=>{delete z.ratings[a.k];});renderArrs();renderSizes();return;}
   if((b=e.target.closest("[data-zdel]"))){ED.sizes.splice(+b.dataset.zdel,1);renderSizes();return;}
   if(e.target.closest("#lfAddRow")){ED.sizes.push(newSize());renderSizes();const r=$$("#lfSizes tbody tr");r[r.length-1].querySelector("input").focus();return;}
-  if(e.target.closest("#lfClearRows")){if(ED.sizes.length&&confirm("Remove all sizes from this cable type?")){ED.sizes=[];renderSizes();}return;}
+  if(e.target.closest("#lfClearRows")){if(ED.sizes.length&&confirm("Remove all rows from this table?")){ED.sizes=[];renderSizes();}return;}
   if(e.target.closest("#lfPasteBtn")){$("#lfPaste").hidden=false;$("#lfPasteTxt").value="";$("#lfPasteTxt").placeholder=edCols().map(c=>c.l).join("\t");$("#lfPasteTxt").focus();return;}
   if(e.target.closest("#lfPasteCancel")){$("#lfPaste").hidden=true;return;}
   if(e.target.closest("#lfPasteAdd")){const n=pasteRows($("#lfPasteTxt").value);$("#lfPaste").hidden=true;renderSizes();toast(n?`${n} size${n>1?"s":""} added`:"No rows found in the pasted text");return;}
@@ -1611,23 +1652,28 @@ $("#libForm").addEventListener("click",e=>{if(!ED)return;let b;
   if(e.target.closest("#lfCancel")){ED=null;$("#libForm").hidden=true;renderLib();}});
 /* rows pasted from Excel (tabs) or a datasheet (commas, or runs of spaces). Columns in the table's order. "1 x 95" sizes become 95 */
 function pasteRows(txt){const cols=edCols();let n=0;
-  const blanks=ED.sizes.filter(z=>!hasv(z.size)&&!Object.values(z.ratings).some(hasv));ED.sizes=ED.sizes.filter(z=>!blanks.includes(z));
+  const blanks=ED.sizes.filter(z=>!rowHas(z));ED.sizes=ED.sizes.filter(z=>!blanks.includes(z));
   String(txt).split(/\r?\n/).forEach(line=>{if(!line.trim())return;
     let parts=line.includes("\t")?line.split("\t"):line.includes(",")&&!/\d,\d/.test(line)?line.split(","):line.trim().split(/\s{2,}/);
     if(parts.length<2)parts=line.trim().split(/\s+/);
     parts=parts.map(x=>x.trim());
     const z=newSize();cols.forEach((c,i)=>{let v=parts[i]==null?"":parts[i];if(c.f==="size"){const m=v.match(/(?:\d+\s*[x×]\s*)?(\d+(?:\.\d+)?)\s*(?:mm²|mm2)?\s*$/i);v=m?m[1]:v;}edSet(z,c.f,v);});
-    if(hasv(z.size)){ED.sizes.push(z);n++;}});
+    if(ED.kind==="bus"?hasv(z.w):hasv(z.size)){ED.sizes.push(z);n++;}});
   return n;}
 function saveEditor(){const err=$("#lfErr");ED.name=ED.name.trim();
-  const sizes=ED.sizes.filter(z=>hasv(z.size)||Object.values(z.ratings).some(hasv));
-  const bad=sizes.filter(z=>!isFinite(num(z.size,NaN)));
-  const msg=!ED.name?"Give the cable type a name.":!sizes.length?"Add at least one size.":bad.length?`Size "${bad[0].size||"(blank)"}" isn't a number.`:ED.arr.some(a=>!a.label.trim())?"Every arrangement needs a name.":"";
+  const bus=ED.kind==="bus",sizes=ED.sizes.filter(rowHas);
+  const bad=bus?sizes.filter(z=>!(num(z.n,NaN)>=1&&num(z.w,NaN)>0&&num(z.t,NaN)>0)):sizes.filter(z=>!isFinite(num(z.size,NaN)));
+  const msg=!ED.name?`Give the ${bus?"busbar":"cable"} type a name.`:!sizes.length?`Add at least one ${bus?"bar arrangement":"size"}.`
+    :bad.length?(bus?`Row ${ED.sizes.indexOf(bad[0])+1}: bars per phase, width and thickness must all be numbers.`:`Size "${bad[0].size||"(blank)"}" isn't a number.`):ED.arr.some(a=>!a.label.trim())?"Every arrangement needs a name.":"";
   if(msg){err.textContent=msg;err.hidden=false;return;}
   ED.sizes=sizes;if(!ED.id)ED.id=luid();ED.src="user";ED.upd=new Date().toISOString();
   const c=libNorm(ED,"user"),i=LIB.findIndex(x=>x.id===c.id);if(i>=0)LIB[i]=c;else LIB.push(c);
-  const ok=saveLib();ED=null;$("#libForm").hidden=true;renderLib();update();toast(ok?"Cable type saved":"Saved for this session. Use Save library to keep a copy.");}
-$("#libNew").addEventListener("click",()=>openEditor(null));
+  const ok=saveLib();ED=null;$("#libForm").hidden=true;renderLib();update();toast(ok?(c.kind==="bus"?"Busbar type saved":"Cable type saved"):"Saved for this session. Use Save library to keep a copy.");}
+$("#libNew").addEventListener("click",()=>openEditor(null,"cable"));
+$("#libNewBus").addEventListener("click",()=>openEditor(null,"bus"));
+$("#libDelAll").addEventListener("click",()=>{if(!LIB.length){toast("The library is already empty");return;}
+  if(!confirm(`Delete all ${LIB.length} cable and busbar types from the library in this browser?\n\nKRD library types come back the next time you use Import → Data with password. Use Save library first if you want a copy.`))return;
+  LIB=[];ED=null;$("#libForm").hidden=true;saveLib();renderLib();update();toast("Library cleared");});
 $("#libRows").addEventListener("click",e=>{const ed=e.target.closest("[data-edit]"),dl=e.target.closest("[data-del]");
   if(ed){openEditor(LIB.find(x=>x.id===ed.dataset.edit));return;}
   if(dl){const c=LIB.find(x=>x.id===dl.dataset.del);if(c&&confirm(`Delete "${c.name}" from the library?${c.src==="server"?" It comes back the next time the KRD library is imported.":""}`)){LIB=LIB.filter(x=>x.id!==c.id);if(ED&&ED.id===c.id){ED=null;$("#libForm").hidden=true;}saveLib();renderLib();update();toast("Cable type deleted");}}});
@@ -1636,7 +1682,7 @@ $("#libRows").addEventListener("click",e=>{const ed=e.target.closest("[data-edit
 const safeName=n=>(String(n||"calculation").trim().replace(/[\\/:*?"<>|]+/g,"").replace(/\s+/g," ")||"calculation");
 function download(name,obj){const b=new Blob([JSON.stringify(obj,null,2)],{type:"application/json"}),a=document.createElement("a");
   a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
-function readJSON(input,cb){const f=input.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{let d=null;try{d=JSON.parse(rd.result);}catch(e){}cb(d,f.name);input.value="";};rd.readAsText(f);}
+function readJSON(input,cb){const f=input.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{let d=null;try{d=JSON.parse(String(rd.result).replace(/^\uFEFF/,"").trim());}catch(e){}cb(d,f.name);input.value="";};rd.readAsText(f);}
 $("#btnSave").addEventListener("click",()=>{download(safeName(S.name)+".krdcalc.json",{type:"krd-cable-calc",version:8,saved:new Date().toISOString(),calc:S});toast("Calculation saved");});
 
 /* ---------- Import menu ---------- */
@@ -1655,8 +1701,12 @@ $("#fileImport").addEventListener("change",e=>readJSON(e.target,(d,n)=>{if(!d||d
   syncInputs();update();toast("Opened "+n);}));
 $("#libSave").addEventListener("click",()=>{download("cable-library.krdlib.json",{type:"krd-cable-library",version:2,cables:LIB.filter(c=>!isDemo(c))});toast("Library saved");});
 $("#libImport").addEventListener("click",()=>$("#libFile").click());
-$("#libFile").addEventListener("change",e=>readJSON(e.target,d=>{if(!d||d.type!=="krd-cable-library"||!Array.isArray(d.cables)){toast("That file isn't a saved cable library.");return;}
-  const m=mergeLib(d.cables,false);renderLib();update();toast(`Library imported: ${m.add} cable types added, ${m.upd} updated`);}));
+$("#libFile").addEventListener("change",e=>readJSON(e.target,d=>{const bl=busFromData(d);
+  if(bl){const m=mergeLib(bl,false);renderLib();update();toast(`Busbar ratings imported: ${m.add} busbar types added, ${m.upd} updated`);return;}
+  const list=d&&d.type==="krd-cable-library"&&Array.isArray(d.cables)?d.cables:Array.isArray(d)?d:null;
+  if(!list){toast(!d?"That file couldn't be read. If you edited it, save it as plain text (.json) and try again.":d.type==="krd-cable-calc"?"That's a saved calculation. Open it with Import → Saved calculation."
+    :/^krd-as300/.test(d.type||"")?"That's standards data. Use Import → Data from file.":"That file isn't a cable library or busbar data.");return;}
+  const m=mergeLib(list,false);renderLib();update();toast(`Library imported: ${m.add} cable types added, ${m.upd} updated`);}));
 
 /* ================= PDF ================= */
 const dlg=$("#pdfDlg");
@@ -1683,7 +1733,7 @@ function buildReport(showWork){
   const phaseTxt={"1":"1-phase","2":"2-phase","2N":"2-phase + N","3":"3-phase"}[S.phase];
   const kv=[["Supply",`${S.voltage} V, ${phaseTxt}`],["Load",S.loadMode==="kW"?`${S.kw} kW (${fmt(r.I,1)} A), pf ${S.pf}`:S.loadMode==="kVA"?`${S.kva} kVA (${fmt(r.I,1)} A), pf ${S.pf}`:`${S.current} A, pf ${S.pf}`],
     ["Cable",S.source==="lib"?(r.c?`Library: ${r.c.name}`:"Library cable"):`${INS[S.insulation].label} (${INS[S.insulation].code}), ${S.conductor}${isFlex()?", flexible":""}`],["Cable type",S.source==="lib"?(r.c?`${r.c.voltage}, rated ${r.arr?r.arr.label:""}`:"–"):r.set.name],
-    ["Parallel per phase",S.parallel],["Installation",inst.title],["Nearby circuits",r.g?r.g.txt:"–"],["Protection device",r.P?(r.P.missing?`${r.P.label}, rating not entered`:`${r.P.label} ${fmt(r.P.In,0)} A${isFinite(r.P.Ir)?`, set ${fmt(r.P.Ir,0)} A`:""}, I2/IN ${r.P.k2}`):"Not checked"],[inst.buried?"Soil temperature":"Ambient air",`${inst.buried?S.soil:S.ambient} °C`],...(inst.buried?[["Depth / soil resistivity",`${S.depth} m, ${S.rho} °C.m/W`]]:[]),
+    ["Parallel per phase",S.parallel],["Installation",S.source==="lib"&&r.arr?`Datasheet rating: ${r.arr.label}`:inst.title],["Nearby circuits",r.g?r.g.txt:"–"],["Protection device",r.P?(r.P.missing?`${r.P.label}, rating not entered`:`${r.P.label} ${fmt(r.P.In,0)} A${isFinite(r.P.Ir)?`, set ${fmt(r.P.Ir,0)} A`:""}, I2/IN ${r.P.k2}`):"Not checked"],[inst.buried?"Soil temperature":"Ambient air",`${inst.buried?S.soil:S.ambient} °C`],...(inst.buried?[["Depth / soil resistivity",`${S.depth} m, ${S.rho} °C.m/W`]]:[]),
     ["Route length",`${S.length} m`],["Fault level",`${S.faultKA} kA, ${S.time} s${r.exempt?" (short cable exemption)":""}`],["Max voltage drop",`${S.maxVd} %`]];
   $("#report").innerHTML=`
   <div class="r-block"><div class="r-logo">${S.logo?`<img src="${S.logo}" alt="">`:""}</div>
