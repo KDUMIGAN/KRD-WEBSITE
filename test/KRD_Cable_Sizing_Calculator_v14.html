@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cable Sizing Calculator v13</title>
+<title>Cable Sizing Calculator v14</title>
 <link rel="icon" id="favicon">
 <style>
 :root{
@@ -255,6 +255,32 @@ dialog::backdrop{background:rgba(35,35,37,.55)}
   .seg{grid-auto-flow:row}
   .seg button+button{border-left:0;border-top:1px solid var(--field)}
 }
+
+/* v14 */
+.span2{grid-column:span 2}
+.addrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn.sm{min-height:36px;padding:0 12px;font-size:13px}
+.xbtn{width:32px;height:32px;border:1px solid var(--field);background:var(--white);cursor:pointer;font-size:16px;line-height:1;padding:0}
+.xbtn:hover{border-color:var(--ink)}
+.infonote{margin:0;background:var(--res);border-left:3px solid var(--ink-3);padding:8px 12px;font-size:13px;color:var(--ink-2)}
+.tag.chk{background:#FBEFD9;color:#7A4300}
+.chkc{background:#FBEFD9;color:#7A4300}
+.lib-grid{grid-template-columns:minmax(0,1fr)!important}
+.lib-add{padding:12px 16px;border-top:1px solid var(--rule)}
+.lib-table .hint{font-size:12px;color:var(--ink-3)}
+.lib-table tr.on td{background:var(--sel)}
+.srvtag{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;background:var(--rule-2);color:var(--ink-2);margin-left:6px;vertical-align:1px}
+.szt{border-collapse:collapse;width:100%;min-width:560px}
+.szt th{font-size:12px;font-weight:700;text-align:left;padding:6px 4px;border-bottom:1px solid var(--rule);color:var(--ink-2);vertical-align:bottom}
+.szt td{padding:3px 4px;border-bottom:1px solid var(--rule-2)}
+.szt input{width:100%;min-height:34px;border:1px solid var(--field);padding:0 6px;font:inherit;font-size:14px;background:var(--white)}
+.szt td.x{width:40px}
+.arrrow{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.arrrow input{flex:1;min-height:36px;border:1px solid var(--field);padding:0 8px;font:inherit}
+#lfPasteTxt{width:100%;font:13px/1.4 ui-monospace,Consolas,monospace;border:1px solid var(--field);padding:8px}
+.capline{font-size:14px;color:var(--ink-2);margin-top:8px}
+.capline b{color:var(--ink)}
+.seg[data-seg="grouped"]{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -304,10 +330,11 @@ dialog::backdrop{background:rgba(35,35,37,.55)}
             <div class="grid3">
               <label class="f" id="voltF">Voltage (V)<input data-k="voltage" inputmode="decimal"></label>
               <div class="seg-wrap">Enter load as
-                <div class="seg" data-seg="loadMode"><button type="button" data-v="A">Amps</button><button type="button" data-v="kW">kW</button></div>
+                <div class="seg" data-seg="loadMode"><button type="button" data-v="A">Amps</button><button type="button" data-v="kW">kW</button><button type="button" data-v="kVA">kVA</button></div>
               </div>
               <label class="f" id="ampsF" data-lim="cap">Load current (A)<input data-k="current" inputmode="decimal"></label>
               <label class="f" id="kwF" data-lim="cap" style="display:none">Load power (kW)<input data-k="kw" inputmode="decimal"></label>
+              <label class="f" id="kvaF" data-lim="cap" style="display:none">Load (kVA)<input data-k="kva" inputmode="decimal"></label>
               <div class="f">Power factor<input data-k="pf" inputmode="decimal" aria-label="Power factor"><label class="inline-check"><input type="checkbox" id="vdWorst">Worst case voltage drop (table Max)</label></div>
             </div>
             <p class="calc-note" id="kwNote"></p>
@@ -336,9 +363,12 @@ dialog::backdrop{background:rgba(35,35,37,.55)}
               <input type="file" id="dataFile" accept=".krddata,.json,application/json" hidden>
             </div>
             <div id="srcLib" style="display:none;flex-direction:column;gap:12px">
-              <label class="f">Saved cable<select data-k="libId" id="libPick"></select></label>
+              <div class="grid2">
+                <label class="f">Cable type<select data-k="libId" id="libPick"></select></label>
+                <label class="f" id="libArrF">Rated arrangement<select data-k="libArr" id="libArr"></select></label>
+              </div>
               <div class="lib-strip" id="libStrip"></div>
-              <p class="hint">Library cables use their datasheet rating. Installation, nearby circuits and temperature below apply on top of it.</p>
+              <p class="hint">Every size of the cable type is checked and the smallest that passes is selected. Ratings come from the datasheet for the arrangement chosen. Nearby circuits and temperature below apply on top of it.</p>
             </div>
           </div>
 
@@ -350,6 +380,9 @@ dialog::backdrop{background:rgba(35,35,37,.55)}
 
           <div class="sec">
             <h2>Other circuits nearby</h2>
+            <div class="seg" data-seg="grouped" role="group" aria-label="Other circuits nearby"><button type="button" data-v="no">No, this circuit is on its own</button><button type="button" data-v="yes">Yes, grouped with other circuits</button></div>
+            <p class="warnnote" id="grpParNote" hidden></p>
+            <div id="grpBody" style="display:flex;flex-direction:column;gap:14px">
             <p class="lead" id="grpLead"></p>
             <div class="seg-wrap" id="grpSupport">Support
               <div class="tiles four" id="supTiles"></div>
@@ -373,6 +406,7 @@ dialog::backdrop{background:rgba(35,35,37,.55)}
             </div>
             <p class="warnnote" id="grpWarn" hidden></p>
             <p class="warnnote" id="grpNote" hidden></p>
+            </div>
           </div>
 
           <div class="sec">
@@ -397,6 +431,12 @@ dialog::backdrop{background:rgba(35,35,37,.55)}
               <label class="f" data-lim="sc">Fault level (kA)<input data-k="faultKA" inputmode="decimal"></label>
               <label class="f" data-lim="sc">Clearing time (s)<input data-k="time" inputmode="decimal"></label>
               <label class="f">Conduit fill limit (%)<input data-k="fill" inputmode="decimal"></label>
+              <div class="seg-wrap span-all">Protection device (AS/NZS 3000 Cl 2.5.3)
+                <div class="seg" data-seg="prot"><button type="button" data-v="none">Not checked</button><button type="button" data-v="MCB">MCB</button><button type="button" data-v="MCCB">MCCB</button><button type="button" data-v="ACB">ACB</button><button type="button" data-v="fuse">Fuse (gG)</button></div>
+              </div>
+              <label class="f" id="protInF" data-lim="prot"><span>Device rating I<sub>N</sub> (A)</span><input data-k="protIn" inputmode="decimal"></label>
+              <label class="f" id="protIrF" data-lim="prot"><span>Overload setting I<sub>r</sub> (A, if adjustable)</span><input data-k="protIr" inputmode="decimal" placeholder="Same as rating"></label>
+              <label class="f" id="protI2F" data-lim="prot"><span>I<sub>2</sub> ÷ I<sub>N</sub> (conventional tripping)</span><input data-k="protK2" inputmode="decimal"></label>
               <label class="inline-check span-all" id="scExF"><input type="checkbox" id="scExempt">Apply short cable exemption (AS/NZS 3000 Cl 2.5.4.4.2): route length 3 m or less, short-circuit device may be at the load end</label>
               <div class="seg-wrap span-all">Voltage drop method (the other is shown as a cross-check)
                 <div class="seg" data-seg="vdMethod"><button type="button" data-v="table">Tables, mV/A.m (Clause 4.2)</button><button type="button" data-v="calc">Calculated from R and X (Clause 4.5)</button></div>
@@ -453,9 +493,8 @@ dialog::backdrop{background:rgba(35,35,37,.55)}
     <!-- LIBRARY -->
     <section class="view" id="view-lib" aria-label="Cable library">
       <header class="lib-head">
-        <div><h1>Cable library</h1><p>Custom and HV cables from manufacturer datasheets. Saved cables appear in the calculator.</p></div>
+        <div><h1>Cable library</h1><p>Cable types from manufacturer datasheets, each with its table of sizes. They appear in the calculator under Cable library.</p></div>
         <div class="actions">
-          <button class="linkbtn" type="button" id="libDemo">Add demo cables</button>
           <button class="btn" type="button" id="libImport">Import library</button>
           <button class="btn" type="button" id="libSave">Save library</button>
           <input type="file" id="libFile" accept=".json,application/json" hidden>
@@ -465,42 +504,39 @@ dialog::backdrop{background:rgba(35,35,37,.55)}
         <div class="panel">
           <div class="filters" id="filters"></div>
           <div class="table-wrap"><table class="lib-table">
-            <thead><tr><th scope="col">Cable</th><th scope="col">Voltage</th><th scope="col" class="n">Rating</th><th scope="col" class="n">OD</th><th scope="col"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Actions</span></th></tr></thead>
+            <thead><tr><th scope="col">Cable type</th><th scope="col">Voltage</th><th scope="col">Sizes</th><th scope="col">Rated arrangements</th><th scope="col"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Actions</span></th></tr></thead>
             <tbody id="libRows"></tbody>
           </table></div>
+          <div class="addrow lib-add"><button type="button" class="btn" id="libNew">Add cable type</button></div>
         </div>
-        <form class="panel form" id="libForm" autocomplete="off">
-          <h2 id="formTitle">Add cable from datasheet</h2>
-          <input type="hidden" name="id">
-          <label class="f">Cable name<input name="name" required placeholder="e.g. 11 kV 3C 185 mm² Cu XLPE"></label>
-          <div class="grid2">
-            <label class="f">Voltage rating<select name="voltage"><option>0.6/1 kV</option><option>3.8/6.6 kV</option><option>6.35/11 kV</option><option>12.7/22 kV</option><option>19/33 kV</option></select></label>
-            <label class="f">Category<select name="category"><option>HV</option><option>Trailing / flexible</option><option>VSD</option><option>Other</option></select></label>
-            <label class="f">Conductor size (mm²)<input name="size" inputmode="decimal"></label>
-            <label class="f">Outside diameter (mm)<input name="od" inputmode="decimal"></label>
+        <div class="panel form" id="libForm" hidden>
+          <h2 id="formTitle">Add cable type</h2>
+          <div class="grid3">
+            <label class="f span2">Cable type name<input id="lfName" placeholder="e.g. Nexans 12.7/22 kV single core Cu"></label>
+            <label class="f">Category<select id="lfCategory"><option>HV</option><option>Trailing / flexible</option><option>VSD</option><option>Other</option></select></label>
+            <label class="f">Voltage rating<select id="lfVoltage"><option>0.6/1 kV</option><option>3.8/6.6 kV</option><option>6.35/11 kV</option><option>12.7/22 kV</option><option>19/33 kV</option></select></label>
+            <label class="f">Conductor<select id="lfConductor"><option value="Cu">Copper</option><option value="Al">Aluminium</option></select></label>
+            <label class="f">Rated when<select id="lfInstalled"><option>In air</option><option>In duct</option><option>Buried direct</option></select></label>
+            <label class="f">Reference ambient (°C)<input id="lfRefAmb" inputmode="decimal"></label>
+            <label class="f">Max conductor temp (°C)<input id="lfMaxT" inputmode="decimal"></label>
+            <label class="f">Conductor K factor<input id="lfK" inputmode="decimal"></label>
+            <label class="f">Screen rating (kA, 1 s)<input id="lfScreen" inputmode="decimal"></label>
           </div>
-          <div class="sub">Current rating</div>
-          <div class="grid2">
-            <label class="f">Rating (A)<input name="rating" inputmode="decimal" required></label>
-            <label class="f">Rated when<select name="installed"><option>Buried direct</option><option>In duct</option><option>In air</option></select></label>
-            <label class="f">Reference ambient (°C)<input name="refAmb" inputmode="decimal"></label>
-            <label class="f">Max conductor temp (°C)<input name="maxT" inputmode="decimal"></label>
-          </div>
-          <div class="sub">Voltage drop</div>
-          <div class="grid2">
-            <label class="f">R at operating temp (Ω/km)<input name="R" inputmode="decimal"></label>
-            <label class="f">X at 50 Hz (Ω/km)<input name="X" inputmode="decimal"></label>
-          </div>
-          <div class="sub">Short circuit</div>
-          <div class="grid2">
-            <label class="f">Conductor K factor<input name="K" inputmode="decimal"></label>
-            <label class="f">Screen rating (kA, 1 s)<input name="screen" inputmode="decimal"></label>
-          </div>
+          <div class="sub">Rated arrangements</div>
+          <p class="hint">One rating column per arrangement on the datasheet, e.g. "trefoil touching" or "flat spaced". Leave one if the datasheet has a single rating.</p>
+          <div id="lfArrs"></div>
+          <div class="sub">Sizes</div>
+          <p class="hint">R at operating temperature and X at 50 Hz in Ω/km. Leave R, X or K blank and that check shows as not checked. To paste from Excel or a datasheet, copy the rows with the columns in the same order as this table.</p>
+          <div class="table-wrap"><table class="items szt" id="lfSizes"></table></div>
+          <div class="addrow"><button type="button" class="btn sm" id="lfAddRow">Add size</button><button type="button" class="btn sm" id="lfPasteBtn">Paste rows</button><button type="button" class="linkbtn" id="lfClearRows">Clear all sizes</button></div>
+          <div id="lfPaste" hidden><label class="f">Paste rows here (one size per line, tab or comma separated)<textarea id="lfPasteTxt" rows="6"></textarea></label>
+            <div class="addrow"><button type="button" class="btn sm primary" id="lfPasteAdd">Add these rows</button><button type="button" class="btn sm" id="lfPasteCancel">Cancel</button></div></div>
+          <p class="warnnote" id="lfErr" hidden></p>
           <div class="actions">
-            <button class="btn primary" type="submit" style="flex-grow:1">Save to library</button>
-            <button class="btn" type="reset" id="formCancel">Clear</button>
+            <button class="btn primary" type="button" id="lfSave" style="flex-grow:1">Save cable type</button>
+            <button class="btn" type="button" id="lfCancel">Cancel</button>
           </div>
-        </form>
+        </div>
       </div>
     </section>
   </div>
@@ -534,7 +570,7 @@ dialog::backdrop{background:rgba(35,35,37,.55)}
     <h2 id="passTitle">Data with password</h2>
     <label class="f">Data password<input type="text" name="username" autocomplete="username" value="KRD calculator data" readonly tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"><input type="password" id="cPass" name="password" autocomplete="current-password"></label>
     <div id="cloudErr"></div>
-    <p class="hint">Downloads the AS/NZS 3008 tables and the AS/NZS 3000 earthing table. This browser remembers them.</p>
+    <p class="hint">Downloads the AS/NZS 3008 tables, the AS/NZS 3000 earthing table and the KRD cable library. This browser remembers them. Cables you have added yourself are kept.</p>
     <div class="modal-actions"><button class="btn" type="button" id="cCancel">Cancel</button><button class="btn primary" type="button" id="bCloud">Get data</button></div>
   </div>
 </dialog>
@@ -697,15 +733,40 @@ const DEMO_CABLES=[
 ];
 
 /* ================= STATE ================= */
-const DEFAULTS={v:6,earthMethod:"table",earthType:"core",earthPar:"separate",mains:false,mainsDI:false,mainsDIsize:"",vdMethod:"table",flex:"rigid",scExempt:false,support:"perf",runDir:"h",tiers:"1",layout:"row",formation:"trefoil",vdWorst:false,rho:"1.2",name:"New cable calculation",job:"",rev:"A",calcBy:"",voltage:"400",phase:"3",loadMode:"A",current:"80",kw:"45",pf:"0.8",
+const DEFAULTS={v:7,grouped:"no",kva:"500",prot:"none",protIn:"",protIr:"",protK2:"",libArr:"",earthMethod:"table",earthType:"core",earthPar:"separate",mains:false,mainsDI:false,mainsDIsize:"",vdMethod:"table",flex:"rigid",scExempt:false,support:"perf",runDir:"h",tiers:"1",layout:"row",formation:"trefoil",vdWorst:false,rho:"1.2",name:"New cable calculation",job:"",rev:"A",calcBy:"",voltage:"400",phase:"3",loadMode:"A",current:"80",kw:"45",pf:"0.8",
  source:"std",construction:"multi",insulation:"XLPE",conductor:"Cu",libId:"",install:"conduit",
  groups:"3",arrangement:"bunched",spacing:"touch",ambient:"45",soil:"25",depth:"0.5",length:"85",maxVd:"5",parallel:1,faultKA:"10",time:"0.1",fill:"40",logo:"",logoName:""};
 let S=Object.assign({},DEFAULTS);
 const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);return true;}catch(e){return false;}}};
+/* ---------- cable library: one entry per cable type, with its table of sizes ----------
+   {id,name,category,voltage,conductor,installed,refAmb,maxT,K,screen,src:"user"|"server",upd,
+    arr:[{k,label}] rating columns, sizes:[{size,part,od,R,X,ratings:{k:A}}]}
+   v13 libraries held one size per entry; they are converted on load. */
 let LIB=[];
-(function(){const raw=store.get("krd-cable-library");if(raw===null){LIB=DEMO_CABLES.map(c=>Object.assign({},c));store.set("krd-cable-library",JSON.stringify(LIB));}
-  else{try{const l=JSON.parse(raw);if(Array.isArray(l))LIB=l;}catch(e){}}})();
+const sv=v=>v==null?"":String(v).trim();
+const hasv=v=>sv(v)!=="";
+const luid=()=>"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function libNorm(c,src){if(!c||typeof c!=="object")return null;
+  const base={id:sv(c.id)||luid(),name:sv(c.name)||"Unnamed cable",category:["HV","Trailing / flexible","VSD","Other"].includes(c.category)?c.category:"Other",
+    voltage:sv(c.voltage)||"0.6/1 kV",installed:["In air","In duct","Buried direct"].includes(c.installed)?c.installed:"In air",
+    refAmb:sv(c.refAmb),maxT:sv(c.maxT),K:sv(c.K),screen:sv(c.screen),src:src||(c.src==="server"?"server":"user"),upd:sv(c.upd)||new Date().toISOString()};
+  if(Array.isArray(c.sizes)){
+    const arr=(Array.isArray(c.arr)&&c.arr.length?c.arr:[{k:"r",label:"Datasheet rating"}]).map((a,i)=>({k:sv(a&&a.k)||("a"+i),label:sv(a&&a.label)||("Rating "+(i+1))}));
+    const sizes=c.sizes.filter(z=>z&&hasv(z.size)).map(z=>{const rt={};arr.forEach(a=>{rt[a.k]=sv(z.ratings&&z.ratings[a.k]);});
+      return {size:sv(z.size),part:sv(z.part),od:sv(z.od),R:sv(z.R),X:sv(z.X),ratings:rt};}).sort((a,b)=>(parseFloat(a.size)||0)-(parseFloat(b.size)||0));/* num() isn't defined yet when the library first loads */
+    return Object.assign(base,{conductor:c.conductor==="Al"?"Al":"Cu",arr,sizes});}
+  /* v13 single-size entry */
+  return Object.assign(base,{conductor:/\bal\b|alumin/i.test(base.name)?"Al":"Cu",arr:[{k:"r",label:"Datasheet rating"}],
+    sizes:hasv(c.size)||hasv(c.rating)?[{size:sv(c.size),part:"",od:sv(c.od),R:sv(c.R),X:sv(c.X),ratings:{r:sv(c.rating)}}]:[]});}
+(function(){const raw=store.get("krd-cable-library");let l=null;if(raw!==null){try{l=JSON.parse(raw);}catch(e){}}
+  LIB=(Array.isArray(l)?l:DEMO_CABLES).map(c=>libNorm(c)).filter(Boolean);store.set("krd-cable-library",JSON.stringify(LIB));})();
 const saveLib=()=>store.set("krd-cable-library",JSON.stringify(LIB));
+const isDemo=c=>/^demo-/.test(c.id);
+/* merge an imported library. Server copies replace earlier server copies; cables added or edited here are kept. Demo cables are removed. */
+function mergeLib(list,fromServer){let add=0,upd=0,kept=0;LIB=LIB.filter(c=>!isDemo(c));
+  list.map(c=>libNorm(c,fromServer?"server":"user")).filter(Boolean).forEach(c=>{const i=LIB.findIndex(x=>x.id===c.id);
+    if(i<0){LIB.push(c);add++;}else if(fromServer&&LIB[i].src!=="server")kept++;else{LIB[i]=c;upd++;}});
+  saveLib();return {add,upd,kept};}
 
 const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
 const num=(v,d=0)=>{const n=parseFloat(String(v).replace(",","."));return isFinite(n)?n:d;};
@@ -737,7 +798,11 @@ async function cloudGet(pass,type){
 async function getCloud(){const p=$("#cPass").value,er=$("#cloudErr");if(!p){er.textContent="Enter the data password.";return;}
   $("#bCloud").disabled=true;er.textContent="";let got=0;
   try{for(const [type,key] of [["krd-as3008-data",DATA_KEY],["krd-as3000-data",DATA2_KEY]]){const d=await cloudGet(p,type);if(setData(d,"downloaded "+new Date().toLocaleDateString("en-AU"))){store.set(key,JSON.stringify(d));got++;}}
-    $("#cPass").value="";$("#dlgPass").close();toast(got===2?"AS/NZS 3008 and 3000 data downloaded and remembered":"Some data didn't download");update();}
+    let libMsg="";
+    try{const L2=await cloudGet(p,"krd-cable-library");const list=L2&&Array.isArray(L2.cables)?L2.cables:Array.isArray(L2)?L2:null;
+      if(list){const m=mergeLib(list,true);libMsg=`. KRD cable library: ${m.add} added, ${m.upd} updated${m.kept?`, ${m.kept} of your edited copies kept`:""}`;}}
+    catch(e2){if(!/isn't on the server/.test(e2.message))libMsg=". The KRD cable library didn't download";}
+    $("#cPass").value="";$("#dlgPass").close();toast((got===2?"AS/NZS 3008 and 3000 data downloaded":"Some data didn't download")+libMsg);renderLib();update();}
   catch(e){er.textContent=e.message;}
   $("#bCloud").disabled=false;}
 $("#cCancel").addEventListener("click",()=>$("#dlgPass").close());
@@ -899,6 +964,8 @@ const PHASE_HINT={"1":"Active and neutral. Enter the phase-to-neutral voltage (u
 
 function currentFromLoad(){
   if(S.loadMode==="A")return num(S.current);
+  if(S.loadMode==="kVA"){const Sva=num(S.kva)*1000,V=num(S.voltage,400);
+    if(S.phase==="3")return Sva/(Math.sqrt(3)*V);if(S.phase==="2N")return Sva/(2*(V/Math.sqrt(3)));return Sva/V;}
   const P=num(S.kw)*1000,V=num(S.voltage,400),pf=Math.min(1,Math.max(0.01,num(S.pf,0.8)));
   if(S.phase==="3")return P/(Math.sqrt(3)*V*pf);
   if(S.phase==="2N")return P/(2*(V/Math.sqrt(3))*pf);
@@ -940,7 +1007,10 @@ function renderGroup(inst,set){
   const g=groupNow(inst,set),w=g.why||"";$("#grpWarn").textContent=w;$("#grpWarn").hidden=!w;
   const nG=b&&b.layout!=="row"?+b.layout:Math.round(num(S.groups,1)),par=Math.max(1,S.parallel);
   const note=par>1&&nG<par?`You have ${par} cables in parallel but only ${nG} circuit${nG>1?"s":""} in the group. Parallel cables heat each other like separate circuits, so count each one (Clause 3.5.2.8).`:"";
-  $("#grpNote").textContent=note;$("#grpNote").hidden=!note;}
+  $("#grpNote").textContent=note;$("#grpNote").hidden=!note;
+  const on=S.grouped==="yes";$("#grpBody").style.display=on?"flex":"none";
+  const pn=!on&&par>1?`You have ${par} cables in parallel. They heat each other like separate circuits, so choose Yes and count each one (Clause 3.5.2.8).`:"";
+  $("#grpParNote").textContent=pn;$("#grpParNote").hidden=!pn;}
 $("#supTiles").addEventListener("click",e=>{const t=e.target.closest(".tile");if(!t)return;S.support=t.dataset.su;update();});
 $("#arrTiles").addEventListener("click",e=>{const t=e.target.closest(".tile");if(!t)return;S.arrangement=t.dataset.ar;update();});
 $("#spTiles").addEventListener("click",e=>{const t=e.target.closest(".tile");if(!t)return;S.spacing=t.dataset.sp;update();});
@@ -955,24 +1025,38 @@ function vdPercent(R,X,I,L,par){/* library cables: Clause 4.5 with datasheet R a
   else vd=2*I*Lk*Z/par;
   return vd/base*100;}
 function groupNow(inst,set){
+  if(S.grouped!=="yes")return {cf:1,none:true,txt:"No other circuits nearby",src:"Single circuit, no grouping factor"};
   if(D3)return groupStd(inst,set);
   const n=Math.max(1,Math.round(num(S.groups,1)));return {cf:demoGroupCF(n,0.15),txt:`${n} circuits`,src:"Placeholder factor (no 3008 data loaded)"};}
 
+/* protection device, AS/NZS 3000 Cl 2.5.3.1: I_B ≤ I_N ≤ I_Z and I_2 ≤ 1.45 I_Z.
+   I_2 / I_N are typical conventional tripping ratios (MCB AS/NZS 60898, MCCB/ACB IEC 60947-2, gG fuse) - replace with the device value */
+const PROT={MCB:{l:"MCB",k2:1.45},MCCB:{l:"MCCB",k2:1.3},ACB:{l:"ACB",k2:1.3},fuse:{l:"gG fuse",k2:1.6}};
+function protNow(I){const d=PROT[S.prot];if(!d)return null;
+  const In=num(S.protIn,NaN),Ir=hasv(S.protIr)?num(S.protIr,NaN):NaN,Iset=isFinite(Ir)?Ir:In,typ=!hasv(S.protK2),k2=typ?d.k2:num(S.protK2,d.k2);
+  return {type:S.prot,label:d.l,In,Ir,Iset,k2,typ,I2:k2*Iset,missing:!isFinite(Iset)||Iset<=0,ibOk:I<=Iset+1e-9};}
+const protOk=(p,IzT)=>!p||p.missing||(p.Iset<=IzT+1e-9&&p.I2<=1.45*IzT+1e-9);
+function pickLim(rows,exempt,p){const f={cap:rows.findIndex(r=>r.ok.cap),vd:rows.findIndex(r=>r.ok.vd),sc:exempt?-1:rows.findIndex(r=>r.ok.sc),prot:p&&!p.missing?rows.findIndex(r=>r.ok.prot):-1};
+  return Object.keys(f).sort((a,b)=>f[b]-f[a])[0];}
 function compute(){
   const set=cableSet(S),opts=installOptions(set);if(!opts.find(o=>o.id===S.install))S.install=opts[0].id;
   const inst=opts.find(o=>o.id===S.install);
   const I=currentFromLoad(),L=num(S.length),par=Math.max(1,S.parallel),maxVd=num(S.maxVd,5),kA=num(S.faultKA),t=num(S.time);
   const g=groupNow(inst,set),Ishare=I/par,ta=inst.buried?num(S.soil):num(S.ambient);
+  const P=protNow(I);
   if(S.source==="lib"){
-    const c=LIB.find(x=>x.id===S.libId);if(!c)return {mode:"lib",empty:true,set,opts,inst};
+    const c=LIB.find(x=>x.id===S.libId);if(!c)return {mode:"lib",empty:true,set,opts,inst,I,Ishare,par,P};
+    const arr=c.arr.find(a=>a.k===S.libArr)||c.arr[0];
     const tmax=num(c.maxT,90),ref=num(c.refAmb,inst.buried?25:40),amb=ambientCF(tmax,ta,ref),gcf=g.cf==null?NaN:g.cf;
-    const base=num(c.rating),der=base*gcf*amb,vd=vdPercent(num(c.R),num(c.X),I,L,par);
-    const K=num(c.K,143),smin=(kA*1000*Math.sqrt(t))/K,size=num(c.size,NaN);
-    const exempt=!!S.scExempt&&L<=3,ok={cap:der>=Ishare,vd:vd<=maxVd,sc:exempt||!(size<smin)};
-    const m={cap:der/Ishare,vd:maxVd/vd,sc:size/smin};const lim=Object.keys(m).filter(k=>isFinite(m[k])).sort((a,b)=>m[a]-m[b])[0]||"cap";
-    if(exempt&&lim==="sc")lim="cap";
-    const earth=isFinite(size)?earthSize(null,size,"Cu",par):null;
-    return {mode:"lib",c,set,opts,inst,g,amb,base,der,vd,smin,size,ok,lim,exempt,earth,I,Ishare,par,L,maxVd,kA,t,ta,ref};}
+    const Kc=hasv(c.K)?num(c.K,NaN):NaN,exempt=!!S.scExempt&&L<=3,smin=isFinite(Kc)?(kA*1000*Math.sqrt(t))/Kc:NaN;
+    const rows=c.sizes.map(z=>{const sz=num(z.size,NaN),b=num(z.ratings[arr.k],NaN);if(!isFinite(sz)||!isFinite(b))return null;
+      const der=b*gcf*amb,rx=hasv(z.R)&&hasv(z.X),vd=rx?vdPercent(num(z.R),num(z.X),I,L,par):NaN,IzT=der*par;
+      const ok={cap:der>=Ishare,vd:rx?vd<=maxVd:true,sc:exempt||!isFinite(Kc)||sz>=smin-1e-9,prot:protOk(P,IzT)};
+      return {s:sz,z,base:b,der,cf:gcf*amb,vd,smin,IzT,ok,chk:{vd:!rx,sc:!exempt&&!isFinite(Kc)},all:ok.cap&&ok.vd&&ok.sc&&ok.prot};}).filter(Boolean).sort((a,b)=>a.s-b.s);
+    const selIdx=g.cf==null?-1:rows.findIndex(r=>r.all),lim=selIdx>=0?pickLim(rows,exempt,P):"cap";
+    const minIdx={cap:rows.findIndex(r=>r.ok.cap),vd:rows.findIndex(r=>r.ok.vd),sc:rows.findIndex(r=>r.ok.sc),prot:rows.findIndex(r=>r.ok.prot)};
+    const sel=selIdx>=0?rows[selIdx]:null,earth=sel?earthSize(null,sel.s,c.conductor,par):null;
+    return {mode:"lib",c,arr,rows,selIdx,minIdx,lim,set,opts,inst,g,amb,tmax,ref,Kc,smin,exempt,earth,I,Ishare,par,L,maxVd,kA,t,ta,P};}
   if(!D3)return {mode:"std",nodata:true,set,opts,inst,I,Ishare,par};
   const ins=INS[S.insulation],exempt=!!S.scExempt&&L<=3,Ia=kA*1000,sqt=Math.sqrt(t);
   const ref=cccRef(set,ins,inst,S.conductor),tc=tempCF(inst.buried,ins.tmax,ta);
@@ -989,18 +1073,17 @@ function compute(){
     const pct=v=>v==null?NaN:(v*kph*Ishare*L/1000)/base*100,vdT=pct(vcT),vdC=pct(vcC);
     const vc=drive==="calc"?vcC:vcT,vd=drive==="calc"?vdC:vdT;
     const kk=kOf(ins,S.conductor,s),K=kk?kk.K:NaN,smin=Ia*sqt/K,Isc=K*s/sqt,i55=t55(ins,S.conductor,k);
-    const ok={cap:der>=Ishare,vd:isFinite(vd)&&vd<=maxVd,sc:exempt||(isFinite(K)&&s>=smin-1e-9)};
-    rows.push({s,k,base:b,der,cf:bad?NaN:cfs.reduce((a,x)=>a*x,1),cfs,vd,vc,vcT,vcC,vdT,vdC,rx,dc,rc,K,kk,smin,Isc,i55,scOk:isFinite(K)&&s>=smin-1e-9,ok,all:ok.cap&&ok.vd&&ok.sc});});
+    const IzT=der*par,ok={cap:der>=Ishare,vd:isFinite(vd)&&vd<=maxVd,sc:exempt||(isFinite(K)&&s>=smin-1e-9),prot:protOk(P,IzT)};
+    rows.push({s,k,base:b,der,IzT,cf:bad?NaN:cfs.reduce((a,x)=>a*x,1),cfs,vd,vc,vcT,vcC,vdT,vdC,rx,dc,rc,K,kk,smin,Isc,i55,scOk:isFinite(K)&&s>=smin-1e-9,ok,all:ok.cap&&ok.vd&&ok.sc&&ok.prot});});
   if(rows.length&&rows[0].rc.why)why.push(rows[0].rc.why);
   const selIdx=why.length?-1:rows.findIndex(r=>r.all);let lim="cap";
-  if(selIdx>=0){const f={cap:rows.findIndex(r=>r.ok.cap),vd:rows.findIndex(r=>r.ok.vd),sc:exempt?-1:rows.findIndex(r=>r.ok.sc)};
-    lim=Object.keys(f).sort((a,b)=>f[b]-f[a])[0];}
+  if(selIdx>=0)lim=pickLim(rows,exempt,P);
   const selR=selIdx>=0?rows[selIdx]:rows[rows.length-1],K=selR?selR.K:NaN,smin=selR?selR.smin:NaN;
-  const minIdx={cap:rows.findIndex(r=>r.ok.cap),vd:rows.findIndex(r=>r.ok.vd),sc:rows.findIndex(r=>r.scOk)};
-  const out={mode:"std",set,opts,inst,ins,g,tc,ref,vs,tkind,drive,pf,kph,base,V,K,smin,exempt,rows,selIdx,minIdx,lim,why,I,Ishare,par,L,maxVd,kA,t,ta};
+  const minIdx={cap:rows.findIndex(r=>r.ok.cap),vd:rows.findIndex(r=>r.ok.vd),sc:rows.findIndex(r=>r.scOk),prot:rows.findIndex(r=>r.ok.prot)};
+  const out={mode:"std",set,opts,inst,ins,g,tc,ref,vs,tkind,drive,pf,kph,base,V,K,smin,exempt,rows,selIdx,minIdx,lim,why,I,Ishare,par,L,maxVd,kA,t,ta,P};
   out.earth=selIdx>=0?earthSize(ins,rows[selIdx].s,isFlex()?"Cu":S.conductor,par):null;out.mainsE=mainsEarth(out,isFlex()?"Cu":S.conductor);return out;}
 
-const LIMNAME={cap:"current capacity",vd:"voltage drop",sc:"short circuit"};
+const LIMNAME={cap:"current capacity",vd:"voltage drop",sc:"short circuit",prot:"protection device"};
 
 /* ================= RENDER ================= */
 function update(){
@@ -1008,8 +1091,8 @@ function update(){
   const lib=S.source==="lib";
   $("#srcStd").style.display=lib?"none":"flex";$("#srcLib").style.display=lib?"flex":"none";
   $("#phaseHint").textContent=PHASE_HINT[S.phase];
-  $("#ampsF").style.display=S.loadMode==="A"?"flex":"none";$("#kwF").style.display=S.loadMode==="kW"?"flex":"none";
-  $("#kwNote").textContent=S.loadMode==="kW"?`Load current = ${fmt(currentFromLoad(),1)} A`:"";
+  $("#ampsF").style.display=S.loadMode==="A"?"flex":"none";$("#kwF").style.display=S.loadMode==="kW"?"flex":"none";$("#kvaF").style.display=S.loadMode==="kVA"?"flex":"none";
+  $("#kwNote").textContent=S.loadMode!=="A"?`Load current = ${fmt(currentFromLoad(),1)} A${S.loadMode==="kVA"?" (power factor is still used for voltage drop)":""}`:"";
   $("#setHint").textContent=`Uses the ${set.name.toLowerCase()} ratings, AS/NZS 3008 ${set.tables}.`;
   $("#instLead").textContent=`Pick the option that best matches how this ${set.name.toLowerCase()} is run. Titles follow AS/NZS 3008.`;
   $("#tempLead").textContent=inst.buried?"Undisturbed soil temperature at the depth of the cable, and how deep it is laid.":"The hottest air temperature the cable will normally sit in, e.g. inside a switchroom or roof space.";
@@ -1023,12 +1106,24 @@ function update(){
   const ds=$("#dataStrip");ds.className="datastrip"+(D3&&D30?"":" missing");
   ds.innerHTML=`<span>${D3?`${esc(D3.standard)}: ${esc(D3src)}`:"AS/NZS 3008 data not loaded"}<br>${D30?`${esc(D30.standard)} (earthing): ${esc(D30src)}`:"AS/NZS 3000 data not loaded"}</span><span class="acts">${D3||D30?`<button type="button" class="linkbtn" id="dataClear">Clear data</button>`:""}</span>`;
   $("#earthParF").style.display=S.parallel>1&&S.earthType==="core"?"flex":"none";$("#mainsF").style.display=S.mains?"grid":"none";$("#mainsDIsizeF").style.display=S.mainsDI?"flex":"none";
+  const pd=PROT[S.prot];$("#protInF").style.display=pd?"flex":"none";$("#protIrF").style.display=pd&&(S.prot==="MCCB"||S.prot==="ACB")?"flex":"none";
+  $("#protI2F").style.display=pd?"flex":"none";if(pd)$("#protI2F input").placeholder=`${pd.k2} typical for ${pd.l}`;
   renderTiles(set,opts);renderGroup(inst,set);fillLibPick();
   const r=compute();renderResults(r);
   $$("[data-lim]").forEach(el=>el.classList.toggle("lim",!r.empty&&el.dataset.lim===r.lim));}
 
-function checkRow(key,r,label,val,ok){const isLim=key===r.lim;
-  return `<div class="check${isLim?" limrow":""}"><div class="who"><span>${label}</span></div><b>${val}</b><div class="tag ${ok?"pass":"fail"}">${ok?"Pass":"Fail"}</div></div>`;}
+function checkRow(key,r,label,val,ok,state){const isLim=key===r.lim&&!state;
+  const tg=state==="nc"?'<div class="tag chk">Not checked</div>':`<div class="tag ${ok?"pass":"fail"}">${ok?"Pass":"Fail"}</div>`;
+  return `<div class="check${isLim?" limrow":""}"><div class="who"><span>${label}</span></div><b>${val}</b>${tg}</div>`;}
+/* protection device check row: needs the derated capacity of all parallel cables */
+function protRow(r,IzT){const p=r.P;if(!p)return "";
+  if(p.missing)return checkRow("prot",r,`Protection device (${esc(p.label)})`,"Enter the device rating",false,"nc");
+  const ok=p.ibOk&&protOk(p,IzT);
+  return checkRow("prot",r,`Protection device (${esc(p.label)} ${fmt(p.Iset,0)} A${isFinite(p.Ir)?" setting":""})`,`${fmt(r.I,1)} ≤ ${fmt(p.Iset,0)} ≤ ${fmt(IzT,1)} A`,ok);}
+/* spare capacity line for the answer box */
+function capLine(r,IzT){if(!isFinite(IzT))return "";const sp=IzT-r.I,pc=sp/IzT*100;
+  const ld=S.loadMode==="kVA"?` (${esc(S.kva)} kVA)`:S.loadMode==="kW"?` (${esc(S.kw)} kW)`:"";
+  return `<div class="capline">Capacity <b>${fmt(IzT,1)} A</b> · Load <b>${fmt(r.I,1)} A</b>${ld} · Spare <b>${fmt(sp,1)} A (${fmt(pc,1)} %)</b></div>`;}
 const work=rows=>`<div class="wk">`+rows.map(w=>`<div class="eq"><span><b style="color:var(--ink)">${w[0]}</b>. ${w[1]}</span><b>${w[2]}</b></div>`).join("")+`</div>`;
 /* hand-calculation style working */
 const H=(t,st,cls)=>`<h3>${t}${st?`<small class="${cls||""}">${st}</small>`:""}</h3>`;
@@ -1037,7 +1132,9 @@ const UL=items=>`<ul>${items.filter(Boolean).map(x=>`<li>${x}</li>`).join("")}</
 const colNo=c=>c.charCodeAt(0)-65;
 const f2=(n,d=2)=>isFinite(n)?(+n).toFixed(d):"–";
 function loadWork(r){const V=num(S.voltage,400),pf=num(S.pf,0.8),P=num(S.kw)*1000;let out=H("Load");
-  if(S.loadMode==="kW"){const f={"3":`P ÷ (√3 × V × pf) = ${P} ÷ (√3 × ${V} × ${pf})`,"2N":`P ÷ (2 × V/√3 × pf) = ${P} ÷ (2 × ${f2(V/Math.sqrt(3),1)} × ${pf})`,"1":`P ÷ (V × pf) = ${P} ÷ (${V} × ${pf})`,"2":`P ÷ (V × pf) = ${P} ÷ (${V} × ${pf})`}[S.phase];
+  if(S.loadMode==="kVA"){const Sva=num(S.kva)*1000,f={"3":`S ÷ (√3 × V) = ${Sva} ÷ (√3 × ${V})`,"2N":`S ÷ (2 × V/√3) = ${Sva} ÷ (2 × ${f2(V/Math.sqrt(3),1)})`,"1":`S ÷ V = ${Sva} ÷ ${V}`,"2":`S ÷ V = ${Sva} ÷ ${V}`}[S.phase];
+    out+=EQ(`I<sub>B</sub> = ${f}`,`${f2(r.I,1)} A`);}
+  else if(S.loadMode==="kW"){const f={"3":`P ÷ (√3 × V × pf) = ${P} ÷ (√3 × ${V} × ${pf})`,"2N":`P ÷ (2 × V/√3 × pf) = ${P} ÷ (2 × ${f2(V/Math.sqrt(3),1)} × ${pf})`,"1":`P ÷ (V × pf) = ${P} ÷ (${V} × ${pf})`,"2":`P ÷ (V × pf) = ${P} ÷ (${V} × ${pf})`}[S.phase];
     out+=EQ(`I<sub>B</sub> = ${f}`,`${f2(r.I,1)} A`);}
   else out+=EQ("I<sub>B</sub> = load current entered",`${f2(r.I,1)} A`);
   if(r.par>1)out+=EQ(`Current per cable = ${f2(r.I,1)} ÷ ${r.par} cables in parallel`,`${f2(r.Ishare,1)} A`);return out;}
@@ -1060,6 +1157,7 @@ function workStd(r){
   if(cm)h+=EQ(`Table ${r.ref.sh} column ${colNo(r.ref.col)}, ${cm.s} mm² = ${cm.base} A ≥ ${f2(Ib/cm.cf,1)} A`,"OK");
   if(sel&&cm&&sel!==cm)h+=EQ(`Selected ${sel.s} mm² = ${sel.base} A`,"OK");
   h+=EQ("Minimum size for current capacity",sz(cm));
+  if(sel)h+=spareWork(r,sel.IzT);
   /* voltage drop */
   const vm=mrow("vd"),Vp=r.maxVd/100*r.base,kk=r.kph,kTxt=kk===1?"":` × ${kk}`;
   h+=H("Voltage drop",sel?(sel.ok.vd?"Pass":"Fail"):"",sel?(sel.ok.vd?"pass":"fail"):"");
@@ -1117,15 +1215,27 @@ function workStd(r){
     if(m){h+=H("Main earthing conductor",m.S!=null?`${m.S} mm²`:"","mute");h+=`<p class="rule">AS/NZS 3000 Cl 5.3.3.2: Table 5.1 on the consumer mains, minimum 4 mm², need not exceed 120 mm²</p>`;
       h+=UL([esc(m.how),m.lim?esc(m.lim[0].toUpperCase()+m.lim.slice(1)):"","To a substation earth bar, size from Table 5.1 or by calculation using the prospective fault level and duration"]);
       h+=EQ(`AS/NZS 3000 Table 5.1: ${m.tab?esc(m.tab.txt):esc(m.txt)}`,m.S!=null?`${m.S} mm² Cu`:"–");}}
+  if(sel)h+=protWork(r,sel.IzT,sel.s);
   /* summary */
   const lim=r.lim;h+=H("Summary");
-  h+=`<table class="ft"><tr><th>Check</th><th>Minimum size</th><th>Result</th></tr>${[["cap","Current capacity",cm],["vd","Voltage drop",vm],["sc","Short circuit",sm]].map(x=>{const ex=x[0]==="sc"&&r.exempt;
+  h+=`<table class="ft"><tr><th>Check</th><th>Minimum size</th><th>Result</th></tr>${[["cap","Current capacity",cm],["vd","Voltage drop",vm],["sc","Short circuit",sm],...(r.P&&!r.P.missing?[["prot","Protection device",mrow("prot")]]:[])].map(x=>{const ex=x[0]==="sc"&&r.exempt;
     return `<tr class="${sel&&!ex&&x[0]===lim?"gov":""}"><td>${x[1]}</td><td>${ex?`${sz(x[2])} (information)`:sz(x[2])}</td><td>${ex?"Exempt, Cl 2.5.4.4.2":(!x[2]?"Fail":(sel&&x[0]===lim?"Governs":"OK"))}</td></tr>`;}).join("")}</table>`;
   if(r.earth&&r.earth.S!=null)h+=EQ("Earth conductor",`${r.earth.comb?`${r.earth.par} × ${r.earth.per}`:r.earth.S} mm² Cu (${r.earth.drive==="calc"?"calculated, AS/NZS 3000 Cl 5.3.3.1.3":"AS/NZS 3000 Table 5.1"})`);
   if(r.mainsE&&r.mainsE.S!=null)h+=EQ("Main earthing conductor",`${r.mainsE.S} mm² Cu`);
   h+=EQ("Selected cable",sel?`${r.par} × ${sel.s} mm² ${S.conductor} ${esc(ins.label)}, ${esc(r.set.name.toLowerCase())}`:"No size passes");
   return `<div class="wk">${h}</div>`;}
-function workLib(r){let h=loadWork(r);
+function protWork(r,IzT,size){const p=r.P;if(!p)return "";let h=H("Protection device",p.missing?"Not checked":(p.ibOk&&protOk(p,IzT)?"Pass":"Fail"),p.missing?"mute":(p.ibOk&&protOk(p,IzT)?"pass":"fail"));
+  h+=`<p class="rule">AS/NZS 3000 Cl 2.5.3.1: I<sub>B</sub> ≤ I<sub>N</sub> ≤ I<sub>Z</sub> and I<sub>2</sub> ≤ 1.45 × I<sub>Z</sub></p>`;
+  if(p.missing)return h+UL(["Enter the device rating to check the protection device"]);
+  h+=UL([`${esc(p.label)}, rating ${fmt(p.In,0)} A${isFinite(p.Ir)?`, overload setting I<sub>r</sub> ${fmt(p.Ir,0)} A used as I<sub>N</sub>`:""}`,
+    `I<sub>2</sub> ÷ I<sub>N</sub> = ${p.k2}${p.typ?` (typical for ${esc(p.label)}: replace with the device's conventional tripping current)`:" (entered)"}`,
+    r.par>1?`I<sub>Z</sub> is the derated capacity of all ${r.par} parallel cables`:""]);
+  h+=EQ(`I<sub>B</sub> ${fmt(r.I,1)} A ≤ I<sub>N</sub> ${fmt(p.Iset,0)} A`,p.ibOk?"OK":"Device too small for the load");
+  h+=EQ(`I<sub>N</sub> ${fmt(p.Iset,0)} A ≤ I<sub>Z</sub> ${fmt(IzT,1)} A${size?` (${size} mm²)`:""}`,p.Iset<=IzT+1e-9?"OK":"Cable too small");
+  h+=EQ(`I<sub>2</sub> = ${p.k2} × ${fmt(p.Iset,0)} = ${fmt(p.I2,1)} A ≤ 1.45 × ${fmt(IzT,1)} = ${fmt(1.45*IzT,1)} A`,p.I2<=1.45*IzT+1e-9?"OK":"Exceeds");
+  return h;}
+function spareWork(r,IzT){return isFinite(IzT)?EQ(`Spare capacity = I<sub>Z</sub>${r.par>1?` × ${r.par}`:""} − I<sub>B</sub> = ${fmt(IzT,1)} − ${fmt(r.I,1)}`,`${fmt(IzT-r.I,1)} A (${fmt((IzT-r.I)/IzT*100,1)} %)`):"";}
+function workLibOld(r){let h=loadWork(r);
   h+=H("Current capacity",r.ok.cap?"Pass":"Fail",r.ok.cap?"pass":"fail");h+=`<p class="rule">I<sub>B</sub> ÷ CF ≤ I<sub>Z</sub> (datasheet rating)</p>`;
   h+=UL([`${esc(r.c.name)}, rated ${esc((r.c.installed||"").toLowerCase())}, ${esc(r.c.rating||"–")} A at ${esc(r.c.refAmb||"–")} °C`]);
   const cf=(r.g.cf==null?NaN:r.g.cf)*r.amb;
@@ -1138,79 +1248,166 @@ function workLib(r){let h=loadWork(r);
   if(r.earth&&r.earth.S!=null)h+=H("Earth conductor",`${r.earth.S} mm²`,"mute")+UL(["Library cable: AS/NZS 3000 Table 5.1 copper column assumed"])+EQ(`AS/NZS 3000 Table 5.1: ${esc(r.earth.tab?r.earth.tab.txt:"")}`,`${r.earth.S} mm² Cu`);
   return `<div class="wk">${h}</div>`;}
 
+function workLib(r){const sel=r.selIdx>=0?r.rows[r.selIdx]:null,c=r.c,mi=r.minIdx,mrow=k=>mi[k]>=0?r.rows[mi[k]]:null,sz=x=>x?`${x.s} mm²`:"none in table";
+  const show=sel||mrow("cap")||r.rows[r.rows.length-1];let h=loadWork(r);if(!show)return `<div class="wk">${h}</div>`;
+  /* current capacity */
+  h+=H("Current capacity",sel?(sel.ok.cap?"Pass":"Fail"):"",sel?(sel.ok.cap?"pass":"fail"):"");
+  h+=`<p class="rule">I<sub>B</sub> ÷ CF ≤ I<sub>Z</sub> (datasheet rating)</p>`;
+  h+=UL([`${esc(c.name)}, ${esc(r.arr.label)}, rated ${esc(c.installed.toLowerCase())} at ${esc(c.refAmb||"–")} °C, ${esc(c.maxT||"90")} °C conductor`,`${esc(r.g.txt||"")}`,`${r.inst.buried?"Soil":"Air"} ${fmt(r.ta,0)} °C`]);
+  h+=`<table class="ft"><tr><th>Correction factor</th><th>Reference</th><th>Value</th></tr><tr><td>Grouping</td><td>${esc(r.g.src||r.g.why||"")}</td><td>${r.g.cf==null?"–":f2(r.g.cf)}</td></tr>
+    <tr><td>Temperature</td><td>√((${fmt(r.tmax,0)} − ${fmt(r.ta,0)}) ÷ (${fmt(r.tmax,0)} − ${fmt(r.ref,0)})), datasheet reference ambient</td><td>${f2(r.amb)}</td></tr><tr class="gov"><td>Combined CF</td><td></td><td>${f2(show.cf,3)}</td></tr></table>`;
+  h+=EQ(`Required rating = I<sub>B</sub> ÷ CF = ${f2(r.Ishare,1)} ÷ ${f2(show.cf,3)}`,`${f2(r.Ishare/show.cf,1)} A`);
+  const cm=mrow("cap");if(cm)h+=EQ(`Datasheet, ${cm.s} mm² = ${cm.base} A ≥ ${f2(r.Ishare/cm.cf,1)} A`,"OK");
+  if(sel&&cm&&sel!==cm)h+=EQ(`Selected ${sel.s} mm² = ${sel.base} A`,"OK");
+  h+=EQ("Minimum size for current capacity",sz(cm));
+  if(sel)h+=spareWork(r,sel.IzT);
+  /* voltage drop */
+  const vr=sel||mrow("vd")||show;
+  h+=H("Voltage drop",vr.chk.vd?"Not checked":(sel?(sel.ok.vd?"Pass":"Fail"):""),vr.chk.vd?"mute":(sel?(sel.ok.vd?"pass":"fail"):""));
+  if(vr.chk.vd)h+=UL([`R and X aren't entered for ${vr.s} mm², so voltage drop isn't checked. Add them to the cable type on the Cable library page`]);
+  else{h+=UL([`Datasheet R ${esc(vr.z.R)} Ω/km, X ${esc(vr.z.X)} Ω/km, pf ${S.pf} (AS/NZS 3008 Clause 4.5)`]);
+    h+=EQ(`V<sub>d</sub>, ${vr.s} mm², ${f2(r.Ishare,1)} A per cable over ${r.L} m`,`${f2(vr.vd,2)} % (limit ${f2(r.maxVd,1)} %)`);
+    h+=EQ("Minimum size for voltage drop",sz(mrow("vd")));}
+  /* short circuit */
+  h+=H("Short circuit",r.exempt?"Exempt":(!isFinite(r.Kc)?"Not checked":(sel?(sel.ok.sc?"Pass":"Fail"):"")),r.exempt||!isFinite(r.Kc)?"mute":(sel?(sel.ok.sc?"pass":"fail"):""));
+  if(r.exempt)h+=UL(["Short cable exemption applied, AS/NZS 3000 Cl 2.5.4.4.2 (route length ≤ 3 m). Shown for information"]);
+  if(!isFinite(r.Kc))h+=UL(["The cable type has no K factor, so the short circuit check isn't done. Add K on the Cable library page"]);
+  else{h+=`<p class="rule">S ≥ I √t ÷ K (adiabatic, AS/NZS 3008 Section 5)</p>`+EQ(`S min = ${f2(r.kA*1000,0)} × √${r.t} ÷ ${r.Kc}`,`${f2(r.smin,1)} mm²`)+EQ("Minimum size for short circuit",sz(mrow("sc")));}
+  if(sel)h+=protWork(r,sel.IzT,sel.s);
+  if(r.earth&&r.earth.S!=null)h+=H("Earth conductor",`${r.earth.comb?`${r.earth.par} × ${r.earth.per}`:r.earth.S} mm²`,"mute")+UL([`Library cable: AS/NZS 3000 Table 5.1, ${r.c.conductor==="Al"?"aluminium":"copper"} active`])+EQ(`AS/NZS 3000 Table 5.1: ${esc(r.earth.tab?r.earth.tab.txt:"")}`,`${r.earth.S} mm² Cu`);
+  h+=H("Summary");
+  h+=`<table class="ft"><tr><th>Check</th><th>Minimum size</th><th>Result</th></tr>${[["cap","Current capacity"],["vd","Voltage drop"],["sc","Short circuit"],...(r.P&&!r.P.missing?[["prot","Protection device"]]:[])].map(x=>{
+    const nc=(x[0]==="vd"&&vr.chk.vd)||(x[0]==="sc"&&!isFinite(r.Kc)),ex=x[0]==="sc"&&r.exempt,m=mrow(x[0]);
+    return `<tr class="${sel&&!nc&&!ex&&x[0]===r.lim?"gov":""}"><td>${x[1]}</td><td>${nc?"–":sz(m)}</td><td>${nc?"Not checked":ex?"Exempt, Cl 2.5.4.4.2":(!m?"Fail":(sel&&x[0]===r.lim?"Governs":"OK"))}</td></tr>`;}).join("")}</table>`;
+  h+=EQ("Selected cable",sel?`${r.par} × ${sel.s} mm² ${c.conductor}, ${esc(c.name)}${sel.z.part?` (${esc(sel.z.part)})`:""}`:"No size passes");
+  return `<div class="wk">${h}</div>`;}
 function earthBox(r){const e=r&&r.earth,box=$("#earthBox");
   if(!e||e.S==null){box.innerHTML=`<small>Earth conductor</small><b>${D30||D3?"–":"Data needed"}</b><em>${e&&e.tab&&e.tab.txt?esc(e.tab.txt):(D30?"Select a cable first":"AS/NZS 3000 Table 5.1 not loaded")}</em>`;return;}
   const src=e.drive==="calc"?"calculated, AS/NZS 3000 Cl 5.3.3.1.3":"AS/NZS 3000 Table 5.1";
   box.innerHTML=`<small>Earth conductor</small><b>${e.comb?`${e.par} × ${e.per} mm² Cu`:`${e.S} mm² Cu`}</b><em>${e.comb?`Earth cores combined (≥ ${e.S} mm² total)`:(e.par>1?"Separate earth conductor":"")}${e.comb||e.par>1?", ":""}${src}${r.mainsE&&r.mainsE.S?` · Main earthing conductor ${r.mainsE.S} mm²`:""}</em>`;}
 function renderResults(r){earthBox(r);
   const A=$("#answer"),C=$("#checks"),T=$("#sizes"),H=$("#sizesHead"),W=$("#working");
-  if(r.mode==="lib"&&r.empty){A.className="answer none";A.innerHTML=`<div><div class="k">Selected cable</div><div class="v">Add a cable to the library first</div></div>`;C.innerHTML=T.innerHTML=H.innerHTML=W.innerHTML="";$("#sizesNote").textContent="";return;}
+  if(r.mode==="lib"&&r.empty){A.className="answer none";A.innerHTML=`<div><div class="k">Selected cable</div><div class="v">Add a cable type on the Cable library page first</div></div>`;C.innerHTML=T.innerHTML=H.innerHTML=W.innerHTML="";$("#sizesNote").textContent="";return;}
   const loadTxt=`load ${fmt(r.I,1)} A${r.par>1?`, ${fmt(r.Ishare,1)} A per cable`:""}`;
   const head=`<tr><th scope="col">Size</th><th scope="col">Derated</th><th scope="col">Voltage drop</th><th scope="col">Fault min.</th><th scope="col">Result</th></tr>`;
   H.innerHTML=head;
-  const tempTxt=`${r.inst.buried?"Soil":"Air"} ${fmt(r.ta,0)} °C against ${fmt(r.ref,0)} °C reference`;
-  if(r.mode==="lib"){
-    const all=r.ok.cap&&r.ok.vd&&r.ok.sc;
-    A.className="answer";A.innerHTML=`<div><div class="k">${all?"Library cable passes":"Library cable fails"}</div><div class="v">${r.par} × ${esc(r.c.name)}</div></div><div class="gov">Limited by <b>${LIMNAME[r.lim]}</b></div>`;
-    C.innerHTML=checkRow("cap",r,`Current capacity (${loadTxt})`,`${fmt(r.der)} A`,r.ok.cap)+checkRow("vd",r,`Voltage drop (limit ${fmt(r.maxVd,1)} %)`,`${fmt(r.vd,2)} %`,r.ok.vd)+
-      (r.exempt?checkRow("sc",r,`Short circuit (short cable exemption, Cl 2.5.4.4.2)`,"Exempt",true):checkRow("sc",r,`Short circuit (${r.kA} kA, ${r.t} s)`,`min ${fmt(r.smin,1)} mm²`,r.ok.sc));
-    const fc=k=>r.ok[k]?"":"failc";T.innerHTML=`<tr class="sel"><td>${esc(r.c.size||"–")} mm²</td><td class="${fc("cap")}">${fmt(r.der)} A</td><td class="${fc("vd")}">${fmt(r.vd,2)} %</td><td class="${fc("sc")}">${fmt(r.smin,1)} mm²</td><td class="${all?"":"failc"}">${all?"Pass":"Fail"}</td></tr>`;
-    $("#sizesNote").textContent="Single library cable";
-    W.innerHTML=workLib(r);
-    return;}
+  if(r.mode==="lib"){const c=r.c;
+    if(!r.rows.length){A.className="answer none";A.innerHTML=`<div><div class="k">${esc(c.name)}</div><div class="v" style="font-size:20px">No sizes have a rating for ${esc(r.arr.label)}</div></div>`;C.innerHTML=T.innerHTML=W.innerHTML="";$("#sizesNote").textContent="";return;}
+    const sel=r.selIdx>=0?r.rows[r.selIdx]:null,show=sel||r.rows[r.rows.length-1];
+    if(r.g.cf==null){A.className="answer none";A.innerHTML=`<div><div class="k">Nearby circuits</div><div class="v" style="font-size:20px">${esc(r.g.why||"Grouping factor not available")}</div></div>`;}
+    else if(!sel){A.className="answer none";A.innerHTML=`<div><div class="k">${esc(c.name)}</div><div class="v">No size passes. Add cables in parallel or change the installation.</div></div>`;}
+    else{A.className="answer";A.innerHTML=`<div><div class="k">${esc(c.name)}${c.arr.length>1?`, ${esc(r.arr.label)}`:""}</div><div class="v">${r.par} × ${sel.s} mm² <b>${c.conductor}</b></div>${sel.z.part?`<div class="capline">Part no. <b>${esc(sel.z.part)}</b></div>`:""}${capLine(r,sel.IzT)}</div><div class="gov">Limited by <b>${LIMNAME[r.lim]}</b>${r.par>1?`<br>${r.par} cables in parallel`:""}</div>`;}
+    const nc=k=>show.chk[k];
+    C.innerHTML=checkRow("cap",r,`Current capacity (${loadTxt})`,`${fmt(show.der)} A`,show.ok.cap)+
+      checkRow("vd",r,`Voltage drop (limit ${fmt(r.maxVd,1)} %)`,nc("vd")?"R and X not entered":`${fmt(show.vd,2)} %`,show.ok.vd,nc("vd")?"nc":"")+
+      (r.exempt?checkRow("sc",r,`Short circuit (short cable exemption, Cl 2.5.4.4.2)`,"Exempt",true):checkRow("sc",r,`Short circuit (${r.kA} kA, ${r.t} s)`,nc("sc")?"K not entered":`min ${fmt(r.smin,1)} mm²`,show.ok.sc,nc("sc")?"nc":""))+
+      protRow(r,show.IzT);
+    const ci=r.selIdx>=0?r.selIdx:r.rows.length-1,from=Math.max(0,ci-2),to=Math.min(r.rows.length,ci+3);
+    T.innerHTML=r.rows.slice(from,to).map((x,i)=>{const idx=from+i,cls=idx===r.selIdx?"sel":(x.all?"":"out");const m=(k,v)=>`<td class="${x.chk[k]?"chkc":x.ok[k]?"":"failc"}">${v}</td>`;
+      return `<tr class="${cls}"><td>${x.s} mm²</td><td class="${x.ok.cap&&x.ok.prot?"":"failc"}">${fmt(x.der)} A</td>${m("vd",x.chk.vd?"Not checked":fmt(x.vd,2)+" %")}${m("sc",r.exempt?"Exempt":x.chk.sc?"Not checked":(x.ok.sc?"OK":"Fail"))}<td class="${x.all?"":"failc"}">${idx===r.selIdx?"Selected":(x.all?"OK":"Fail")}</td></tr>`;}).join("");
+    $("#sizesNote").textContent=`${r.rows.length} sizes in ${c.name}`;
+    W.innerHTML=workLib(r);return;}
   if(r.nodata){A.className="answer none";A.innerHTML=`<div><div class="k">Selected cable</div><div class="v">Load the AS/NZS 3008 data to size this cable</div></div>`;
     C.innerHTML=T.innerHTML=H.innerHTML="";W.innerHTML=work([["Data",'Use Import → Data with password or Data from file to load the 3008 tables.',""]]);$("#sizesNote").textContent="";return;}
   if(r.why.length){A.className="answer none";A.innerHTML=`<div><div class="k">Not covered by AS/NZS 3008</div><div class="v" style="font-size:20px">${esc(r.why[0])}</div></div>`;}
   else if(r.selIdx<0){A.className="answer none";A.innerHTML=`<div><div class="k">Selected cable</div><div class="v">No size passes. Add cables in parallel or change the installation.</div></div>`;}
-  else{const s=r.rows[r.selIdx].s;A.className="answer";A.innerHTML=`<div><div class="k">${esc(r.set.name)}</div><div class="v">${r.par} × ${s} mm² ${S.conductor} <b>${esc(r.ins.label)}</b></div></div><div class="gov">Limited by <b>${LIMNAME[r.lim]}</b>${r.par>1?`<br>${r.par} cables in parallel`:""}</div>`;}
+  else{const s=r.rows[r.selIdx].s;A.className="answer";A.innerHTML=`<div><div class="k">${esc(r.set.name)}</div><div class="v">${r.par} × ${s} mm² ${S.conductor} <b>${esc(r.ins.label)}</b></div>${capLine(r,r.rows[r.selIdx].IzT)}</div><div class="gov">Limited by <b>${LIMNAME[r.lim]}</b>${r.par>1?`<br>${r.par} cables in parallel`:""}</div>`;}
   if(!r.rows.length||r.why.length){C.innerHTML=T.innerHTML="";$("#sizesNote").textContent="";
     W.innerHTML=work([["Not covered",esc(r.why.join(". ")||"No ratings in the table for this cable"),""],["Temperature",esc(r.tc.txt||r.tc.why||""),r.tc.cf==null?"–":`× ${r.tc.cf.toFixed(2)}`],
       ["Nearby circuits",esc(r.g.why||((r.g.txt||"")+". "+(r.g.src||""))),r.g.cf==null?"–":`× ${r.g.cf.toFixed(2)}`]]);return;}
   const sel=r.selIdx>=0?r.rows[r.selIdx]:r.rows[r.rows.length-1];
   const vdTxt=x=>isFinite(x.vd)?fmt(x.vd,2)+" %":"No data";
   C.innerHTML=checkRow("cap",r,`Current capacity (${loadTxt})`,`${fmt(sel.der)} A`,sel.ok.cap)+checkRow("vd",r,`Voltage drop (limit ${fmt(r.maxVd,1)} %)`,vdTxt(sel),sel.ok.vd)+
-    (r.exempt?checkRow("sc",r,`Short circuit (short cable exemption, Cl 2.5.4.4.2)`,"Exempt",true):checkRow("sc",r,`Short circuit (${r.kA} kA, ${r.t} s)`,`${fmt(sel.Isc/1000,1)} kA ≥ ${r.kA} kA`,sel.ok.sc));
+    (r.exempt?checkRow("sc",r,`Short circuit (short cable exemption, Cl 2.5.4.4.2)`,"Exempt",true):checkRow("sc",r,`Short circuit (${r.kA} kA, ${r.t} s)`,`${fmt(sel.Isc/1000,1)} kA ≥ ${r.kA} kA`,sel.ok.sc))+protRow(r,sel.IzT);
   const c=r.selIdx>=0?r.selIdx:r.rows.length-1,from=Math.max(0,c-2),to=Math.min(r.rows.length,c+3);
   T.innerHTML=r.rows.slice(from,to).map((x,i)=>{const idx=from+i,cls=idx===r.selIdx?"sel":(x.all?"":"out");const m=(k,v)=>`<td class="${x.ok[k]?"":"failc"}">${v}</td>`;
-    return `<tr class="${cls}"><td>${x.s} mm²</td>${m("cap",fmt(x.der)+" A")}${m("vd",vdTxt(x))}${m("sc",r.exempt?"Exempt":(x.ok.sc?"OK":"Fail"))}<td class="${x.all?"":"failc"}">${idx===r.selIdx?"Selected":(x.all?"OK":"Fail")}</td></tr>`;}).join("");
+    return `<tr class="${cls}"><td>${x.s} mm²</td><td class="${x.ok.cap&&x.ok.prot?"":"failc"}">${fmt(x.der)} A</td>${m("vd",vdTxt(x))}${m("sc",r.exempt?"Exempt":(x.ok.sc?"OK":"Fail"))}<td class="${x.all?"":"failc"}">${idx===r.selIdx?"Selected":(x.all?"OK":"Fail")}</td></tr>`;}).join("");
   $("#sizesNote").textContent=`Voltage drop: ${r.drive==="calc"?"calculated from R and X":"tables"}`;
   W.innerHTML=workStd(r);}
 
 /* ================= LIBRARY ================= */
 let libFilter="All";
-function fillLibPick(){const p=$("#libPick");
-  p.innerHTML=LIB.length?LIB.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join(""):`<option value="">No saved cables yet</option>`;
+const sizeRange=c=>{const n=c.sizes.map(z=>num(z.size,NaN)).filter(isFinite);return n.length?(n.length===1?`${n[0]} mm²`:`${Math.min(...n)}–${Math.max(...n)} mm²`):"no sizes";};
+function fillLibPick(){const p=$("#libPick"),a=$("#libArr");
+  p.innerHTML=LIB.length?LIB.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join(""):`<option value="">No cable types yet</option>`;
   if(LIB.length&&!LIB.find(c=>c.id===S.libId))S.libId=LIB[0].id;p.value=S.libId||"";
   const c=LIB.find(x=>x.id===S.libId);
-  $("#libStrip").innerHTML=c?[["Rating",(c.rating||"–")+" A"],["R / X (Ω/km)",(c.R||"–")+" / "+(c.X||"–")],["K factor",c.K||"–"],["Outside dia.",(c.od||"–")+" mm"]].map(v=>`<div><small>${v[0]}</small><b>${esc(v[1])}</b></div>`).join("")
-    :`<div style="grid-column:1/-1"><small>Nothing to show</small><b>Add cables on the Cable library page</b></div>`;}
+  if(c&&!c.arr.find(x=>x.k===S.libArr))S.libArr=c.arr[0].k;
+  a.innerHTML=c?c.arr.map(x=>`<option value="${esc(x.k)}">${esc(x.label)}</option>`).join(""):"";a.value=S.libArr||"";
+  $("#libArrF").style.display=c&&c.arr.length>1?"flex":"none";
+  $("#libStrip").innerHTML=c?[["Sizes",`${c.sizes.length}, ${sizeRange(c)}`],["Conductor",c.conductor==="Al"?"Aluminium":"Copper"],["Rated",`${c.installed}, ${c.refAmb||"–"} °C`],["K factor",c.K||"not entered"]].map(v=>`<div><small>${v[0]}</small><b>${esc(v[1])}</b></div>`).join("")
+    :`<div style="grid-column:1/-1"><small>Nothing to show</small><b>Add cable types on the Cable library page</b></div>`;}
 function renderLib(){
   const cats=["All","HV","Trailing / flexible","VSD","Other"];
   $("#filters").innerHTML=cats.map(c=>`<button type="button" aria-pressed="${c===libFilter}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
   const list=LIB.filter(c=>libFilter==="All"||c.category===libFilter);
-  $("#libRows").innerHTML=list.length?list.map(c=>`<tr><td><b>${esc(c.name)}</b><div class="hint">${esc(c.category)}${c.size?", "+esc(c.size)+" mm²":""}</div></td>
-    <td><span class="vtag ${c.category==="HV"?"hv":""}">${esc(c.voltage)}</span></td><td class="n">${esc(c.rating||"–")} A</td><td class="n">${esc(c.od||"–")} mm</td>
+  $("#libRows").innerHTML=list.length?list.map(c=>`<tr class="${ED&&ED.id===c.id?"on":""}"><td><b>${esc(c.name)}</b>${c.src==="server"?'<span class="srvtag">KRD library</span>':""}${isDemo(c)?'<span class="srvtag">Demo</span>':""}<div class="hint">${esc(c.category)}, ${c.conductor==="Al"?"aluminium":"copper"}, rated ${esc(c.installed.toLowerCase())}</div></td>
+    <td><span class="vtag ${c.category==="HV"?"hv":""}">${esc(c.voltage)}</span></td><td>${c.sizes.length} · ${esc(sizeRange(c))}</td><td>${c.arr.map(a=>esc(a.label)).join(", ")}</td>
     <td class="n"><button type="button" class="linkbtn" data-edit="${esc(c.id)}">Edit</button><button type="button" class="linkbtn" data-del="${esc(c.id)}">Delete</button></td></tr>`).join("")
-    :`<tr><td colspan="5" class="empty">No cables here yet. Add one from a datasheet using the form, or use "Add demo cables".</td></tr>`;}
+    :`<tr><td colspan="5" class="empty">No cable types here yet. Use Add cable type, Import library, or Import → Data with password for the KRD library.</td></tr>`;}
 $("#filters").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;libFilter=b.dataset.c;renderLib();});
+/* ---------- editor: one cable type with its table of sizes ---------- */
+let ED=null;
+const SZCOLS=[["size","Size (mm²)"],["part","Part no."],["od","OD (mm)"],["R","R (Ω/km)"],["X","X (Ω/km)"]];
+function edCols(){return SZCOLS.map(c=>({f:c[0],l:c[1]})).concat(ED.arr.map(a=>({f:"rt:"+a.k,l:`${a.label} (A)`})));}
+function edGet(z,f){return f.startsWith("rt:")?(z.ratings[f.slice(3)]||""):(z[f]||"");}
+function edSet(z,f,v){if(f.startsWith("rt:"))z.ratings[f.slice(3)]=v;else z[f]=v;}
+const newSize=()=>({size:"",part:"",od:"",R:"",X:"",ratings:{}});
+function openEditor(c){ED=c?JSON.parse(JSON.stringify(c)):{id:"",name:"",category:"HV",voltage:"0.6/1 kV",conductor:"Cu",installed:"In air",refAmb:"40",maxT:"90",K:"",screen:"",src:"user",arr:[{k:"r",label:"Datasheet rating"}],sizes:[newSize()]};
+  $("#formTitle").textContent=c?"Edit cable type":"Add cable type";
+  [["lfName","name"],["lfCategory","category"],["lfVoltage","voltage"],["lfConductor","conductor"],["lfInstalled","installed"],["lfRefAmb","refAmb"],["lfMaxT","maxT"],["lfK","K"],["lfScreen","screen"]].forEach(([id,k])=>{$("#"+id).value=ED[k]||"";});
+  $("#lfErr").hidden=true;$("#lfPaste").hidden=true;$("#libForm").hidden=false;renderArrs();renderSizes();renderLib();$("#lfName").focus();
+  $("#libForm").scrollIntoView({block:"start",behavior:"smooth"});}
+function renderArrs(){$("#lfArrs").innerHTML=ED.arr.map((a,i)=>`<div class="arrrow"><input data-arr="${i}" value="${esc(a.label)}" aria-label="Arrangement ${i+1}">${ED.arr.length>1?`<button type="button" class="xbtn" data-arrdel="${i}" aria-label="Remove ${esc(a.label)}">×</button>`:""}</div>`).join("")+
+  `<div class="addrow"><button type="button" class="btn sm" id="lfAddArr">Add arrangement</button></div>`;}
+function renderSizes(){const cols=edCols();
+  $("#lfSizes").innerHTML=`<thead><tr>${cols.map(c=>`<th>${esc(c.l)}</th>`).join("")}<th></th></tr></thead><tbody>${ED.sizes.map((z,i)=>`<tr>${cols.map(c=>`<td><input data-zi="${i}" data-zf="${esc(c.f)}" value="${esc(edGet(z,c.f))}" aria-label="${esc(c.l)}, row ${i+1}"${c.f==="part"?"":' inputmode="decimal"'}></td>`).join("")}<td class="x"><button type="button" class="xbtn" data-zdel="${i}" aria-label="Remove row ${i+1}">×</button></td></tr>`).join("")}</tbody>`;}
+const LF={lfName:"name",lfCategory:"category",lfVoltage:"voltage",lfConductor:"conductor",lfInstalled:"installed",lfRefAmb:"refAmb",lfMaxT:"maxT",lfK:"K",lfScreen:"screen"};
+$("#libForm").addEventListener("input",e=>{const el=e.target;if(!ED)return;
+  if(LF[el.id]){ED[LF[el.id]]=el.value;return;}
+  if(el.dataset.arr!=null){ED.arr[+el.dataset.arr].label=el.value;return;}
+  if(el.dataset.zi!=null)edSet(ED.sizes[+el.dataset.zi],el.dataset.zf,el.value);});
+$("#libForm").addEventListener("change",e=>{const el=e.target;if(!ED)return;if(LF[el.id])ED[LF[el.id]]=el.value;if(el.dataset.arr!=null)renderSizes();});
+$("#libForm").addEventListener("click",e=>{if(!ED)return;let b;
+  if((b=e.target.closest("#lfAddArr"))){const k="a"+Date.now().toString(36);ED.arr.push({k,label:"Arrangement "+(ED.arr.length+1)});renderArrs();renderSizes();const ins=$$("#lfArrs [data-arr]");ins[ins.length-1].select();return;}
+  if((b=e.target.closest("[data-arrdel]"))){const a=ED.arr[+b.dataset.arrdel];if(!confirm(`Remove the "${a.label}" rating column?`))return;ED.arr.splice(+b.dataset.arrdel,1);ED.sizes.forEach(z=>{delete z.ratings[a.k];});renderArrs();renderSizes();return;}
+  if((b=e.target.closest("[data-zdel]"))){ED.sizes.splice(+b.dataset.zdel,1);renderSizes();return;}
+  if(e.target.closest("#lfAddRow")){ED.sizes.push(newSize());renderSizes();const r=$$("#lfSizes tbody tr");r[r.length-1].querySelector("input").focus();return;}
+  if(e.target.closest("#lfClearRows")){if(ED.sizes.length&&confirm("Remove all sizes from this cable type?")){ED.sizes=[];renderSizes();}return;}
+  if(e.target.closest("#lfPasteBtn")){$("#lfPaste").hidden=false;$("#lfPasteTxt").value="";$("#lfPasteTxt").placeholder=edCols().map(c=>c.l).join("\t");$("#lfPasteTxt").focus();return;}
+  if(e.target.closest("#lfPasteCancel")){$("#lfPaste").hidden=true;return;}
+  if(e.target.closest("#lfPasteAdd")){const n=pasteRows($("#lfPasteTxt").value);$("#lfPaste").hidden=true;renderSizes();toast(n?`${n} size${n>1?"s":""} added`:"No rows found in the pasted text");return;}
+  if(e.target.closest("#lfSave")){saveEditor();return;}
+  if(e.target.closest("#lfCancel")){ED=null;$("#libForm").hidden=true;renderLib();}});
+/* rows pasted from Excel (tabs) or a datasheet (commas, or runs of spaces). Columns in the table's order. "1 x 95" sizes become 95 */
+function pasteRows(txt){const cols=edCols();let n=0;
+  const blanks=ED.sizes.filter(z=>!hasv(z.size)&&!Object.values(z.ratings).some(hasv));ED.sizes=ED.sizes.filter(z=>!blanks.includes(z));
+  String(txt).split(/\r?\n/).forEach(line=>{if(!line.trim())return;
+    let parts=line.includes("\t")?line.split("\t"):line.includes(",")&&!/\d,\d/.test(line)?line.split(","):line.trim().split(/\s{2,}/);
+    if(parts.length<2)parts=line.trim().split(/\s+/);
+    parts=parts.map(x=>x.trim());
+    const z=newSize();cols.forEach((c,i)=>{let v=parts[i]==null?"":parts[i];if(c.f==="size"){const m=v.match(/(?:\d+\s*[x×]\s*)?(\d+(?:\.\d+)?)\s*(?:mm²|mm2)?\s*$/i);v=m?m[1]:v;}edSet(z,c.f,v);});
+    if(hasv(z.size)){ED.sizes.push(z);n++;}});
+  return n;}
+function saveEditor(){const err=$("#lfErr");ED.name=ED.name.trim();
+  const sizes=ED.sizes.filter(z=>hasv(z.size)||Object.values(z.ratings).some(hasv));
+  const bad=sizes.filter(z=>!isFinite(num(z.size,NaN)));
+  const msg=!ED.name?"Give the cable type a name.":!sizes.length?"Add at least one size.":bad.length?`Size "${bad[0].size||"(blank)"}" isn't a number.`:ED.arr.some(a=>!a.label.trim())?"Every arrangement needs a name.":"";
+  if(msg){err.textContent=msg;err.hidden=false;return;}
+  ED.sizes=sizes;if(!ED.id)ED.id=luid();ED.src="user";ED.upd=new Date().toISOString();
+  const c=libNorm(ED,"user"),i=LIB.findIndex(x=>x.id===c.id);if(i>=0)LIB[i]=c;else LIB.push(c);
+  const ok=saveLib();ED=null;$("#libForm").hidden=true;renderLib();update();toast(ok?"Cable type saved":"Saved for this session. Use Save library to keep a copy.");}
+$("#libNew").addEventListener("click",()=>openEditor(null));
 $("#libRows").addEventListener("click",e=>{const ed=e.target.closest("[data-edit]"),dl=e.target.closest("[data-del]");
-  if(ed){const c=LIB.find(x=>x.id===ed.dataset.edit),f=$("#libForm");Object.keys(c).forEach(k=>{if(f.elements[k])f.elements[k].value=c[k];});$("#formTitle").textContent="Edit cable";f.elements.name.focus();}
-  if(dl){const c=LIB.find(x=>x.id===dl.dataset.del);if(c&&confirm(`Delete "${c.name}" from the library?`)){LIB=LIB.filter(x=>x.id!==c.id);saveLib();renderLib();update();toast("Cable deleted");}}});
-$("#libForm").addEventListener("submit",e=>{e.preventDefault();const f=e.target,d={};
-  ["id","name","voltage","category","size","od","rating","installed","refAmb","maxT","R","X","K","screen"].forEach(k=>d[k]=f.elements[k].value.trim());
-  if(!d.id)d.id="c"+Date.now().toString(36);const i=LIB.findIndex(x=>x.id===d.id);if(i>=0)LIB[i]=d;else LIB.push(d);
-  const ok=saveLib();f.reset();f.elements.id.value="";$("#formTitle").textContent="Add cable from datasheet";renderLib();update();
-  toast(ok?"Saved to library":"Saved for this session. Use Save library to keep a copy.");});
-$("#formCancel").addEventListener("click",()=>{$("#libForm").elements.id.value="";$("#formTitle").textContent="Add cable from datasheet";});
-$("#libDemo").addEventListener("click",()=>{const ids=new Set(LIB.map(c=>c.id));let n=0;DEMO_CABLES.forEach(c=>{if(!ids.has(c.id)){LIB.push(Object.assign({},c));n++;}});
-  saveLib();renderLib();update();toast(n?`Added ${n} demo cables`:"Demo cables are already in the library");});
+  if(ed){openEditor(LIB.find(x=>x.id===ed.dataset.edit));return;}
+  if(dl){const c=LIB.find(x=>x.id===dl.dataset.del);if(c&&confirm(`Delete "${c.name}" from the library?${c.src==="server"?" It comes back the next time the KRD library is imported.":""}`)){LIB=LIB.filter(x=>x.id!==c.id);if(ED&&ED.id===c.id){ED=null;$("#libForm").hidden=true;}saveLib();renderLib();update();toast("Cable type deleted");}}});
 
 /* ================= FILES ================= */
 const safeName=n=>(String(n||"calculation").trim().replace(/[\\/:*?"<>|]+/g,"").replace(/\s+/g," ")||"calculation");
 function download(name,obj){const b=new Blob([JSON.stringify(obj,null,2)],{type:"application/json"}),a=document.createElement("a");
   a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
 function readJSON(input,cb){const f=input.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{let d=null;try{d=JSON.parse(rd.result);}catch(e){}cb(d,f.name);input.value="";};rd.readAsText(f);}
-$("#btnSave").addEventListener("click",()=>{download(safeName(S.name)+".krdcalc.json",{type:"krd-cable-calc",version:6,saved:new Date().toISOString(),calc:S});toast("Calculation saved");});
+$("#btnSave").addEventListener("click",()=>{download(safeName(S.name)+".krdcalc.json",{type:"krd-cable-calc",version:7,saved:new Date().toISOString(),calc:S});toast("Calculation saved");});
 
 /* ---------- Import menu ---------- */
 const impBtn=document.getElementById('btnImport'),impMenu=document.getElementById('impMenu');
@@ -1223,11 +1420,13 @@ impMenu.addEventListener('click',e=>{const b=e.target.closest('[data-imp]');if(!
  else if(b.dataset.imp==='file')document.getElementById('dataFile').click();
  else{document.getElementById('cPass').value='';document.getElementById('cloudErr').textContent='';document.getElementById('dlgPass').showModal();document.getElementById('cPass').focus();}});
 $("#fileImport").addEventListener("change",e=>readJSON(e.target,(d,n)=>{if(!d||d.type!=="krd-cable-calc"||!d.calc){toast("That file isn't a saved cable calculation.");return;}
-  S=Object.assign({},DEFAULTS,d.calc);syncInputs();update();toast("Opened "+n);}));
-$("#libSave").addEventListener("click",()=>{download("cable-library.krdlib.json",{type:"krd-cable-library",version:1,cables:LIB});toast("Library saved");});
+  const old=+(d.calc.v||d.version||0)<7;S=Object.assign({},DEFAULTS,d.calc);
+  if(old){S.grouped=num(S.groups,1)>1?"yes":"no";S.prot="none";S.v=7;}/* older versions always applied the grouping inputs */
+  syncInputs();update();toast("Opened "+n);}));
+$("#libSave").addEventListener("click",()=>{download("cable-library.krdlib.json",{type:"krd-cable-library",version:2,cables:LIB.filter(c=>!isDemo(c))});toast("Library saved");});
 $("#libImport").addEventListener("click",()=>$("#libFile").click());
 $("#libFile").addEventListener("change",e=>readJSON(e.target,d=>{if(!d||d.type!=="krd-cable-library"||!Array.isArray(d.cables)){toast("That file isn't a saved cable library.");return;}
-  const ids=new Set(LIB.map(c=>c.id));let n=0;d.cables.forEach(c=>{if(c&&c.id&&!ids.has(c.id)){LIB.push(c);n++;}});saveLib();renderLib();update();toast(`Imported ${n} cables`);}));
+  const m=mergeLib(d.cables,false);renderLib();update();toast(`Library imported: ${m.add} cable types added, ${m.upd} updated`);}));
 
 /* ================= PDF ================= */
 const dlg=$("#pdfDlg");
@@ -1240,21 +1439,26 @@ dlg.addEventListener("close",()=>{if(dlg.returnValue!=="ok")return;S.calcBy=$("#
   const old=document.title;document.title=safeName($("#pdfName").value);setTimeout(()=>{window.print();document.title=old;},60);});
 
 function buildReport(showWork){
-  const r=compute(),inst=r.inst;let cable="–",checks=[];
-  if(r.mode==="std"&&r.selIdx>=0){const s=r.rows[r.selIdx];cable=`${r.par} × ${s.s} mm² ${S.conductor} ${r.ins.label}, ${r.set.name.toLowerCase()}`;
-    checks=[["cap","Current capacity",`${fmt(s.der)} A ≥ ${fmt(r.Ishare,1)} A`],["vd","Voltage drop",`${fmt(s.vd,2)} % ≤ ${fmt(r.maxVd,1)} %`],["sc","Short circuit",r.exempt?"Exempt, AS/NZS 3000 Cl 2.5.4.4.2":`${s.s} ≥ ${fmt(r.smin,1)} mm²`]];}
-  else if(r.mode==="lib"&&!r.empty){cable=`${r.par} × ${r.c.name}`;checks=[["cap","Current capacity",`${fmt(r.der)} A`],["vd","Voltage drop",`${fmt(r.vd,2)} %`],["sc","Short circuit",`min ${fmt(r.smin,1)} mm²`]];}
+  const r=compute(),inst=r.inst;let cable="–",checks=[],sel=null;
+  const pc=s=>{const p=r.P;if(!p)return [];if(p.missing)return [["prot","Protection device","Not checked (no rating entered)"]];
+    return [["prot","Protection device",`${p.label} ${fmt(p.Iset,0)} A: ${fmt(r.I,1)} ≤ ${fmt(p.Iset,0)} ≤ ${fmt(s.IzT,1)} A, I2 ${fmt(p.I2,1)} ≤ ${fmt(1.45*s.IzT,1)} A${p.ibOk&&protOk(p,s.IzT)?"":" (FAILS)"}`]];};
+  if(r.mode==="std"&&r.selIdx>=0){const s=sel=r.rows[r.selIdx];cable=`${r.par} × ${s.s} mm² ${S.conductor} ${r.ins.label}, ${r.set.name.toLowerCase()}`;
+    checks=[["cap","Current capacity",`${fmt(s.der)} A ≥ ${fmt(r.Ishare,1)} A`],["vd","Voltage drop",`${fmt(s.vd,2)} % ≤ ${fmt(r.maxVd,1)} %`],["sc","Short circuit",r.exempt?"Exempt, AS/NZS 3000 Cl 2.5.4.4.2":`${s.s} ≥ ${fmt(r.smin,1)} mm²`],...pc(s)];}
+  else if(r.mode==="lib"&&!r.empty&&r.selIdx>=0){const s=sel=r.rows[r.selIdx];cable=`${r.par} × ${s.s} mm² ${r.c.conductor}, ${r.c.name}${r.c.arr.length>1?`, ${r.arr.label}`:""}${s.z.part?` (${s.z.part})`:""}`;
+    checks=[["cap","Current capacity",`${fmt(s.der)} A ≥ ${fmt(r.Ishare,1)} A`],["vd","Voltage drop",s.chk.vd?"Not checked (R and X not entered)":`${fmt(s.vd,2)} % ≤ ${fmt(r.maxVd,1)} %`],
+      ["sc","Short circuit",r.exempt?"Exempt, AS/NZS 3000 Cl 2.5.4.4.2":s.chk.sc?"Not checked (K not entered)":`${s.s} ≥ ${fmt(r.smin,1)} mm²`],...pc(s)];}
+  const spare=sel?`Capacity ${fmt(sel.IzT,1)} A · load ${fmt(r.I,1)} A · spare ${fmt(sel.IzT-r.I,1)} A (${fmt((sel.IzT-r.I)/sel.IzT*100,1)} %)`:"";
   const work=showWork?`<div class="r-work">${$("#working").innerHTML}</div>`:"";
   const phaseTxt={"1":"1-phase","2":"2-phase","2N":"2-phase + N","3":"3-phase"}[S.phase];
-  const kv=[["Supply",`${S.voltage} V, ${phaseTxt}`],["Load",S.loadMode==="kW"?`${S.kw} kW (${fmt(r.I,1)} A), pf ${S.pf}`:`${S.current} A, pf ${S.pf}`],
-    ["Cable",S.source==="lib"?"Library cable":`${INS[S.insulation].label} (${INS[S.insulation].code}), ${S.conductor}${isFlex()?", flexible":""}`],["Cable type",S.source==="lib"?"–":r.set.name],
-    ["Parallel per phase",S.parallel],["Installation",inst.title],["Nearby circuits",r.g?r.g.txt:"–"],[inst.buried?"Soil temperature":"Ambient air",`${inst.buried?S.soil:S.ambient} °C`],...(inst.buried?[["Depth / soil resistivity",`${S.depth} m, ${S.rho} °C.m/W`]]:[]),
+  const kv=[["Supply",`${S.voltage} V, ${phaseTxt}`],["Load",S.loadMode==="kW"?`${S.kw} kW (${fmt(r.I,1)} A), pf ${S.pf}`:S.loadMode==="kVA"?`${S.kva} kVA (${fmt(r.I,1)} A), pf ${S.pf}`:`${S.current} A, pf ${S.pf}`],
+    ["Cable",S.source==="lib"?(r.c?`Library: ${r.c.name}`:"Library cable"):`${INS[S.insulation].label} (${INS[S.insulation].code}), ${S.conductor}${isFlex()?", flexible":""}`],["Cable type",S.source==="lib"?(r.c?`${r.c.voltage}, rated ${r.arr?r.arr.label:""}`:"–"):r.set.name],
+    ["Parallel per phase",S.parallel],["Installation",inst.title],["Nearby circuits",r.g?r.g.txt:"–"],["Protection device",r.P?(r.P.missing?`${r.P.label}, rating not entered`:`${r.P.label} ${fmt(r.P.In,0)} A${isFinite(r.P.Ir)?`, set ${fmt(r.P.Ir,0)} A`:""}, I2/IN ${r.P.k2}`):"Not checked"],[inst.buried?"Soil temperature":"Ambient air",`${inst.buried?S.soil:S.ambient} °C`],...(inst.buried?[["Depth / soil resistivity",`${S.depth} m, ${S.rho} °C.m/W`]]:[]),
     ["Route length",`${S.length} m`],["Fault level",`${S.faultKA} kA, ${S.time} s${r.exempt?" (short cable exemption)":""}`],["Max voltage drop",`${S.maxVd} %`]];
   $("#report").innerHTML=`
   <div class="r-block"><div class="r-logo">${S.logo?`<img src="${S.logo}" alt="">`:""}</div>
    <div><div class="r-title"><small>Cable sizing calculation</small><b>${esc(S.name)}</b></div>
    <div class="r-meta"><div><small>Job no.</small>${esc(S.job||"–")}</div><div><small>Rev</small>${esc(S.rev||"–")}</div><div><small>Calculated by</small>${esc(S.calcBy||"–")}</div><div><small>Date</small>${new Date().toLocaleDateString("en-AU")}</div></div></div></div>
-  <div class="r-answer"><div><small>Selected cable</small><b>${esc(cable)}</b></div><div style="text-align:right;font-size:10pt">Limited by ${r.lim?LIMNAME[r.lim]:"–"}<br>Earth: ${r.earth&&r.earth.S!=null?(r.earth.comb?`${r.earth.par} × ${r.earth.per}`:r.earth.S)+" mm² Cu":"–"}${r.mainsE&&r.mainsE.S?` · Main earth: ${r.mainsE.S} mm²`:""} · Conduit: data needed</div></div>
+  <div class="r-answer"><div><small>Selected cable</small><b>${esc(cable)}</b>${spare?`<div style="font-size:10pt;margin-top:1mm">${esc(spare)}</div>`:""}</div><div style="text-align:right;font-size:10pt">Limited by ${r.lim?LIMNAME[r.lim]:"–"}<br>Earth: ${r.earth&&r.earth.S!=null?(r.earth.comb?`${r.earth.par} × ${r.earth.per}`:r.earth.S)+" mm² Cu":"–"}${r.mainsE&&r.mainsE.S?` · Main earth: ${r.mainsE.S} mm²`:""} · Conduit: data needed</div></div>
   <div class="r-h">Inputs</div><div class="r-kv">${kv.map(k=>`<div><span>${esc(k[0])}</span><b>${esc(k[1])}</b></div>`).join("")}</div>
   <div class="r-h">Checks</div>${checks.map(c=>`<div class="r-row${c[0]===r.lim?" lim":""}"><b>${esc(c[1])}</b><span></span><b>${esc(c[2])}</b></div>`).join("")}
   ${showWork?`<div class="r-h">Calculations</div>${work}`:""}
