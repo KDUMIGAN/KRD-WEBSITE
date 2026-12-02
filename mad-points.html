@@ -746,6 +746,22 @@ const season = () => S.seasons[S.year];
 const canon = n => { n = ENG.normName(n); return S.aliases[n] || n; };
 const raceKey = (y, rid) => y + '_' + rid;
 function racesFor(y) { const out = {}; for (const [k, v] of Object.entries(S.races)) if (v.year === y) out[v.roundId] = v; return out; }
+// Final series points stay hidden from the public (from its first result) until "Final series points released" is ticked in Setup.
+function hiddenFinal(se, scored) {
+  if (S.canWrite || !se || se.finalReleased) return null;
+  const last = (se.series || [])[(se.series || []).length - 1];
+  return last && (last.rounds || []).some(r => scored[r.id] && scored[r.id].has) ? last : null;
+}
+// Copy of the scores with the hidden series' points removed; each rider keeps their race place in `real`.
+function freezeScores(scored, ser) {
+  const out = { ...scored };
+  (ser.rounds || []).forEach(r => {
+    const sc = scored[r.id]; if (!sc) return;
+    const strip = grp => Object.fromEntries(Object.entries(grp || {}).map(([k, m]) => [k, Object.fromEntries(Object.entries(m).map(([n, c]) => [n, { pts: 0, pos: null, status: 'HID', notes: [], real: { pos: c.pos, status: c.status } }]))]));
+    out[r.id] = { ...sc, graded: strip(sc.graded), overall: strip(sc.overall), has: false };
+  });
+  return out;
+}
 function gradeName(gid, se) { const g = ((se || season()).grades || []).find(g => g.id === gid); return g ? g.name : gid; }
 function knownRiders(y) {
   const m = new Map();
@@ -867,7 +883,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target &&
 
 /* ---------- Standings ---------- */
 function viewStandings() {
-  const se = season(); const races = racesFor(S.year); const scored = ENG.scoreAll(se, races);
+  const se = season(); const races = racesFor(S.year); const real = ENG.scoreAll(se, races);
+  const hid = hiddenFinal(se, real); const scored = hid ? freezeScores(real, hid) : real;
   const sel = S.ui.table;
   const chips = (se.overalls || []).map(t => `<button class="chip ov" aria-pressed="${sel === 'o:' + t.id}" data-act="table" data-v="o:${t.id}">${esc(t.name)}</button>`).join('')
     + `<span style="width:8px"></span>` + `<button class="chip" aria-pressed="${sel === 'g:*'}" data-act="table" data-v="g:*">All grades</button>`
@@ -878,18 +895,22 @@ function viewStandings() {
   if (kind === 'o') { const t = (se.overalls || []).find(t => t.id === key) || (se.overalls || [])[0]; if (t) tables = standingsTable(se, scored, 'overall', t.id, t.name); else tables = (se.grades || []).map(g => standingsTable(se, scored, 'graded', g.id, g.name, true)).join(''); }
   else if (key === '*') tables = (se.grades || []).map(g => standingsTable(se, scored, 'graded', g.id, g.name, true)).join('');
   else tables = standingsTable(se, scored, 'graded', key, gradeName(key));
-  const doneN = ENG.allRounds(se).filter(r => scored[r.id] && scored[r.id].has).length, allN = ENG.allRounds(se).length;
+  const doneN = ENG.allRounds(se).filter(r => real[r.id] && real[r.id].has).length, allN = ENG.allRounds(se).length;
   const dropTxt = se.drop && Number(se.drop.count) ? ` Worst ${se.drop.count} round${se.drop.count > 1 ? 's' : ''} dropped per ${se.drop.scope === 'series' ? 'series' : 'season'}.` : '';
   return `<div class="stack">
     <div><h2>${esc(se.name || S.year + ' Championship')}</h2><p class="lede">${doneN} of ${allN} rounds scored. Ties are split on most 1sts, then 2nds, and so on.${dropTxt}</p></div>
+    ${hid ? `<div class="notice warn"><strong>Final series points are hidden until awards night.</strong> The ${esc(hid.name)} columns show each rider's race place. Points and totals are as they stood before ${esc(hid.name)}.</div>` : ''}
     <div class="chips" role="group" aria-label="Table">${chips}</div>
-    <div class="row">${serSel}<span class="spacer"></span><button data-act="exportXlsx" ${S.xlsxing ? 'disabled' : ''}>${S.xlsxing ? 'Making Excel…' : 'Export Excel'}</button><button data-act="exportImgs" ${S.exporting ? 'disabled' : ''}>${S.exporting ? 'Making images…' : 'Export images'}</button></div>
+    <div class="row">${serSel}<span class="spacer"></span>${hid ? '' : `<button data-act="exportXlsx" ${S.xlsxing ? 'disabled' : ''}>${S.xlsxing ? 'Making Excel…' : 'Export Excel'}</button><button data-act="exportImgs" ${S.exporting ? 'disabled' : ''}>${S.exporting ? 'Making images…' : 'Export images'}</button>`}</div>
     ${exportPanel()}
     ${tables}</div>`;
 }
 function standingsTable(se, scored, kind, key, title, compact) {
   const st = ENG.standings(se, scored, kind, key, { seriesId: S.ui.series || null });
   if (compact && !st.rows.length) return '';
+  const hidR = st.rounds.find(r => st.rows.some(rw => (rw.cells[r.id] || {}).status === 'HID')); const hidId = hidR ? hidR.seriesId : null;
+  const onlyHidden = hidId && st.rounds.every(r => r.seriesId === hidId);
+  if (onlyHidden) st.rows.sort((a, b) => a.name.localeCompare(b.name));
   const series = (se.series || []).filter(s => st.rounds.some(r => r.seriesId === s.id));
   let h1 = '<tr class="series"><th colspan="5"></th>', h2 = '<tr><th class="c">Pos</th><th>Rider</th><th class="c tot">Pts</th><th class="c">Gap ahead</th><th class="c">Gap to 1st</th>';
   for (const s of series) {
@@ -902,17 +923,19 @@ function standingsTable(se, scored, kind, key, title, compact) {
   const rows = st.rows.map((rw, ri) => {
     const prev = st.rows[ri - 1];
     const gap = (a, b) => a && a !== rw ? (a.total - rw.total ? '−' + (a.total - rw.total) : '0') : '';
-    let t = `<tr><td class="c"><span class="pos ${rw.place <= 3 ? 'p' + rw.place : ''}">${rw.place}</span></td><td><strong>${esc(rw.name)}</strong>${rw.tieBroken ? ` <span class="tag" title="Level on points. Placed on count back: most 1sts, then 2nds, and so on.">count back</span>` : ''}</td><td class="c tot">${rw.total}</td><td class="c muted">${gap(prev)}</td><td class="c muted">${gap(lead)}</td>`;
+    let t = onlyHidden ? `<tr><td class="c muted">–</td><td><strong>${esc(rw.name)}</strong></td><td class="c tot muted">Hidden</td><td></td><td></td>`
+      : `<tr><td class="c"><span class="pos ${rw.place <= 3 ? 'p' + rw.place : ''}">${rw.place}</span></td><td><strong>${esc(rw.name)}</strong>${rw.tieBroken ? ` <span class="tag" title="Level on points. Placed on count back: most 1sts, then 2nds, and so on.">count back</span>` : ''}</td><td class="c tot">${rw.total}</td><td class="c muted">${gap(prev)}</td><td class="c muted">${gap(lead)}</td>`;
     for (const s of series) {
       for (const r of st.rounds.filter(r => r.seriesId === s.id)) {
         const c = rw.cells[r.id];
         if (!c) { t += `<td class="c muted">${scored[r.id] && scored[r.id].has ? '·' : ''}</td>`; continue; }
+        if (c.status === 'HID') { const x = c.real || {}; t += `<td class="c">${x.status === 'DNF' || x.status === 'DNS' ? x.status : x.pos ? ord(x.pos) : '<span class="muted">·</span>'}</td>`; continue; }
         const lab = c.status === 'DNF' || c.status === 'DNS' ? `<span class="cell-pos">${c.status}</span>` : c.pos ? `<span class="cell-pos">${ord(c.pos)}</span>` : '';
         const tip = [c.status === 'MISS' ? 'Missed round (dropped)' : '', ...(c.notes || []), c.dropped ? 'Dropped round' : ''].filter(Boolean).join(' · ');
         const dhc = (c.notes || []).some(n => /downhill/i.test(n));
         t += `<td class="c ${c.dropped ? 'dropped' : ''} ${dhc ? 'dh' : ''}" ${tip ? `title="${esc(tip)}"` : ''}>${c.status === 'MISS' ? '0' : c.pts}${lab}${(c.notes || []).some(n => !/downhill/i.test(n)) ? ' <span class="tag bonus">+</span>' : ''}</td>`;
       }
-      t += `<td class="c sub">${rw.series[s.id] || 0}</td>`;
+      t += s.id === hidId ? `<td class="c sub muted">Hidden</td>` : `<td class="c sub">${rw.series[s.id] || 0}</td>`;
     }
     return t + '</tr>';
   }).join('');
@@ -1185,7 +1208,9 @@ function viewSetup() {
   const P = c.points;
   return `<div class="stack">
     <div><h2>Season setup</h2><p class="lede">Set the grades, overall tables, series and rounds for ${c.year}. Each round can cover all grades or only some, so one grade can have extra races. Changes apply to every table as soon as you save.</p></div>
-    <section class="panel stack"><h3>Season</h3><label class="f" for="sname">Championship name<input id="sname" value="${esc(c.name || '')}" data-s="name"></label></section>
+    <section class="panel stack"><h3>Season</h3><label class="f" for="sname">Championship name<input id="sname" value="${esc(c.name || '')}" data-s="name"></label>
+      <label class="row" for="frel"><input type="checkbox" id="frel" data-s="finalReleased" data-t="bool" ${c.finalReleased ? 'checked' : ''}> Final series points released</label>
+      <p class="small muted">Until this is ticked, the public sees race places instead of points for the last series, from its first result. Tick it on awards night.</p></section>
     <section class="panel stack"><h3>Default points</h3><p class="small muted">Comma-separated, 1st place first. Any round can override these.</p>
       <label class="f" for="pov">Overall (${P.overall.length} places)<textarea id="pov" rows="2" data-s="points.overall" data-t="list">${scaleTxt(P.overall)}</textarea></label>
       <label class="f" for="pgr">Graded (${P.graded.length} places)<textarea id="pgr" rows="2" data-s="points.graded" data-t="list">${scaleTxt(P.graded)}</textarea></label>
@@ -1249,7 +1274,7 @@ async function newSeason() {
   let c;
   if (season()) {
     c = clone(season()); c.year = y; c.name = (c.name || '').replace(String(S.year), String(y));
-    c.series.forEach(s => s.rounds.forEach(r => { r.date = ''; }));
+    c.series.forEach(s => s.rounds.forEach(r => { r.date = ''; })); delete c.finalReleased;
   } else c = defaultSeason(y);
   if (await write('seasons/' + y, c)) { S.year = y; try { localStorage.setItem('mad.year', y); } catch (e) {} toast('Season ' + y + ' created'); render(); }
 }
@@ -1272,12 +1297,13 @@ function computeStats() {
   const yearsApp = []; const resultsApp = [];
   const baseYears = new Set(B.years.map(y => y.year));
   for (const se of Object.values(S.seasons).sort((a, b) => a.year - b.year)) {
-    const races = racesFor(se.year); const sc = ENG.scoreAll(se, races);
+    const races = racesFor(se.year); const scReal = ENG.scoreAll(se, races);
+    const hid = hiddenFinal(se, scReal); const sc = hid ? freezeScores(scReal, hid) : scReal;
     const grp = gid => ((se.grades || []).find(g => g.id === gid) || {}).group || 'Other';
     const rounds = ENG.allRounds(se);
     const yr = { year: se.year, races: 0, types: {}, sets: {}, app: true, inferMen: !!se.genderFromWomenGrades };
     for (const r of rounds) {
-      const s = sc[r.id]; if (!s || !s.has) continue;
+      const s = scReal[r.id]; if (!s || !s.has) continue; // race places are public even while final points are hidden
       const grpKey = r.raceGroup ? 'g:' + r.raceGroup : r.id;
       if (!yr.seen) yr.seen = new Set();
       if (!yr.seen.has(grpKey)) { yr.seen.add(grpKey); yr.races++; yr.types[r.type || 'XCO'] = (yr.types[r.type || 'XCO'] || 0) + 1; }
@@ -1306,7 +1332,7 @@ function computeStats() {
     }
     // only the newest season can be in progress; older seasons are finished even if some rounds never ran
     const newest = Math.max(...Object.keys(S.seasons).map(Number));
-    const complete = se.year < newest || (rounds.length && rounds.every(r => sc[r.id] && sc[r.id].has));
+    const complete = !hid && (se.year < newest || (rounds.length && rounds.every(r => sc[r.id] && sc[r.id].has)));
     const lists = [];
     for (const t of se.overalls || []) lists.push({ table: t.name, top: ENG.standings(se, sc, 'overall', t.id).rows.slice(0, 10).map(r => r.name) });
     for (const g of se.grades || []) lists.push({ table: g.name, top: ENG.standings(se, sc, 'graded', g.id).rows.slice(0, 10).map(r => r.name) });
