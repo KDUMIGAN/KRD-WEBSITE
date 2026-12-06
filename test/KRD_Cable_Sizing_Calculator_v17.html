@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cable Sizing Calculator v16</title>
+<title>Cable Sizing Calculator v17</title>
 <link rel="icon" id="favicon">
 <style>
 :root{
@@ -735,7 +735,9 @@ const SUPPORT={
   perf:{title:"Perforated tray",desc:"Tray with holes in the base.",
     svg:'<path d="M6 14v20M58 14v20"/><path d="M6 34h52" stroke-dasharray="4 3"/><circle cx="24" cy="27" r="6"/><circle cx="40" cy="27" r="6"/>'},
   ladder:{title:"Ladder",desc:"Ladder, rack or cleats.",
-    svg:'<rect x="5" y="14" width="4" height="22"/><rect x="55" y="14" width="4" height="22"/><path d="M9 34h46"/><circle cx="24" cy="27" r="6"/><circle cx="40" cy="27" r="6"/>'}
+    svg:'<rect x="5" y="14" width="4" height="22"/><rect x="55" y="14" width="4" height="22"/><path d="M9 34h46"/><circle cx="24" cy="27" r="6"/><circle cx="40" cy="27" r="6"/>'},
+  free:{title:"Free air or hanging",desc:"Clear of any wall, ceiling or tray, with air all round it, e.g. a hanging drop.",
+    svg:'<path d="M4 6h56"/><path d="M24 6v13M40 6v13" stroke-width="1.2"/><circle cx="24" cy="25" r="6"/><circle cx="40" cy="25" r="6"/>'}
 };
 const TRAY=["unperf","perf","ladder"];
 const tref=(x,y,r)=>`<circle cx="${x-r}" cy="${y+r*0.8}" r="${r}"/><circle cx="${x+r}" cy="${y+r*0.8}" r="${r}"/><circle cx="${x}" cy="${y-r*0.9}" r="${r}"/>`;
@@ -917,18 +919,18 @@ function groupStd(inst,set){const n=Math.max(1,Math.round(num(S.groups,1)));
       const v=cell(b.tbl,b.sp.c,n);return {cf:v,why:v==null?`Table ${b.tbl} has no value for this case`:"",txt:`${n} circuits in one row, ${b.sp.title.toLowerCase()}`,src:`Table ${b.tbl}, ${n} circuits, ${b.sp.title.toLowerCase()}`};}
     const v=cell(b.tbl,b.sp.c,b.layout);return {cf:v,why:v==null?`Table ${b.tbl} has no value for this case`:"",txt:`${b.layout} circuits in rows (layout), ${b.sp.title.toLowerCase()}`,src:`Table ${b.tbl}, ${b.layout}-circuit layout, ${b.sp.title.toLowerCase()}`};}
   const sup=SUPPORT[S.support]?S.support:"surface",arr=ARR[S.arrangement]?S.arrangement:"bunched";
-  if(arr==="bunched"){const item=sup==="ladder"?1:2,g=g333(item,n);
+  if(arr==="bunched"){const item=(sup==="ladder"||sup==="free")?1:2,g=g333(item,n);
     return Object.assign(g,{txt:`${n} circuits bunched, ${SUPPORT[sup].title.toLowerCase()}`,src:`Table 3.33 item ${item} (${item===1?"bunched in air":"bunched on a surface"}), ${g.col||n} circuits`});}
   if(sup==="surface"||sup==="ceiling"){const item=(sup==="surface"?3:5)+(arr==="spaced"?1:0),g=g333(item,n);
     return Object.assign(g,{txt:`${n} circuit${n>1?"s":""}, ${ARR[arr].title.toLowerCase()}, ${SUPPORT[sup].title.toLowerCase()}`,src:`Table 3.33 item ${item}, ${g.col||n} circuit${(g.col||n)>1?"s":""}`});}
-  const tbl=set.single?"3.34":"3.35",map=set.single?T334:T335,vert=sup==="perf"&&S.runDir==="v",key=vert?"vperf":sup,items=map[arr][key];
-  const tiers=Math.max(1,Math.round(num(S.tiers,1)));
+  const tbl=set.single?"3.34":"3.35",map=set.single?T334:T335,vert=sup==="perf"&&S.runDir==="v",key=vert?"vperf":sup==="free"?"ladder":sup,items=map[arr][key];
+  const tiers=sup==="free"?1:Math.max(1,Math.round(num(S.tiers,1)));
   if(tiers>items.length)return {cf:null,why:`Table ${tbl} covers up to ${items.length} rows (tiers) for this support`};
   const item=items[tiers-1],cols=hdrCols(tbl,"h0"),st=upStep(cols,n);
   if(!st)return {cf:null,why:`Table ${tbl} covers up to ${cols.length?cols[cols.length-1].v:"?"} circuits per row`};
   const v=cell(tbl,st.c,item);
-  return {cf:v,why:v==null?`Table ${tbl} item ${item} doesn't cover ${n} circuits`:"",txt:`${n} circuit${n>1?"s":""} per row, ${ARR[arr].title.toLowerCase().replace("single layer, ","")}, ${SUPPORT[sup].title.toLowerCase()}${vert?" (vertical)":""}, ${tiers} row${tiers>1?"s":""}`,
-    src:`Table ${tbl} item ${item}, ${st.v} circuit${st.v>1?"s":""} per row`};}
+  return {cf:v,why:v==null?`Table ${tbl} item ${item} doesn't cover ${n} circuits`:"",txt:`${n} circuit${n>1?"s":""} per row, ${ARR[arr].title.toLowerCase().replace("single layer, ","")}, ${SUPPORT[sup].title.toLowerCase()}${sup==="free"?" (ladder figures)":""}${vert?" (vertical)":""}, ${tiers} row${tiers>1?"s":""}`,
+    src:`Table ${tbl} item ${item}${sup==="free"?" (ladder, used for free air or hanging)":""}, ${st.v} circuit${st.v>1?"s":""} per row`};}
 
 /* voltage drop tables (three-phase mV/A.m) */
 function vdSheet(set,inst){const cu=S.conductor==="Cu",fx=isFlex();
