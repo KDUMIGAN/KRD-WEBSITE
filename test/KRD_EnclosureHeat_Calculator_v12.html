@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Enclosure Heat Calculator v11</title>
+<title>Enclosure Heat Calculator v12</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%2256 53 508 508%22%3E%3Crect x=%2256.62%22 y=%2253.78%22 width=%22507.117%22 height=%22507.117%22 fill=%22#E3E421%22/%3E%3Cg fill=%22#fff%22%3E%3Cpolygon points=%22238.084 529.72 155.219 446.854 237.891 364.18 194.796 364.18 118.271 440.704 118.271 364.18 87.796 364.18 87.796 482.802 118.101 452.833 194.989 529.72 238.084 529.72%22/%3E%3Cpath d=%22M387.531,529.409l-44.055-56.629c22.844-1.497,40.962-19.557,40.962-41.602v-25.028c0-23.021-19.745-41.751-44.013-41.751h-91.827v30.475h91.827c7.464,0,13.538,5.059,13.538,11.276v25.028c0,6.217-6.074,11.274-13.538,11.274h-91.827v30.475h55.211l43.941,56.482h39.78Z%22/%3E%3Cpath d=%22M462.739,364.464h-64.437v30.929h64.437c21.444,0,38.891,17.448,38.891,38.891v25.34c0,21.444-17.448,38.891-38.891,38.891h-64.437v30.929h64.437c38.499,0,69.82-31.321,69.82-69.82v-25.34c0-38.499-31.321-69.82-69.82-69.82Z%22/%3E%3C/g%3E%3C/svg%3E">
 <style>
 :root{
@@ -95,6 +95,7 @@ button,input,select{font:inherit;color:inherit}
 .pp.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .pp .pl{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--ink-3)}
 .mini{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--field);min-height:36px;background:var(--white)}
+.mini.three{grid-template-columns:auto auto auto}.mini.three button{white-space:nowrap;padding:0 6px}
 .mini button{border:0;background:var(--white);font-size:13px;cursor:pointer;padding:0 4px}
 .mini button+button{border-left:1px solid var(--field)}
 .mini button[aria-pressed="true"]{background:var(--sel);font-weight:700;box-shadow:inset 0 0 0 2px var(--ink)}
@@ -434,18 +435,18 @@ const TYP={
 };
 /* busbar: typical resistivity at 20 °C (Ω·m) and temperature coefficient (/K), a starting point only */
 const BMAT={cu:{l:"Copper",rho:1.724e-8,al:0.00393},al:{l:"Aluminium",rho:2.826e-8,al:0.00403}};
-const BUS_D={bm:"calc",rdf:"1",npct:"0",mat:"cu",bt:"90",kac:"1",len:"",bw:"",bth:"",wm:"",ir:""};
+const BUS_D={bm:"calc",rdf:"1",npct:"0",mat:"cu",bt:"90",kac:"1",len:"",bw:"",bth:"",wm:"",ir:"",bwt:""};
 const busI=it=>num(it.c)*(String(it.rdf).trim()===""?1:num(it.rdf,1));
 const busN=it=>Math.max(0,num(it.npct,0))/100;
 const busRho=it=>{const m=BMAT[it.mat]||BMAT.cu;return m.rho*(1+m.al*(num(it.bt,90)-20));};
 /* watts per metre per phase conductor at the load current */
 const busWm=it=>{const I=busI(it);if(it.bm==="mfr"){const ir=num(it.ir);return ir>0?num(it.wm)*(I/ir)*(I/ir):NaN;}
   const A=num(it.bw)*num(it.bth)*1e-6;return A>0?I*I*busRho(it)/A*(String(it.kac).trim()===""?1:num(it.kac,1)):NaN;};
-const busW=it=>{const n=busN(it);return busWm(it)*(3+n*n)*num(it.len)/1000;};
-const busMiss=it=>{if(!(TYP[it.t]||{}).bus)return "";const m=[];if(!(num(it.c)>0))m.push("load current");if(!(num(it.len)>0))m.push("length");
+const busW=it=>{if(it.bm==="watts")return num(it.bwt);const n=busN(it);return busWm(it)*(3+n*n)*num(it.len)/1000;};
+const busMiss=it=>{if(!(TYP[it.t]||{}).bus)return "";if(it.bm==="watts")return num(it.bwt)>0?"":"Enter the watts per run";const m=[];if(!(num(it.c)>0))m.push("load current");if(!(num(it.len)>0))m.push("length");
   if(it.bm==="mfr"){if(!(num(it.wm)>0))m.push("W/m");if(!(num(it.ir)>0))m.push("rated current");}else{if(!(num(it.bw)>0)||!(num(it.bth)>0))m.push("bar width and thickness");}
   return m.length?"Enter the "+m.join(", ").replace(/, ([^,]*)$/," and $1"):"";};
-const busTxt=it=>{const I=busI(it),n=busN(it),L=num(it.len)/1000,wm=busWm(it),rd=String(it.rdf).trim()===""?1:num(it.rdf,1);
+const busTxt=it=>{if(it.bm==="watts")return "From the cable sizing calculator";const I=busI(it),n=busN(it),L=num(it.len)/1000,wm=busWm(it),rd=String(it.rdf).trim()===""?1:num(it.rdf,1);
   const iT=`${tr(num(it.c))} A${rd!==1?` × ${tr(rd)} diversity = ${tr(+I.toFixed(1))} A`:""}`;
   const per=it.bm==="mfr"?`${tr(num(it.wm))} W/m × (${tr(+I.toFixed(1))} ÷ ${tr(num(it.ir))})² = ${fmt(wm,2)} W/m per phase`
     :`${tr(+I.toFixed(1))}² × ${(busRho(it)*1e8).toFixed(3)}×10⁻⁸ Ω·m (${(BMAT[it.mat]||BMAT.cu).l.toLowerCase()}, ${tr(num(it.bt,90))} °C) ÷ ${tr(num(it.bw)*num(it.bth))}×10⁻⁶ m² (${tr(num(it.bw))} × ${tr(num(it.bth))} mm)${String(it.kac).trim()!==""&&num(it.kac,1)!==1?` × ${tr(num(it.kac))} AC factor`:""} = ${fmt(wm,2)} W/m per phase`;
@@ -495,7 +496,7 @@ function clean(){
     FACES.forEach(f=>{if(c.ovr[f]&&c.ovr[f]!=="cov")delete c.ovr[f];});});
   S.vent=Array.from(new Set(S.vent.map(String)));
   if(!Array.isArray(S.items))S.items=[];
-  S.items.forEach(i=>{i.id=+i.id;i.cid=+i.cid;if(i.t==="res"){const p=num(i.b);if(p>0&&p<100&&(i.on==null||i.on==="")&&(i.off==null||i.off==="")){i.on="1";i.off=String(+((100-p)/p).toFixed(2));}i.t="w";i.b="";}if(!TYP[i.t])i.t="w";["name","qty","a","b","rating","c","d","src","fs","on","off"].forEach(k=>i[k]=i[k]==null?"":String(i[k]));Object.keys(BUS_D).forEach(k=>i[k]=i[k]==null?BUS_D[k]:String(i[k]));if(i.bm!=="mfr")i.bm="calc";if(!BMAT[i.mat])i.mat="cu";const T=TYP[i.t];if(T.cur){if(i.lm==="pct"){const dd=num(i.d);i.c=dd>0?String(+(num(i.c,100)/100*dd).toFixed(2)):"";}if(i.src!=="std"&&i.src!=="enter")i.src=T.std&&!(num(i.b)>0)?"std":"enter";}delete i.lm;});
+  S.items.forEach(i=>{i.id=+i.id;i.cid=+i.cid;if(i.t==="res"){const p=num(i.b);if(p>0&&p<100&&(i.on==null||i.on==="")&&(i.off==null||i.off==="")){i.on="1";i.off=String(+((100-p)/p).toFixed(2));}i.t="w";i.b="";}if(!TYP[i.t])i.t="w";["name","qty","a","b","rating","c","d","src","fs","on","off"].forEach(k=>i[k]=i[k]==null?"":String(i[k]));Object.keys(BUS_D).forEach(k=>i[k]=i[k]==null?BUS_D[k]:String(i[k]));if(i.bm!=="mfr"&&i.bm!=="watts")i.bm="calc";if(!BMAT[i.mat])i.mat="cu";const T=TYP[i.t];if(T.cur){if(i.lm==="pct"){const dd=num(i.d);i.c=dd>0?String(+(num(i.c,100)/100*dd).toFixed(2)):"";}if(i.src!=="std"&&i.src!=="enter")i.src=T.std&&!(num(i.b)>0)?"std":"enter";}delete i.lm;});
   S.items.forEach(i=>{if(!cById(i.cid))i.cid=S.comps[0].id;});
   S.items.forEach(i=>{if(i.t==="brake"&&i.b!==""&&i.on===""&&i.off===""){const p=num(i.b);if(p>0&&p<100){i.on="1";i.off=String(+((100-p)/p).toFixed(2));}}
     if(i.t==="res"){i.t="w";}if(i.t==="brake"||i.t==="w")i.b="";});
@@ -698,11 +699,11 @@ function rowHTML(it){const T=TYP[it.t]||TYP.w;
     <td><input data-if="name" value="${esc(it.name)}" aria-label="Item name"><span class="limtag" data-lt="${it.id}"></span></td>
     <td><input data-if="qty" value="${esc(it.qty)}" inputmode="decimal" aria-label="Quantity"></td>
     <td><select data-if="t" aria-label="Watt loss method">${Object.keys(TYP).map(k=>`<option value="${k}"${k===it.t?" selected":""}>${k==="w"?"Enter watts":k==="cur"?"From current (I²R)":k==="bus"?"Busbar":"Typical: "+esc(TYP[k].l)}</option>`).join("")}</select>
-      ${T.bus?`<div class="pp"><div class="pl"><span>Loss from</span><div class="mini"><button type="button" data-bm="calc" aria-pressed="${it.bm!=="mfr"}">Bar size</button><button type="button" data-bm="mfr" aria-pressed="${it.bm==="mfr"}">Manufacturer W/m</button></div></div>${lab("Length (mm)","len",it.len)}</div>
-      <div class="pp three">${lab("Load current (A)","c",it.c)}${lab("Diversity factor","rdf",it.rdf,"1")}${lab("Neutral, % of phase","npct",it.npct,"0")}</div>
+      ${T.bus?`<div class="pp"><div class="pl"><span>Loss from</span><div class="mini three"><button type="button" data-bm="calc" aria-pressed="${it.bm==="calc"}">Bar size</button><button type="button" data-bm="mfr" aria-pressed="${it.bm==="mfr"}">W/m</button><button type="button" data-bm="watts" aria-pressed="${it.bm==="watts"}">Watts</button></div></div>${it.bm==="watts"?lab("Watts per run","bwt",it.bwt):lab("Length (mm)","len",it.len)}</div>
+      ${it.bm==="watts"?"":`<div class="pp three">${lab("Load current (A)","c",it.c)}${lab("Diversity factor","rdf",it.rdf,"1")}${lab("Neutral, % of phase","npct",it.npct,"0")}</div>
       ${it.bm==="mfr"?`<div class="pp">${lab("W/m per phase at rated","wm",it.wm)}${lab("Rated current (A)","ir",it.ir)}</div>`
       :`<div class="pp three">${lab("Bar width (mm)","bw",it.bw)}${lab("Bar thickness (mm)","bth",it.bth)}<label><span>Material</span><select data-if="mat">${Object.keys(BMAT).map(k=>`<option value="${k}"${it.mat===k?" selected":""}>${BMAT[k].l}</option>`).join("")}</select></label></div>
-      <div class="pp">${lab("Busbar temperature (°C)","bt",it.bt,"90")}${lab("AC resistance factor","kac",it.kac,"1")}</div>`}`
+      <div class="pp">${lab("Busbar temperature (°C)","bt",it.bt,"90")}${lab("AC resistance factor","kac",it.kac,"1")}</div>`}`}`
       :T.cur?"":`<div class="pp">${lab(T.a.l,"a",it.a)}${T.b?lab(T.b.l,"b",it.b):""}</div>`}
       ${T.cur?`<div class="pp three">${lab("Load current (A)","c",it.c)}${lab("Rated current In (A)","d",it.d)}${lab(T.a.l,"a",it.a)}</div>
       <div class="pp${T.std==="fuse"?" three":""}">${T.std==="fuse"?`<label><span>Fuse size</span><select data-if="fs"><option value="">Auto by In</option>${Object.keys(FUSES).map(k=>`<option value="${k}"${it.fs===k?" selected":""}>${FUSES[k].l}, up to ${FUSES[k].max} A</option>`).join("")}</select></label>`:""}${T.std?`<div class="pl"><span>Loss per ${T.a.l==="Links"?"link":"pole"}</span><div class="mini"><button type="button" data-src="std" aria-pressed="${it.src!=="enter"}">${T.std==="mccb"?"Typical":"Standard"}</button><button type="button" data-src="enter" aria-pressed="${it.src==="enter"}">Enter</button></div></div>`:""}${usesStd(it)?`<div class="pl"><span>W per ${T.a.l==="Links"?"link":"pole"} at In</span><div class="sv" data-sv="${it.id}"></div></div>`:lab(`W per ${T.a.l==="Links"?"link":"pole"} at In`,"b",it.b)}</div>`:""}
@@ -803,7 +804,7 @@ function renderResults(){const T=R.tot,need=R.G.filter(g=>g.need);
   if(S.items.some(i=>limits(i)&&String(i.rating).trim()===""))notes.push(["info",`Items without a max ambient use the default component rating of ${tr(R.def)} °C.`]);
   if(S.items.some(i=>(TYP[i.t]||{}).bus&&String(i.rating).trim()===""))notes.push(["info","Busbars without a max ambient don't set the compartment temperature limit."]);
   S.items.filter(busMiss).forEach(it=>notes.push(["warn",`${it.name||"Busbar"} in ${cLab(cById(it.cid))} is missing inputs, so its loss counts as 0 W. ${busMiss(it)}.`]));
-  if(S.items.some(i=>(TYP[i.t]||{}).bus&&i.bm!=="mfr"))notes.push(["info","Busbar resistance uses typical values: copper 1.724×10⁻⁸ Ω·m, aluminium 2.826×10⁻⁸ Ω·m at 20 °C, temperature coefficient 0.00393 and 0.00403 /K. The neutral is taken as the same size as a phase. Use the manufacturer's W/m where you have it."]);
+  if(S.items.some(i=>(TYP[i.t]||{}).bus&&i.bm==="calc"))notes.push(["info","Busbar resistance uses typical values: copper 1.724×10⁻⁸ Ω·m, aluminium 2.826×10⁻⁸ Ω·m at 20 °C, temperature coefficient 0.00393 and 0.00403 /K. The neutral is taken as the same size as a phase. Use the manufacturer's W/m where you have it."]);
   if(S.items.some(i=>(TYP[i.t]||{}).bus)&&S.comps.some(c=>allowOf(c)>0))notes.push(["info","The cabling and busbar allowance % is added on top of busbars entered as items. Lower it so busbars aren't counted twice."]);
   S.items.filter(overload).forEach(it=>notes.push(["warn",`${it.name||"Item"} in ${cLab(cById(it.cid))} is loaded to ${fmt(overload(it)*100,0)} % of its rating, so it's overloaded. Check the device selection.`]));
   S.items.filter(noIn).forEach(it=>notes.push(["warn",`${it.name||"Item"} in ${cLab(cById(it.cid))} has no rated current In, so its loss counts as 0 W.`]));
