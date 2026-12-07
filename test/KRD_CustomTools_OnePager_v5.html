@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>KRD Custom Tools one-pager v4</title>
+<title>KRD Custom Tools one-pager v5</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%22175.269%20175.269%20729.462%20729.462%22%3E%20%3Crect%20x%3D%22175.269%22%20y%3D%22175.269%22%20width%3D%22729.462%22%20height%3D%22729.462%22%20fill%3D%22%23414142%22/%3E%20%3Cg%3E%20%3Cpolygon%20fill%3D%22%23e3e421%22%20points%3D%22436.297%20859.885%20317.1%20740.686%20436.019%20621.764%20374.03%20621.764%20263.951%20731.84%20263.951%20621.763%20220.115%20621.763%20220.115%20792.395%20263.707%20749.287%20374.307%20859.885%20436.297%20859.885%22/%3E%20%3C/g%3E%20%3Cg%3E%20%3Cpath%20fill%3D%22%23e3e421%22%20d%3D%22M651.269%2C859.437l-63.371-81.458c32.861-2.153%2C58.922-28.132%2C58.922-59.842v-36.002c0-33.115-28.402-60.057-63.31-60.057h-132.088v43.836h132.088c10.737%2C0%2C19.474%2C7.277%2C19.474%2C16.221v36.002c0%2C8.943-8.737%2C16.217-19.474%2C16.217h-132.088v43.836h79.418l63.207%2C81.247h57.222Z%22/%3E%20%3C/g%3E%20%3Cg%3E%20%3Cpath%20fill%3D%22%23e3e421%22%20d%3D%22M759.451%2C622.172h-92.69v44.49h92.69c30.846%2C0%2C55.943%2C25.098%2C55.943%2C55.943v36.45c0%2C30.846-25.098%2C55.943-55.943%2C55.943h-92.69v44.49h92.69c55.379%2C0%2C100.433-45.054%2C100.433-100.433v-36.45c0-55.379-45.054-100.433-100.433-100.433Z%22/%3E%20%3C/g%3E%20%3C/svg%3E">
 <style>
   :root{--grey:#414142;--grey-soft:#5c5c5e;--lime:#e3e421;--paper:#fafaf8;--panel:#fff;--line:#e4e3dd;--muted:#79787a;
@@ -75,6 +75,9 @@
   .contact{text-align:center;background:var(--panel);border-top:1px solid var(--line);}
   .contact .eyebrow{justify-content:center;}
   .contact .lead{margin:0 auto 24px;}
+  .more{font-size:15px;font-weight:600;margin:18px 0 0;}
+  .more a{text-decoration:none;border-bottom:2px solid var(--lime);}
+  .local{font-size:15px;font-weight:600;margin:0 auto 24px;}
   .btn{display:inline-block;background:var(--grey);color:var(--paper);padding:14px 26px;font-size:15px;font-weight:600;text-decoration:none;}
   footer{padding:24px 0;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted);}
   .foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;}
@@ -94,25 +97,25 @@
     .brand svg{width:30px;height:30px;}
     .brand span{font-size:9.5px;}
     .top a.mail{display:inline-block;font-size:9.5px;padding:5px 10px;}
-    section,.hero{padding:2.4mm 0;}
+    section,.hero{padding:5mm 0;}
     .hero{padding-top:5mm;}
-    h1{font-size:22px;margin-bottom:4px;max-width:none;}
+    h1{font-size:22.5px;margin-bottom:4px;max-width:none;}
     h2{font-size:15px;margin-bottom:3px;}
     .lead{font-size:10.5px;}
     .eyebrow{font-size:8px;margin-bottom:4px;}
     .chips{margin-top:8px;gap:5px;}
     .chip{font-size:8.5px;padding:3px 8px;}
     .show-grid{gap:5mm;margin-top:2.5mm;grid-template-columns:1fr 1fr;}
-    .shot .frame{height:40mm;}
-    .shot img{height:100%;object-fit:cover;object-position:top left;}
+    .shot .frame{height:auto;}
+    .shot img{height:auto;}
     .placeholder{aspect-ratio:auto;height:100%;}
-    .show .lead,.pricing-lead{display:none;}
+    .show .lead,.pricing-lead{display:block;}
     .shot figcaption{font-size:8.5px;margin-top:4px;}
     .shot figcaption strong{font-size:9.5px;}
     .tag{font-size:7.5px;padding:2px 6px;margin-bottom:4px;}
     .placeholder{font-size:9px;}
     .price-grid{gap:4mm;margin-top:3mm;grid-template-columns:repeat(2,1fr);max-width:none;}
-    .card{padding:4mm 4mm;border-top-width:3px;}
+    .card{padding:5mm 5mm;border-top-width:3px;}
     .card h3{font-size:11.5px;}
     .card .for{font-size:8.5px;margin-bottom:6px;}
     .price{font-size:20px;}
@@ -134,6 +137,8 @@
     .contact-inner{display:flex;align-items:center;justify-content:space-between;gap:6mm;}
     .contact .lead{margin:0;}
     .btn{font-size:11px;padding:7px 14px;}
+    .more{font-size:9.5px;margin-top:4mm;}
+    .local{font-size:9.5px;margin:2mm 0 0;}
     footer{padding:3mm 0;font-size:8px;}
   }
 </style>
@@ -205,35 +210,11 @@
       </div>
     </div>
     <p class="fine">All prices in AUD and exclude GST. Tools are design aids; results must be checked by a competent engineer against the relevant standard.</p>
+    <p class="more">See more examples on the portfolio: <a href="https://krdgroup.com.au/portfolio.html">krdgroup.com.au/portfolio</a></p>
   </div>
 </section>
 
-<section class="dark-sec tools-sec">
-  <div class="wrap">
-    <div class="eyebrow">Portfolio</div>
-    <h2>Tools I've built</h2>
-    <p class="lead">A few of the KRD tools, each one started as an idea or a spreadsheet.</p>
-    <div class="tools">
-      <div class="tool">Enclosure heat dissipation</div>
-      <div class="tool">Arc flash pressure</div>
-      <div class="tool">Cable sizing</div>
-      <div class="tool">Maximum demand</div>
-      <div class="tool">Intrinsically safe loops</div>
-      <div class="tool">BOM extractor</div>
-    </div>
-  </div>
-</section>
 
-<section>
-  <div class="wrap">
-    <div class="eyebrow">Why KRD</div>
-    <div class="why-grid">
-      <div class="why"><h3>Working you can check</h3><p>Every number traces back to a formula with the values filled in, the way you'd write it by hand.</p></div>
-      <div class="why"><h3>Built by an engineer</h3><p>Made to fix the frustrations of everyday design work, by someone who does it.</p></div>
-      <div class="why"><h3>Local and reachable</h3><p>Based in Mackay, QLD. Email and you'll hear back from the person who built it.</p></div>
-    </div>
-  </div>
-</section>
 
 <section class="contact">
   <div class="wrap contact-inner">
@@ -241,6 +222,7 @@
       <div class="eyebrow">Get in touch</div>
       <h2>Try it on your next job</h2>
       <p class="lead">Send through the idea or spreadsheet you'd like turned into a tool, or ask for a demo.</p>
+      <p class="local">Based in Mackay, QLD. Quick replies, and a first draft of your tool within a week.</p>
     </div>
     <div><a class="btn" href="mailto:info@krdgroup.com.au?subject=KRD%20Calculators">info@krdgroup.com.au</a></div>
   </div>
