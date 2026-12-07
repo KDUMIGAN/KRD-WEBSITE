@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arc Pressure Calculator v5</title>
+<title>Arc Pressure Calculator v6</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%2256 53 508 508%22%3E%3Crect x=%2256.62%22 y=%2253.78%22 width=%22507.117%22 height=%22507.117%22 fill=%22#E3E421%22/%3E%3Cg fill=%22#fff%22%3E%3Cpolygon points=%22238.084 529.72 155.219 446.854 237.891 364.18 194.796 364.18 118.271 440.704 118.271 364.18 87.796 364.18 87.796 482.802 118.101 452.833 194.989 529.72 238.084 529.72%22/%3E%3Cpath d=%22M387.531,529.409l-44.055-56.629c22.844-1.497,40.962-19.557,40.962-41.602v-25.028c0-23.021-19.745-41.751-44.013-41.751h-91.827v30.475h91.827c7.464,0,13.538,5.059,13.538,11.276v25.028c0,6.217-6.074,11.274-13.538,11.274h-91.827v30.475h55.211l43.941,56.482h39.78Z%22/%3E%3Cpath d=%22M462.739,364.464h-64.437v30.929h64.437c21.444,0,38.891,17.448,38.891,38.891v25.34c0,21.444-17.448,38.891-38.891,38.891h-64.437v30.929h64.437c38.499,0,69.82-31.321,69.82-69.82v-25.34c0-38.499-31.321-69.82-69.82-69.82Z%22/%3E%3C/g%3E%3C/svg%3E">
 <style>
 :root{
@@ -74,6 +74,10 @@ button,input,select{font:inherit;color:inherit}
 .ctab small{font-weight:400;color:var(--ink-3);white-space:nowrap}
 .ctab small.hot{color:var(--fail);font-weight:700}
 .ctab.over{box-shadow:inset 0 0 0 3px var(--krd-lime)}
+.crow{display:flex;gap:6px;align-items:stretch}
+.crow .ctab{flex:1;min-width:0}
+.crow .cdel{min-height:44px;padding:0 12px;border:1px solid var(--rule);background:var(--white);font-size:13px;cursor:pointer;color:var(--ink-2)}
+.crow .cdel:hover{border-color:var(--ink)}
 .addrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 
 .faces{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--field);border:1px solid var(--field)}
@@ -265,7 +269,7 @@ table.bal tr.limrow td:last-child{box-shadow:inset -4px 0 0 var(--bar)}
     <div class="brand"><div class="brand-logo" id="brandLogo"></div><b>Calculators</b></div>
     <nav class="nav-group" aria-label="Calculators">
       <div class="nav-title">Calculators</div>
-      <a class="nav-btn" aria-current="page" href="KRD_ArcPressure_Calculator_v5.html">Arc pressure</a>
+      <a class="nav-btn" aria-current="page" href="KRD_ArcPressure_Calculator_v6.html">Arc pressure</a>
       <a class="nav-btn" href="KRD_Cable_Sizing_Calculator_v16.html">Cable sizing</a>
       <a class="nav-btn" href="../enclosure-heat.html">Enclosure heat</a>
       <a class="nav-btn" href="KRD_IS_Calculator_v2.html">Intrinsically safe</a>
@@ -526,7 +530,8 @@ function compute(){
     a.Voc=num(sp.kv,NaN);a.Ibf=a.fault.ibf;a.Gap=num(c.gap,NaN);a.t1=num(sp.t1,NaN);a.t2=num(sp.t2,NaN);
     if(!(a.Voc>0))a.flags.push("no supply voltage");
     const ent=sp.iam==="enter";a.ent=ent;
-    if(ent){a.eIa=num(sp.ia,NaN);a.eIamin=num(sp.iamin,NaN);if(!(a.eIa>0))a.flags.push("no arcing current Ia");if(!(a.eIamin>0))a.flags.push("no Ia,min");}
+    if(ent){a.eIa=num(sp.ia,NaN);a.eIamin=num(sp.iamin,NaN);if(!(a.eIa>0))a.flags.push("no arcing current Ia");
+      else if(!(a.eIamin>0)){a.eIamin=a.eIa;a.iaminSub=true;W(`${L}: no Ia,min entered, so Ia ${f2(a.eIa)} kA is used for Ia,min. Enter Ia,min from the study where possible.`);}}
     else if(!(a.Ibf>0))a.flags.push(sp.src==="ibf"?"no Ibf":"supply kVA, kV or Z missing");
     if(!(a.Gap>0))a.flags.push("no conductor gap");
     if(!(a.t1>0))a.flags.push("no arc duration at Ia");
@@ -623,8 +628,12 @@ $("#btnDataClr").addEventListener("click",()=>{if(!confirm("Remove the data file
 /* ================= COMPARTMENT LIST ================= */
 function renderTabs(){$("#ctabs").innerHTML=S.comps.map(c=>{const r=R&&R.rows.find(x=>x.c.id===c.id);
   const t=r&&isFinite(r.peak)?`${f1(r.peak/1000)} kPa`:"–",hot=r&&r.checked&&!r.pass;
-  return `<button type="button" class="ctab" data-sel="${c.id}" aria-pressed="${c.id===S.sel}"><span>${esc(cFull(c))}</span><small class="${hot?"hot":""}">${t}</small></button>`;}).join("");}
-$("#ctabs").addEventListener("click",e=>{const b=e.target.closest("[data-sel]");if(!b)return;S.sel=+b.dataset.sel;renderEditor();update();});
+  return `<div class="crow"><button type="button" class="ctab" data-sel="${c.id}" aria-pressed="${c.id===S.sel}"><span>${esc(cFull(c))}</span><small class="${hot?"hot":""}">${t}</small></button>${S.comps.length>1?`<button type="button" class="cdel" data-cdel="${c.id}" aria-label="Remove ${esc(cFull(c))}">Remove</button>`:""}</div>`;}).join("");}
+$("#ctabs").addEventListener("click",e=>{let b;
+  if((b=e.target.closest("[data-cdel]"))){const c=cById(+b.dataset.cdel);if(!c||!confirm(`Remove ${cFull(c)}?`))return;
+    S.comps=S.comps.filter(x=>x.id!==c.id);S.comps.forEach(x=>{if(+x.same===c.id)x.same="";});
+    S.open=S.open.filter(p=>!p.split("-").map(Number).includes(c.id));if(S.sel===c.id)S.sel=S.comps[0].id;renderEditor();update();return;}
+  if(!(b=e.target.closest("[data-sel]")))return;S.sel=+b.dataset.sel;renderEditor();update();});
 $("#addComp").addEventListener("click",()=>{const id=nextId(S.comps);S.comps.push(newComp(id));S.sel=id;renderEditor();update();});
 
 /* ================= COMPARTMENT EDITOR ================= */
@@ -653,7 +662,7 @@ function renderEditor(){const c=cById(S.sel);if(!c)return;const sp=c.sup,others=
     <label class="f"><span>Arc duration at Ia (ms)</span>${inp('data-s="t1"',sp.t1)}</label>
     <label class="f"><span>Arc duration at Ia,min (ms)</span>${inp('data-s="t2"',sp.t2)}</label>
   </div>
-  <p class="hint">Use Ia and Ia,min from your arc flash study, with the protection clearing time at each. Voc and the gap are still needed for the arc voltage. Use Ia for both if the study gives only one value.</p>`:`
+  <p class="hint">Use Ia and Ia,min from your arc flash study, with the protection clearing time at each. Voc and the gap are still needed for the arc voltage. If Ia,min is left blank, Ia is used for it, but enter Ia,min where possible.</p>`:`
   <div class="seg-wrap">Source<div class="seg">${Object.keys(SRC).map(k=>`<button type="button" data-src="${k}" aria-pressed="${sp.src===k}">${SRC[k]}</button>`).join("")}</div></div>
   <div class="grid4">
     ${sp.src!=="ibf"?`<label class="f">Rating (kVA)${inp('data-s="kva"',sp.kva)}</label>`:""}
@@ -673,6 +682,7 @@ function renderEditor(){const c=cById(S.sel);if(!c)return;const sp=c.sup,others=
   </div>
 
   <div class="subhead">Door</div>
+  <p class="hint">If the compartment has more than one door, enter the worst case: the door with the lowest withstand, i.e. the least fastener force for its area. The check covers the other doors.</p>
   <div class="grid4">
     <label class="f">Door width (mm)${inp('data-c="dW"',c.dW)}</label>
     <label class="f">Door height (mm)${inp('data-c="dH"',c.dH)}</label>
@@ -694,7 +704,7 @@ function renderEditor(){const c=cById(S.sel);if(!c)return;const sp=c.sup,others=
     <td><input data-v="burst" data-id="${v.id}" value="${esc(v.burst)}" inputmode="decimal"></td>
     <td><input data-v="cd" data-id="${v.id}" value="${esc(v.cd)}" inputmode="decimal"></td>
     <td><button type="button" class="xbtn" data-vdel="${v.id}" aria-label="Remove vent">×</button></td></tr>`).join("")}</table></div>`:'<p class="hint">No vents, so this is a closed-volume calculation.</p>'}
-  <div class="addrow"><button class="btn sm" type="button" id="addVent">Add vent</button>${S.comps.length>1?`<button class="btn sm" type="button" id="delComp">Remove ${esc(cLab(c))}</button>`:""}</div>
+  <div class="addrow"><button class="btn sm" type="button" id="addVent">Add vent</button></div>
   <p class="hint">Burst pressure is gauge (0 = always open). Vents in compartments sharing a volume act together.</p>`;
   updEditorOut();}
 function updEditorOut(){const c=cById(S.sel);if(!c)return;const o=k=>$(`#editor [data-out="${k}"]`);
@@ -727,9 +737,7 @@ ed.addEventListener("click",e=>{const c=cById(S.sel);if(!c)return;let b;
   else if((b=e.target.closest("[data-fdel]"))){c.fast=c.fast.filter(f=>f.id!==+b.dataset.fdel);renderEditor();update();}
   else if(e.target.closest("#addVent")){c.vents.push({id:nextId(c.vents),desc:"",area:"",burst:"",cd:"0.6"});renderEditor();update();}
   else if((b=e.target.closest("[data-vdel]"))){c.vents=c.vents.filter(v=>v.id!==+b.dataset.vdel);renderEditor();update();}
-  else if(e.target.closest("#delComp")){if(!confirm(`Remove ${cFull(c)}?`))return;
-    S.comps=S.comps.filter(x=>x.id!==c.id);S.comps.forEach(x=>{if(+x.same===c.id)x.same="";});
-    S.open=S.open.filter(p=>!p.split("-").map(Number).includes(c.id));S.sel=S.comps[0].id;renderEditor();update();}});
+});
 
 /* ================= ASSUMPTIONS ================= */
 function renderAssum(){
@@ -767,7 +775,7 @@ function workComp(c,g,run){const a=run?run.a:null,sp=a?a.sp:c.sup,L=esc(cFull(c)
   if(!a){h+=H(`${L}: arcing current`,"Not calculated","mute");return h;}
   if(a.ent){h+=H(`${L}: arcing current`,"Entered","mute");
     h+=UL([a.supC.id!==c.id?`Supply and arc durations are the same as ${esc(cFull(a.supC))}.`:"",`Arcing currents entered from a study, not calculated here. Voc ${tr(a.Voc)} kV, G ${tr(a.Gap)} mm.`]);
-    h+=EQ("Ia, from study",`${f3(a.arc.ia)} kA`)+EQ("Ia,min, from study",`${f3(a.arc.iamin)} kA`);}
+    h+=EQ("Ia, from study",`${f3(a.arc.ia)} kA`)+(a.iaminSub?EQ("Ia,min = Ia (no Ia,min entered)",`${f3(a.arc.iamin)} kA`)+UL(["No Ia,min entered, so Ia is used. Enter Ia,min from the study where possible."]):EQ("Ia,min, from study",`${f3(a.arc.iamin)} kA`));}
   else{
   h+=H(`${L}: arcing current`,"IEEE 1584-2018","mute");
   if(a.supC.id!==c.id)h+=UL([`Supply and arc durations are the same as ${esc(cFull(a.supC))}.`]);
