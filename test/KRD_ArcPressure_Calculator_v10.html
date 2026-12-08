@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arc Pressure Calculator v9</title>
+<title>Arc Pressure Calculator v10</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%2256 53 508 508%22%3E%3Crect x=%2256.62%22 y=%2253.78%22 width=%22507.117%22 height=%22507.117%22 fill=%22#E3E421%22/%3E%3Cg fill=%22#fff%22%3E%3Cpolygon points=%22238.084 529.72 155.219 446.854 237.891 364.18 194.796 364.18 118.271 440.704 118.271 364.18 87.796 364.18 87.796 482.802 118.101 452.833 194.989 529.72 238.084 529.72%22/%3E%3Cpath d=%22M387.531,529.409l-44.055-56.629c22.844-1.497,40.962-19.557,40.962-41.602v-25.028c0-23.021-19.745-41.751-44.013-41.751h-91.827v30.475h91.827c7.464,0,13.538,5.059,13.538,11.276v25.028c0,6.217-6.074,11.274-13.538,11.274h-91.827v30.475h55.211l43.941,56.482h39.78Z%22/%3E%3Cpath d=%22M462.739,364.464h-64.437v30.929h64.437c21.444,0,38.891,17.448,38.891,38.891v25.34c0,21.444-17.448,38.891-38.891,38.891h-64.437v30.929h64.437c38.499,0,69.82-31.321,69.82-69.82v-25.34c0-38.499-31.321-69.82-69.82-69.82Z%22/%3E%3C/g%3E%3C/svg%3E">
 <style>
 :root{
@@ -269,7 +269,7 @@ table.bal tr.limrow td:last-child{box-shadow:inset -4px 0 0 var(--bar)}
     <div class="brand"><div class="brand-logo" id="brandLogo"></div><b>Calculators</b></div>
     <nav class="nav-group" aria-label="Calculators">
       <div class="nav-title">Calculators</div>
-      <a class="nav-btn" aria-current="page" href="KRD_ArcPressure_Calculator_v9.html">Arc pressure</a>
+      <a class="nav-btn" aria-current="page" href="KRD_ArcPressure_Calculator_v10.html">Arc pressure</a>
       <a class="nav-btn" href="KRD_Cable_Sizing_Calculator_v16.html">Cable sizing</a>
       <a class="nav-btn" href="../enclosure-heat.html">Enclosure heat</a>
       <a class="nav-btn" href="KRD_IS_Calculator_v2.html">Intrinsically safe</a>
@@ -443,8 +443,9 @@ function clean(){
     if(!CFGS.includes(c.cfg))c.cfg="VCB";
     const hadIam=c.sup&&typeof c.sup==="object"&&"iam" in c.sup;c.sup=Object.assign(newSup(),c.sup&&typeof c.sup==="object"?c.sup:{});if(!hadIam&&c.sup.kv!=="")c.sup.iam="calc";if(!IAM[c.sup.iam])c.sup.iam="enter";Object.keys(c.sup).forEach(k=>c.sup[k]=str(c.sup[k]));if(!SRC[c.sup.src])c.sup.src="tx";
     if(!Array.isArray(c.fast))c.fast=[];c.fast.forEach((f,i)=>{f.id=+f.id||i+1;if(!FT[f.t])f.t="other";["qty","desc","kn"].forEach(k=>f[k]=str(f[k]));});
-    if(!Array.isArray(c.vents))c.vents=[];c.vents.forEach((v,i)=>{v.id=+v.id||i+1;["desc","area","burst","cd"].forEach(k=>v[k]=str(v[k]));});});
+    if(!Array.isArray(c.vents))c.vents=[];c.vents.forEach((v,i)=>{v.id=+v.id||i+1;["desc","area","burst","cd","to"].forEach(k=>v[k]=str(v[k]));});});
   const ids=S.comps.map(c=>c.id);
+  S.comps.forEach(c=>c.vents.forEach(v=>{if(v.to!==""&&(!ids.includes(+v.to)||+v.to===c.id))v.to="";}));
   S.comps.forEach(c=>{if(c.same!==""&&(!ids.includes(+c.same)||+c.same===c.id))c.same="";});
   if(!Array.isArray(S.open))S.open=[];
   S.open=Array.from(new Set(S.open.map(String))).filter(p=>{const [a,b]=p.split("-").map(Number);return a!==b&&ids.includes(a)&&ids.includes(b);});
@@ -511,24 +512,29 @@ function arcing(cfg,Voc,Ibf,G){const C=D.configs[cfg],o={};
 const arcV=(IaA,G,VllV)=>1.757*0.821*Math.pow(IaA,0.1457)*Math.pow(G,0.2476)*Math.pow(VllV,0.4166);
 
 /* pressure rise: closed volume, or explicit time step with orifice venting */
-function pressure(Pw,tMs,g,G){const kp=G.kp,ga=G.ga,pa=G.pa,t=tMs/1000,V=g.V;
-  const closed=(ga-1)*kp*Pw*t/V;
-  const vents=g.vents;
-  if(!vents.length)return {peak:closed,tPeak:tMs,closed,vented:false,opened:[]};
-  const T0=G.T0,cr=Math.pow(2/(ga+1),ga/(ga-1)),chk=Math.pow(2/(ga+1),(ga+1)/(ga-1));
-  let p=pa,m=p/(RGAS*T0)*V,U=p*V/(ga-1),peak=0,tPeak=0;
-  const open=vents.map(v=>v.burst<=0?0:null);
-  const n=Math.max(1,Math.round(t/DT)),dt=t/n,qin=kp*Pw*dt;
-  for(let i=1;i<=n;i++){U+=qin;p=(ga-1)*U/V;
-    const tt=i*dt;
-    vents.forEach((v,j)=>{if(open[j]==null&&p-pa>=v.burst)open[j]=tt*1000;});
-    let mdot=0;const rho=m/V;
-    if(p>pa)vents.forEach((v,j)=>{if(open[j]==null)return;const r=pa/p;
-      mdot+=r<=cr?v.cd*v.a*Math.sqrt(ga*rho*p*chk):v.cd*v.a*Math.sqrt(2*rho*p*ga/(ga-1)*(Math.pow(r,2/ga)-Math.pow(r,(ga+1)/ga)));});
-    if(mdot>0){const dm=Math.min(mdot*dt,0.5*m),h=ga/(ga-1)*p/rho;U-=h*dm;m-=dm;p=(ga-1)*U/V;}
-    if(p-pa>peak){peak=p-pa;tPeak=tt*1000;}}
-  return {peak,tPeak,closed,vented:true,opened:vents.map((v,j)=>open[j])};}
-
+/* network of gas volumes joined by vents; arc energy into node arcN; vents to:-1 discharge outside */
+function netSim(nodes,links,arcN,Pw,tMs,G){const {kp,ga,pa,T0}=G,t=tMs/1000;
+  const closed=(ga-1)*kp*Pw*t/nodes[arcN].V;
+  if(!links.length)return {closed,vented:false,opened:[],nodes:nodes.map((n,k)=>k===arcN?{peak:closed,tPeak:tMs}:{peak:0,tPeak:0}),peak:closed,tPeak:tMs};
+  const cr=Math.pow(2/(ga+1),ga/(ga-1)),chk=Math.pow(2/(ga+1),(ga+1)/(ga-1));
+  const st=nodes.map(n=>({V:n.V,m:pa/(RGAS*T0)*n.V,U:pa*n.V/(ga-1),p:pa,peak:0,tPeak:0}));
+  const open=links.map(l=>l.burst<=0?0:null);
+  const n=Math.max(1,Math.round(t/DT)),dt=t/n,qin=kp*Pw*dt,iMax=n+Math.round(0.5/dt);
+  let prev=st.map(x=>x.p);
+  for(let i=1;i<=iMax;i++){const tt=i*dt;
+    if(i<=n){const x=st[arcN];x.U+=qin;x.p=(ga-1)*x.U/x.V;}
+    const pOf=k=>k<0?pa:st[k].p;
+    links.forEach((l,j)=>{if(open[j]==null&&Math.abs(pOf(l.from)-pOf(l.to))>=l.burst)open[j]=tt*1000;});
+    const dM=st.map(()=>0),dU=st.map(()=>0);
+    links.forEach((l,j)=>{if(open[j]==null)return;const p1=pOf(l.from),p2=pOf(l.to);if(Math.abs(p1-p2)<1e-6)return;
+      const up=p1>p2?l.from:l.to,dn=p1>p2?l.to:l.from;if(up<0)return;
+      const pu=Math.max(p1,p2),pd=Math.min(p1,p2),x=st[up],rho=x.m/x.V,r=pd/pu;
+      const md=r<=cr?l.cd*l.a*Math.sqrt(ga*rho*pu*chk):l.cd*l.a*Math.sqrt(2*rho*pu*ga/(ga-1)*(Math.pow(r,2/ga)-Math.pow(r,(ga+1)/ga)));
+      const dm=Math.min(md*dt,0.25*x.m),h=ga/(ga-1)*pu/rho;dM[up]-=dm;dU[up]-=h*dm;if(dn>=0){dM[dn]+=dm;dU[dn]+=h*dm;}});
+    st.forEach((x,k)=>{x.m+=dM[k];x.U+=dU[k];x.p=(ga-1)*x.U/x.V;if(x.p-pa>x.peak*1.001+1){x.peak=x.p-pa;x.tPeak=tt*1000;}});
+    if(i>n&&st.every((x,k)=>x.p<=prev[k]+1e-6))break;
+    prev=st.map(x=>x.p);}
+  return {closed,vented:true,opened:open,nodes:st.map(x=>({peak:x.peak,tPeak:x.tPeak})),peak:st[arcN].peak,tPeak:st[arcN].tPeak};}
 function groups(){const par={};S.comps.forEach(c=>par[c.id]=c.id);
   const f=x=>par[x]===x?x:(par[x]=f(par[x]));
   S.open.forEach(p=>{const [a,b]=p.split("-").map(Number);if(par[a]!=null&&par[b]!=null)par[f(a)]=f(b);});
@@ -581,19 +587,33 @@ function compute(){
         a.va1=arcV(a.arc.ia*1000,a.Gap,a.Voc*1000);a.va2=arcV(a.arc.iamin*1000,a.Gap,a.Voc*1000);
         a.p1=a.arc.ia*1000*a.va1;a.p2=a.arc.iamin*1000*a.va2;}}});
   /* per gas volume: run each compartment's arc, both scenarios */
-  groups().forEach((cs,gi)=>{const g={cs,V:cs.reduce((s,c)=>s+volOf(c),0),vents:[],bad:[],runs:[]};
-    cs.forEach(c=>c.vents.forEach(v=>{const a=num(v.area,NaN),b=num(v.burst,NaN),cd=num(v.cd,NaN);
-      if(a>0&&b>=0&&cd>0&&cd<=1)g.vents.push({c,v,a,burst:b*1000,cd});else g.bad.push({c,v});}));
+  const GS=groups(),gOf={};GS.forEach((cs,gi)=>cs.forEach(c=>gOf[c.id]=gi));
+  GS.forEach((cs,gi)=>{const g={cs,gi,V:cs.reduce((s,c)=>s+volOf(c),0),vents:[],bad:[],runs:[],ext:[],inflow:[]};
+    cs.forEach(c=>c.vents.forEach(v=>{const a=num(v.area,NaN),b=num(v.burst,NaN),cd=num(v.cd,NaN),tg=v.to===""?-1:gOf[+v.to];
+      if(tg===gi){W(`${cFull(c)}: vent "${v.desc||"vent"}" discharges into ${cFull(cById(+v.to))}, which it's already open to. It's ignored.`);return;}
+      if(a>0&&b>=0&&cd>0&&cd<=1)g.vents.push({c,v,a,burst:b*1000,cd,tg:tg==null?-1:tg,toC:tg>=0?cById(+v.to):null});else g.bad.push({c,v});}));
     g.label=cs.length>1?cs.map(cLab).join(" + "):cLab(cs[0]);
     cs.forEach(c=>{if(!fillOK(c))W(`${cFull(c)}: equipment fill must be from 0 to under 100 %. Not calculated.`);});
     if(!(g.V>0))W(`${g.label}: free volume is 0 or not valid. Check the size and equipment fill.`);
     g.bad.forEach(x=>W(`${cFull(x.c)}: vent "${x.v.desc||"vent"}" needs an area above 0, a burst pressure of 0 or more and Cd between 0 and 1. It's ignored.`));
-    if(g.V>0)cs.forEach(c=>{const a=A[c.id];if(!a.ok)return;
-      const r1=pressure(a.p1,a.t1,g,G),r2=pressure(a.p2,a.t2,g,G);
-      const gov=r2.peak>r1.peak?2:1;g.runs.push({c,a,r1,r2,gov,peak:Math.max(r1.peak,r2.peak)});});
-    g.run=g.runs.slice().sort((x,y)=>y.peak-x.peak)[0]||null;
-    g.peak=g.run?g.run.peak:NaN;
-    out.groups.push(g);
+    out.groups.push(g);});
+  /* connected volumes (vents between them) */
+  const OG=out.groups,cpar=OG.map((g,i)=>i),cf=x=>cpar[x]===x?x:(cpar[x]=cf(cpar[x]));
+  OG.forEach(g=>g.vents.forEach(v=>{if(v.tg>=0){cpar[cf(g.gi)]=cf(v.tg);OG[v.tg].inflow.push({from:g,v});}}));
+  OG.forEach(g=>{g.comp=OG.filter(h=>cf(h.gi)===cf(g.gi));});
+  OG.forEach(g=>{if(!(g.V>0))return;
+    const comp=g.comp.filter(h=>h.V>0),idx=h=>comp.indexOf(h),nodes=comp.map(h=>({V:h.V})),links=[];
+    comp.forEach(h=>h.vents.forEach(v=>{const to=v.tg<0?-1:idx(OG[v.tg]);if(v.tg>=0&&to<0)return;links.push({from:idx(h),to,a:v.a,cd:v.cd,burst:v.burst,v,g:h});}));
+    g.links=links;g.nodesG=comp;
+    g.cs.forEach(c=>{const a=A[c.id];if(!a.ok)return;
+      const r1=netSim(nodes,links,idx(g),a.p1,a.t1,G),r2=netSim(nodes,links,idx(g),a.p2,a.t2,G);
+      const gov=r2.peak>r1.peak?2:1;g.runs.push({c,a,r1,r2,gov,peak:Math.max(r1.peak,r2.peak),g});});});
+  OG.forEach(g=>{let best=null;
+    g.runs.forEach(r=>{if(!best||r.peak>best.peak)best={run:r,peak:r.peak,lv:r.gov,own:true};});
+    g.comp.forEach(h=>{if(h===g||!h.nodesG)return;const k=h.nodesG.indexOf(g);if(k<0)return;
+      h.runs.forEach(r=>{[[r.r1,1],[r.r2,2]].forEach(([x,lv])=>{const pk=x.nodes[k].peak;if(pk>0)g.ext.push({run:r,lv,peak:pk,tPeak:x.nodes[k].tPeak});if(!best||pk>best.peak)best={run:r,peak:pk,lv,own:false};});});});
+    g.best=best;g.run=best?best.run:null;g.peak=best?best.peak:NaN;});
+  OG.forEach(g=>{const cs=g.cs;
     cs.forEach(c=>{const a=A[c.id];
       const F=c.fast.reduce((s,f)=>s+Math.max(0,num(f.qty,0))*Math.max(0,num(f.kn,0))*1000,0);
       const Ad=Math.max(0,num(c.dW))*Math.max(0,num(c.dH))/1e6;
@@ -605,7 +625,7 @@ function compute(){
       if(!ew)I(`${cFull(c)}: ${c.eMode==="ent"?"no enclosure withstand entered":"enclosure panel inputs not complete"}, so the enclosure isn't checked.`);
       const opts=[];if(Ad>0)opts.push([Pd,"door"]);if(ew)opts.push([Pe,"enclosure"]);
       const gv=opts.sort((x,y)=>x[0]-y[0])[0]||[NaN,""];
-      const bl=c.basis==="rupture"?"rupture":"deform",row={c,a,g,F,Ad,Pf,dp,Pd,ew,Pe,Pw:gv[0],govBy:gv[1]+((gv[1]==="door"&&dp&&dp.q<=Pf)||(gv[1]==="enclosure"&&ew&&!ew.ent)?", "+bl:""),peak:g.peak};
+      const bl=c.basis==="rupture"?"rupture":"deform",row={c,a,g,peakFrom:g.best&&!g.best.own?g.best.run.c:null,F,Ad,Pf,dp,Pd,ew,Pe,Pw:gv[0],govBy:gv[1]+((gv[1]==="door"&&dp&&dp.q<=Pf)||(gv[1]==="enclosure"&&ew&&!ew.ent)?", "+bl:""),peak:g.peak};
       row.checked=opts.length>0&&isFinite(g.peak);
       row.pass=row.checked&&row.Pw>0&&g.peak<=row.Pw;
       row.margin=row.checked&&row.Pw>0?(row.Pw-g.peak)/row.Pw:(row.checked?-Infinity:NaN);
@@ -657,12 +677,13 @@ function renderTabs(){$("#ctabs").innerHTML=S.comps.map(c=>{const r=R&&R.rows.fi
   return `<div class="crow"><button type="button" class="ctab" data-sel="${c.id}" aria-pressed="${c.id===S.sel}"><span>${esc(cFull(c))}</span><small class="${hot?"hot":""}">${t}</small></button>${S.comps.length>1?`<button type="button" class="cdel" data-cdel="${c.id}" aria-label="Remove ${esc(cFull(c))}">Remove</button>`:""}</div>`;}).join("");}
 $("#ctabs").addEventListener("click",e=>{let b;
   if((b=e.target.closest("[data-cdel]"))){const c=cById(+b.dataset.cdel);if(!c||!confirm(`Remove ${cFull(c)}?`))return;
-    S.comps=S.comps.filter(x=>x.id!==c.id);S.comps.forEach(x=>{if(+x.same===c.id)x.same="";});
+    S.comps=S.comps.filter(x=>x.id!==c.id);S.comps.forEach(x=>{if(+x.same===c.id)x.same="";x.vents.forEach(v=>{if(v.to===String(c.id))v.to="";});});
     S.open=S.open.filter(p=>!p.split("-").map(Number).includes(c.id));if(S.sel===c.id)S.sel=S.comps[0].id;renderEditor();update();return;}
   if(!(b=e.target.closest("[data-sel]")))return;S.sel=+b.dataset.sel;renderEditor();update();});
 $("#addComp").addEventListener("click",()=>{const id=nextId(S.comps);S.comps.push(newComp(id));S.sel=id;renderEditor();update();});
 
 /* ================= COMPARTMENT EDITOR ================= */
+const ventTargets=c=>{const g=groups().find(x=>x.includes(c))||[c];return S.comps.filter(o=>!g.includes(o));};
 const matSel=(k,v)=>`<select data-c="${k}">${Object.keys(MAT).map(m=>`<option value="${m}"${m===v?" selected":""}>${MAT[m][0]}</option>`).join("")}</select>`;
 const inp=(attr,val,extra="")=>`<input ${attr} value="${esc(val)}" inputmode="decimal"${extra}>`;
 function renderEditor(){const c=cById(S.sel);if(!c)return;const sp=c.sup,others=S.comps.filter(x=>x.id!==c.id);
@@ -756,14 +777,15 @@ function renderEditor(){const c=cById(S.sel);if(!c)return;const sp=c.sup,others=
   <p class="hint">${rup?"Largest unsupported panel of the compartment walls. Edge joint strength is what holds the panel edge per metre: fastener or weld failure force ÷ pitch, e.g. a 3 kN nutsert every 150 mm = 20 kN/m. UTS and strain fill from the material (typical values); replace them with datasheet values. Leave edge joint strength blank and the enclosure isn't checked.":"Largest unsupported panel of the compartment walls, edges simply supported. Gives the pressure at first yield (the panel stops staying flat), not burst. Leave blank to skip the check."}</p>`}
 
   <div class="subhead">Blast vents</div>
-  ${c.vents.length?`<div class="table-wrap"><table class="items slim"><tr><th>Description</th><th style="width:120px">Area (m²)</th><th style="width:140px">Burst pressure (kPa)</th><th style="width:90px">Cd</th><th style="width:40px"></th></tr>
+  ${c.vents.length?`<div class="table-wrap"><table class="items slim"><tr><th>Description</th><th style="width:170px">Discharges to</th><th style="width:120px">Area (m²)</th><th style="width:140px">Burst pressure (kPa)</th><th style="width:90px">Cd</th><th style="width:40px"></th></tr>
     ${c.vents.map(v=>`<tr><td><input data-v="desc" data-id="${v.id}" value="${esc(v.desc)}"></td>
+    <td><select data-v="to" data-id="${v.id}"><option value="">Outside</option>${ventTargets(c).map(o=>`<option value="${o.id}"${v.to===String(o.id)?" selected":""}>${esc(cFull(o))}</option>`).join("")}</select></td>
     <td><input data-v="area" data-id="${v.id}" value="${esc(v.area)}" inputmode="decimal"></td>
     <td><input data-v="burst" data-id="${v.id}" value="${esc(v.burst)}" inputmode="decimal"></td>
     <td><input data-v="cd" data-id="${v.id}" value="${esc(v.cd)}" inputmode="decimal"></td>
     <td><button type="button" class="xbtn" data-vdel="${v.id}" aria-label="Remove vent">×</button></td></tr>`).join("")}</table></div>`:'<p class="hint">No vents, so this is a closed-volume calculation.</p>'}
   <div class="addrow"><button class="btn sm" type="button" id="addVent">Add vent</button></div>
-  <p class="hint">Burst pressure is gauge (0 = always open). Vents in compartments sharing a volume act together.</p>`;
+  <p class="hint">Discharges to: Outside, or another compartment (an opening, flap or burst panel into it). Burst pressure is the pressure difference across the vent (0 = always open). Vents in compartments sharing a volume act together.</p>`;
   updEditorOut();}
 function updEditorOut(){const c=cById(S.sel);if(!c)return;const o=k=>$(`#editor [data-out="${k}"]`);
   if(o("vol"))o("vol").textContent=fillOK(c)?f3(volOf(c)):"Fill not valid";
@@ -824,9 +846,9 @@ function renderResults(){const A=$("#answer"),chk=R.rows.filter(r=>r.checked);
   else{const L=R.lim,fail=R.fails.length;
     A.innerHTML=`<div><div class="k">Withstand${chk.length<R.rows.length?` (${chk.length} of ${R.rows.length} checked)`:""}</div><div class="v"><b>${fail?"Fail":"Pass"}</b> &middot; margin ${pct(L.margin)}</div></div><div class="gov">${fail?"Worst":"Least margin"}<br><b>${esc(cFull(L.c))}</b><br>${kPa(L.peak)} vs ${kPa(L.Pw)} kPa (${L.govBy})</div>`;}
   $("#resTable").innerHTML=`<table class="bal"><thead><tr><th>Compartment</th><th>Ia (kA)</th><th>Peak ΔP (kPa)</th><th>Withstand (kPa)</th><th>Status</th></tr></thead><tbody>${R.rows.map(r=>{
-    const sub=(r.g.cs.length>1?`shared ${r.g.label}, `:"")+(r.g.vents.length?"vented":"closed volume");
+    const sub=(r.g.cs.length>1?`shared ${r.g.label}, `:"")+(r.g.vents.length||r.g.inflow.length?"vented":"closed volume");
     const st=!r.checked?'<span class="na">–</span>':r.pass?'<span class="tag pass">Pass</span>':'<span class="tag fail">Fail</span>';
-    return `<tr class="${R.lim&&r===R.lim?"limrow":""}"><td>${esc(cFull(r.c))}<small>${esc(sub)}</small></td><td>${r.a.ok?f2(r.a.arc.ia):"–"}</td><td class="${r.checked&&!r.pass?"bad":""}">${kPa(r.peak)}</td><td>${kPa(r.Pw)}${r.govBy?`<small>${r.govBy}</small>`:""}${r.checked?`<small>margin ${pct(r.margin)}</small>`:""}</td><td>${st}</td></tr>`;}).join("")}</tbody></table>`;
+    return `<tr class="${R.lim&&r===R.lim?"limrow":""}"><td>${esc(cFull(r.c))}<small>${esc(sub)}</small></td><td>${r.a.ok?f2(r.a.arc.ia):"–"}</td><td class="${r.checked&&!r.pass?"bad":""}">${kPa(r.peak)}${r.peakFrom?`<small>arc in ${esc(cLab(r.peakFrom))}</small>`:""}</td><td>${kPa(r.Pw)}${r.govBy?`<small>${r.govBy}</small>`:""}${r.checked?`<small>margin ${pct(r.margin)}</small>`:""}</td><td>${st}</td></tr>`;}).join("")}</tbody></table>`;
   const notes=R.notes.slice();
   R.fails.slice().reverse().forEach(r=>notes.unshift(["warn",`${cFull(r.c)}: peak ΔP ${kPa(r.peak)} kPa is above the ${r.govBy} withstand of ${kPa(r.Pw)} kPa. ${r.govBy.startsWith("door")?"Add vent area, add fasteners or strengthen the door.":"Add vent area or strengthen the enclosure."}`]));
   $("#notes").innerHTML=notes.map(n=>`<p class="${n[0]==="warn"?"warnnote":"infonote"}">${esc(n[1])}</p>`).join("");
@@ -875,17 +897,21 @@ function workGroup(g){const multi=g.cs.length>1,L=esc(g.label),Gp=R.G;let h="";c
   g.cs.forEach(c=>{const r=g.runs.find(x=>x.c===c);const k=r?arcKey(r):null;
     if(k&&seen[k]){h+=H(`${esc(cFull(c))}: arcing current`,"","");h+=UL([`Same supply, electrode configuration and gap as ${esc(cFull(seen[k]))}, so the same arcing current and arc energy.`]);return;}
     if(k){seen[k]=c;runs.push(r);}h+=workComp(c,g,r);});
-  h+=H(`${L}: pressure rise`,g.run?(g.vents.length?"Vented":"Closed volume"):"Not calculated","mute");
+  const ventTo=v=>v.tg<0?"Outside":esc(v.toC?cFull(v.toC):"");
+  h+=H(`${L}: pressure rise`,g.run?(g.vents.length||g.inflow.length?"Vented":"Closed volume"):"Not calculated","mute");
   if(multi)h+=UL([`${g.cs.map(c=>esc(cFull(c))).join(", ")} are open to each other, so they share one gas volume and every arc in them is checked.`]);
   h+=EQ(`V = ${g.cs.map(volTxt).join(" + ")}`,isFinite(g.V)?`${f3(g.V)} m³`:"–");
-  if(g.vents.length)h+=`<table class="ft"><tr><th>Vent</th><th>Area × Cd</th><th>Burst</th></tr>${g.vents.map(v=>`<tr><td>${esc(v.v.desc||"Vent")}${multi?` <span class="sub">(${esc(cLab(v.c))})</span>`:""}</td><td>${tr(v.a)} m² × ${tr(v.cd)}</td><td>${tr(v.burst/1000)} kPa</td></tr>`).join("")}</table>`;
+  if(g.vents.length)h+=`<table class="ft"><tr><th>Vent</th><th>To</th><th>Area × Cd</th><th>Burst</th></tr>${g.vents.map(v=>`<tr><td>${esc(v.v.desc||"Vent")}${multi?` <span class="sub">(${esc(cLab(v.c))})</span>`:""}</td><td>${ventTo(v)}</td><td>${tr(v.a)} m² × ${tr(v.cd)}</td><td>${tr(v.burst/1000)} kPa</td></tr>`).join("")}</table>`;
+  if(g.inflow.length)h+=UL(g.inflow.map(x=>`Vented into from ${esc(cFull(x.v.c))}: "${esc(x.v.v.desc||"vent")}", ${tr(x.v.a)} m² × ${tr(x.v.cd)}.`));
   runs.forEach(r=>{const a=r.a,arcIn=multi?` in ${esc(cLab(r.c))}`:"";
     [[r.r1,"Ia",a.p1,a.t1],[r.r2,"Ia,min",a.p2,a.t2]].forEach(([x,l,P,t],i)=>{
       h+=EQ(`Closed ΔP, arc at ${l}${arcIn} = (γ − 1) × kp × E ÷ V = (${tr(Gp.ga)} − 1) × ${tr(Gp.kp)} × ${f1(P*t/1e6)} kJ ÷ ${f3(g.V)} m³`,`${kPa(x.closed)} kPa`);
-      if(x.vented){const op=x.opened.map((t0,j)=>t0==null?`${esc(g.vents[j].v.desc||"vent "+(j+1))} didn't open`:`${esc(g.vents[j].v.desc||"vent "+(j+1))} opened at ${f1(t0)} ms`).join(", ");
-        h+=EQ(`Vented peak ΔP, arc at ${l}${arcIn}, Δt ${DT*1000} ms <br><span class="sub">${op}</span>`,`${kPa(x.peak)} kPa at ${f1(x.tPeak)} ms`);}});});
-  if(g.run)h+=`<table class="ft"><tr class="gov"><td>Peak ΔP for this volume: arc in ${esc(cLab(g.run.c))} at ${g.run.gov===1?"Ia":"Ia,min"}</td><td>${kPa(g.peak)} kPa</td></tr></table>`;
-  if(g.vents.length)h+=UL([`Vented model: dU = kp × P<sub>arc</sub> × Δt − h × ṁ × Δt, p = (γ − 1) U ÷ V, h = γ ÷ (γ − 1) × p ÷ ρ. Ambient ${tr(num(S.Ta,40))} °C, ${tr(Gp.pa/1000)} kPa absolute, air R = ${RGAS} J/kg·K.`,
+      if(x.vented){const op=x.opened.map((t0,j)=>{const lk=g.links[j],nm=esc(lk.v.v.desc||"vent "+(j+1))+(g.links.some(q=>q.g!==g)?` (${esc(cLab(lk.v.c))})`:"");return t0==null?`${nm} didn't open`:`${nm} opened at ${f1(t0)} ms`;}).join(", ");
+        if(g.nodesG.length>1)h+=`<table class="ft"><tr><th>Arc at ${l}${arcIn || " in "+esc(cLab(r.c))}, ${tr(t)} ms</th><th>Peak ΔP</th><th>At</th></tr>${g.nodesG.map((hg,k)=>`<tr><td>${esc(hg.label)}</td><td>${kPa(x.nodes[k].peak)} kPa</td><td>${f1(x.nodes[k].tPeak)} ms</td></tr>`).join("")}</table><p class="sub" style="margin:0 0 6px;font-size:12px">${op}</p>`;
+        else h+=EQ(`Vented peak ΔP, arc at ${l}${arcIn}, Δt ${DT*1000} ms <br><span class="sub">${op}</span>`,`${kPa(x.peak)} kPa at ${f1(x.tPeak)} ms`);}});});
+  g.ext.filter(e=>e.peak>0).forEach(e=>{h+=EQ(`Peak ΔP here from arc in ${esc(cFull(e.run.c))} at ${e.lv===1?"Ia":"Ia,min"} (vented in, see ${esc(e.run.g.label)})`,`${kPa(e.peak)} kPa at ${f1(e.tPeak)} ms`);});
+  if(g.run)h+=`<table class="ft"><tr class="gov"><td>Peak ΔP for this volume: arc in ${esc(cLab(g.run.c))} at ${g.best.lv===1?"Ia":"Ia,min"}</td><td>${kPa(g.peak)} kPa</td></tr></table>`;
+  if(g.vents.length||g.inflow.length)h+=UL([g.nodesG&&g.nodesG.length>1||g.inflow.length?"Connected volumes: arc energy goes into the arc's own volume. Gas flows through each open vent from the higher to the lower pressure, with the same orifice equations. Time-stepping continues after the arc until every pressure is falling (up to 500 ms), so the downstream peak is caught.":"",`Vented model: dU = kp × P<sub>arc</sub> × Δt − h × ṁ × Δt, p = (γ − 1) U ÷ V, h = γ ÷ (γ − 1) × p ÷ ρ. Ambient ${tr(num(S.Ta,40))} °C, ${tr(Gp.pa/1000)} kPa absolute, air R = ${RGAS} J/kg·K.`,
     "Vent flow ṁ = Cd × A × √(γ ρ p (2 ÷ (γ + 1))^((γ + 1) ÷ (γ − 1))) when choked (p<sub>a</sub> ÷ p ≤ 0.528), otherwise Cd × A × √(2 ρ p γ ÷ (γ − 1) × (r^(2/γ) − r^((γ + 1)/γ))), r = p<sub>a</sub> ÷ p."]);
   g.cs.forEach(c=>{const row=R.rows.find(x=>x.c===c);if(!row)return;h+=workDoor(c,row)+workEnc(c,row);});
   return h;}
@@ -985,7 +1011,7 @@ function buildReport(showWork){R=compute();renderResults();
       ["Enclosure",(()=>{const ew=encW(c);return !ew?"Not checked":ew.ent?`Withstand ${kPa(ew.q)} kPa, entered`:`${tr(num(c.eT))} mm ${panelTxt(c,"e")}, largest panel ${tr(num(c.eA))} × ${tr(num(c.eB))} mm${ew.rup?`, edge joints ${tr(ew.J)} kN/m`:""}`;})()],
       ["Withstand basis",c.basis==="rupture"?"Rupture (bulge allowed, sheet and joints hold)":"Deform (first yield)"]].map(k=>`<div><span>${esc(k[0])}</span><b>${esc(k[1])}</b></div>`).join("")}</div>
     ${c.fast.length?`<table class="r-items"><tr><th>Fastener</th><th>Description</th><th class="n">Qty</th><th class="n">kN each</th></tr>${c.fast.map(f=>`<tr><td>${FT[f.t]}</td><td>${esc(f.desc)}</td><td class="n">${tr(num(f.qty,0))}</td><td class="n">${tr(num(f.kn,0))}</td></tr>`).join("")}</table>`:""}
-    ${c.vents.length?`<table class="r-items"><tr><th>Vent</th><th class="n">Area (m²)</th><th class="n">Burst (kPa)</th><th class="n">Cd</th></tr>${c.vents.map(v=>`<tr><td>${esc(v.desc)}</td><td class="n">${esc(v.area)}</td><td class="n">${esc(v.burst)}</td><td class="n">${esc(v.cd)}</td></tr>`).join("")}</table>`:""}`;}).join("");
+    ${c.vents.length?`<table class="r-items"><tr><th>Vent</th><th>To</th><th class="n">Area (m²)</th><th class="n">Burst (kPa)</th><th class="n">Cd</th></tr>${c.vents.map(v=>`<tr><td>${esc(v.desc)}</td><td>${v.to?esc(cFull(cById(+v.to)||{id:"",name:""})):"Outside"}</td><td class="n">${esc(v.area)}</td><td class="n">${esc(v.burst)}</td><td class="n">${esc(v.cd)}</td></tr>`).join("")}</table>`:""}`;}).join("");
   $("#report").innerHTML=`<table class="r-page"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td>
   <div class="r-block"><div class="r-logo">${reportLogo()?`<img src="${reportLogo()}" alt="">`:""}</div>
    <div><div class="r-title"><small>Arc pressure calculation</small><b>${esc(S.name)}</b></div>
