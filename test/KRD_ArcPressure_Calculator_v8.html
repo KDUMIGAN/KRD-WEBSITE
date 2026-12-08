@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arc Pressure Calculator v7</title>
+<title>Arc Pressure Calculator v8</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%2256 53 508 508%22%3E%3Crect x=%2256.62%22 y=%2253.78%22 width=%22507.117%22 height=%22507.117%22 fill=%22#E3E421%22/%3E%3Cg fill=%22#fff%22%3E%3Cpolygon points=%22238.084 529.72 155.219 446.854 237.891 364.18 194.796 364.18 118.271 440.704 118.271 364.18 87.796 364.18 87.796 482.802 118.101 452.833 194.989 529.72 238.084 529.72%22/%3E%3Cpath d=%22M387.531,529.409l-44.055-56.629c22.844-1.497,40.962-19.557,40.962-41.602v-25.028c0-23.021-19.745-41.751-44.013-41.751h-91.827v30.475h91.827c7.464,0,13.538,5.059,13.538,11.276v25.028c0,6.217-6.074,11.274-13.538,11.274h-91.827v30.475h55.211l43.941,56.482h39.78Z%22/%3E%3Cpath d=%22M462.739,364.464h-64.437v30.929h64.437c21.444,0,38.891,17.448,38.891,38.891v25.34c0,21.444-17.448,38.891-38.891,38.891h-64.437v30.929h64.437c38.499,0,69.82-31.321,69.82-69.82v-25.34c0-38.499-31.321-69.82-69.82-69.82Z%22/%3E%3C/g%3E%3C/svg%3E">
 <style>
 :root{
@@ -269,7 +269,7 @@ table.bal tr.limrow td:last-child{box-shadow:inset -4px 0 0 var(--bar)}
     <div class="brand"><div class="brand-logo" id="brandLogo"></div><b>Calculators</b></div>
     <nav class="nav-group" aria-label="Calculators">
       <div class="nav-title">Calculators</div>
-      <a class="nav-btn" aria-current="page" href="KRD_ArcPressure_Calculator_v7.html">Arc pressure</a>
+      <a class="nav-btn" aria-current="page" href="KRD_ArcPressure_Calculator_v8.html">Arc pressure</a>
       <a class="nav-btn" href="KRD_Cable_Sizing_Calculator_v16.html">Cable sizing</a>
       <a class="nav-btn" href="../enclosure-heat.html">Enclosure heat</a>
       <a class="nav-btn" href="KRD_IS_Calculator_v2.html">Intrinsically safe</a>
@@ -326,7 +326,7 @@ table.bal tr.limrow td:last-child{box-shadow:inset -4px 0 0 var(--bar)}
       <div class="results" aria-live="polite">
         <div class="panel">
           <div class="answer" id="answer"></div>
-          <div class="panel-head"><h2>Compartments</h2><span class="hint">Peak ΔP vs door withstand</span></div>
+          <div class="panel-head"><h2>Compartments</h2><span class="hint">Peak ΔP vs lower of door and enclosure</span></div>
           <div class="table-wrap" id="resTable"></div>
           <div class="notes" id="notes"></div>
         </div>
@@ -428,7 +428,7 @@ const cfgOK=k=>!!(D&&D.configs&&D.configs[k]&&!validateData({type:DATA_TYPE,conf
 /* ================= STATE ================= */
 const newSup=()=>({iam:"enter",src:"tx",kva:"",kv:"",z:"",ibf:"",fac:"1",ia:"",iamin:"",t1:"",t2:""});
 const IAM={enter:"Enter from study",calc:"Calculate (IEEE 1584)"};
-const newComp=(id,name)=>({id,name:name||("Compartment "+id),vm:"dim",W:"800",H:"800",D:"400",V:"",fill:"",same:"",sup:newSup(),cfg:"VCB",gap:"",dW:"",dH:"",fast:[],vents:[]});
+const newComp=(id,name)=>({id,name:name||("Compartment "+id),vm:"dim",W:"800",H:"800",D:"400",V:"",fill:"",same:"",sup:newSup(),cfg:"VCB",gap:"",dW:"",dH:"",dMat:"mild",dFy:"250",dT:"",eMode:"calc",eKpa:"",eMat:"mild",eFy:"250",eT:"",eA:"",eB:"",fast:[],vents:[]});
 function fresh(){return {type:CALC_TYPE,name:"New arc pressure calculation",job:"",rev:"A",calcBy:"",
   kp:"1",gamma:"1.4",Ta:"40",Pa:"101.3",comps:[newComp(1)],open:[],sel:1,logo:"",logoName:"",krdLogo:false,assum:[]};}
 let S=fresh(),R=null;
@@ -436,7 +436,9 @@ const str=v=>v==null?"":String(v);
 function clean(){
   ["name","job","rev","calcBy","kp","gamma","Ta","Pa"].forEach(k=>S[k]=str(S[k]));
   if(!Array.isArray(S.comps)||!S.comps.length)S.comps=fresh().comps;
-  S.comps.forEach(c=>{c.id=+c.id;["name","vm","W","H","D","V","fill","same","cfg","gap","dW","dH"].forEach(k=>c[k]=str(c[k]));if(c.vm!=="vol")c.vm="dim";
+  S.comps.forEach(c=>{c.id=+c.id;if(!("dMat" in c)){c.dMat="mild";c.dFy="250";}if(!("eMat" in c)){c.eMat="mild";c.eFy="250";}
+    ["name","vm","W","H","D","V","fill","same","cfg","gap","dW","dH","dMat","dFy","dT","eMode","eKpa","eMat","eFy","eT","eA","eB"].forEach(k=>c[k]=str(c[k]));if(c.vm!=="vol")c.vm="dim";
+    if(!MAT[c.dMat])c.dMat="mild";if(!MAT[c.eMat])c.eMat="mild";if(c.eMode!=="ent")c.eMode="calc";
     if(!CFGS.includes(c.cfg))c.cfg="VCB";
     const hadIam=c.sup&&typeof c.sup==="object"&&"iam" in c.sup;c.sup=Object.assign(newSup(),c.sup&&typeof c.sup==="object"?c.sup:{});if(!hadIam&&c.sup.kv!=="")c.sup.iam="calc";if(!IAM[c.sup.iam])c.sup.iam="enter";Object.keys(c.sup).forEach(k=>c.sup[k]=str(c.sup[k]));if(!SRC[c.sup.src])c.sup.src="tx";
     if(!Array.isArray(c.fast))c.fast=[];c.fast.forEach((f,i)=>{f.id=+f.id||i+1;if(!FT[f.t])f.t="other";["qty","desc","kn"].forEach(k=>f[k]=str(f[k]));});
@@ -459,6 +461,14 @@ const isOpen=(a,b)=>S.open.includes(pk(a,b));
 const nextId=list=>list.reduce((m,x)=>Math.max(m,+x.id||0),0)+1;
 const grossOf=c=>c.vm==="vol"?Math.max(0,num(c.V)):Math.max(0,num(c.W))*Math.max(0,num(c.H))*Math.max(0,num(c.D))/1e9;
 const fillOf=c=>str(c.fill).trim()===""?0:num(c.fill,NaN);
+const MAT={mild:["Mild steel",250],ss304:["Stainless 304",205],al5052:["Aluminium 5052",160],custom:["Custom",null]};
+const BETA=[[1,.2874],[1.2,.3762],[1.4,.4530],[1.6,.5172],[1.8,.5688],[2,.6102],[3,.7134],[4,.7410],[5,.7476]];
+function plate(fy,t,a,b){if(!(fy>0&&t>0&&a>0&&b>0))return null;const Lg=Math.max(a,b),sh=Math.min(a,b),r=Lg/sh;let beta=.75;
+  for(let i=1;i<BETA.length;i++){if(r<=BETA[i][0]){const [x0,y0]=BETA[i-1],[x1,y1]=BETA[i];beta=y0+(y1-y0)*(r-x0)/(x1-x0);break;}}
+  return {fy,t,Lg,sh,r,beta,q:fy*t*t/(beta*sh*sh)*1e6};}
+const doorPlate=c=>plate(num(c.dFy,NaN),num(c.dT,NaN),num(c.dW,NaN),num(c.dH,NaN));
+const encW=c=>c.eMode==="ent"?(num(c.eKpa,NaN)>0?{ent:true,q:num(c.eKpa)*1000}:null):plate(num(c.eFy,NaN),num(c.eT,NaN),num(c.eA,NaN),num(c.eB,NaN));
+const matTxt=(m,fy)=>m==="custom"?`custom ${tr(num(fy))} MPa yield`:`${MAT[m][0]} ${tr(num(fy))} MPa yield${num(fy)===MAT[m][1]?" (typical)":" (entered)"}`;
 const fillOK=c=>{const f=fillOf(c);return f>=0&&f<100;};
 const volOf=c=>fillOK(c)?grossOf(c)*(1-fillOf(c)/100):NaN;
 
@@ -580,13 +590,16 @@ function compute(){
       const Ad=Math.max(0,num(c.dW))*Math.max(0,num(c.dH))/1e6;
       const miss=c.fast.filter(f=>!(num(f.kn,0)>0)||!(num(f.qty,0)>0));
       if(miss.length)W(`${cFull(c)}: ${miss.length} fastener row${miss.length>1?"s have":" has"} no quantity or failure force, so ${miss.length>1?"they count":"it counts"} as 0 kN.`);
-      const Pw=Ad>0?F/Ad:NaN;
+      const Pf=Ad>0?F/Ad:NaN,dp=Ad>0?doorPlate(c):null,Pd=dp?Math.min(Pf,dp.q):Pf,ew=encW(c),Pe=ew?ew.q:NaN;
       if(!(Ad>0))I(`${cFull(c)}: no door size entered, so its door isn't checked.`);
       else if(!(F>0))W(`${cFull(c)}: door has no fastener strength entered, so its withstand is 0.`);
-      const row={c,a,g,F,Ad,Pw,peak:g.peak};
-      row.checked=Ad>0&&isFinite(g.peak);
-      row.pass=row.checked&&F>0&&g.peak<=Pw;
-      row.margin=row.checked&&F>0?(Pw-g.peak)/Pw:(row.checked?-Infinity:NaN);
+      if(!ew)I(`${cFull(c)}: ${c.eMode==="ent"?"no enclosure withstand entered":"enclosure panel inputs not complete"}, so the enclosure isn't checked.`);
+      const opts=[];if(Ad>0)opts.push([Pd,"door"]);if(ew)opts.push([Pe,"enclosure"]);
+      const gv=opts.sort((x,y)=>x[0]-y[0])[0]||[NaN,""];
+      const row={c,a,g,F,Ad,Pf,dp,Pd,ew,Pe,Pw:gv[0],govBy:gv[1],peak:g.peak};
+      row.checked=opts.length>0&&isFinite(g.peak);
+      row.pass=row.checked&&row.Pw>0&&g.peak<=row.Pw;
+      row.margin=row.checked&&row.Pw>0?(row.Pw-g.peak)/row.Pw:(row.checked?-Infinity:NaN);
       out.rows.push(row);});});
   const chk=out.rows.filter(r=>r.checked);
   out.lim=chk.slice().sort((x,y)=>x.margin-y.margin)[0]||null;
@@ -641,6 +654,7 @@ $("#ctabs").addEventListener("click",e=>{let b;
 $("#addComp").addEventListener("click",()=>{const id=nextId(S.comps);S.comps.push(newComp(id));S.sel=id;renderEditor();update();});
 
 /* ================= COMPARTMENT EDITOR ================= */
+const matSel=(k,v)=>`<select data-c="${k}">${Object.keys(MAT).map(m=>`<option value="${m}"${m===v?" selected":""}>${MAT[m][0]}</option>`).join("")}</select>`;
 const inp=(attr,val,extra="")=>`<input ${attr} value="${esc(val)}" inputmode="decimal"${extra}>`;
 function renderEditor(){const c=cById(S.sel);if(!c)return;const sp=c.sup,others=S.comps.filter(x=>x.id!==c.id);
   const sameOn=c.same!=="";
@@ -695,8 +709,15 @@ function renderEditor(){const c=cById(S.sel);if(!c)return;const sp=c.sup,others=
     <label class="f">Door width (mm)${inp('data-c="dW"',c.dW)}</label>
     <label class="f">Door height (mm)${inp('data-c="dH"',c.dH)}</label>
     <label class="f">Door area (m²)<div class="sv" data-out="darea"></div></label>
-    <label class="f">Withstand (kPa)<div class="sv" data-out="wst"></div></label>
+    <label class="f">Door withstand (kPa)<div class="sv" data-out="wst"></div></label>
   </div>
+  <div class="grid4">
+    <label class="f"><span>Door panel material</span>${matSel("dMat",c.dMat)}</label>
+    <label class="f"><span>Yield (MPa)</span>${inp('data-c="dFy"',c.dFy)}</label>
+    <label class="f"><span>Door panel thickness (mm)</span>${inp('data-c="dT"',c.dT)}</label>
+    <label class="f"><span>Door plate withstand (kPa)</span><div class="sv" data-out="dplate"></div></label>
+  </div>
+  <p class="hint">Door plate check uses the door width and height as the panel span. If the door has stiffeners, this is conservative. Leave the thickness blank to skip it. Yield fills from the material; replace it with the datasheet value.</p>
   ${c.fast.length?`<div class="table-wrap"><table class="items slim"><tr><th style="width:120px">Type</th><th style="width:70px">Qty</th><th>Description</th><th style="width:150px">Failure force each (kN)</th><th style="width:40px"></th></tr>
     ${c.fast.map(f=>`<tr><td><select data-f="t" data-id="${f.id}">${Object.keys(FT).map(k=>`<option value="${k}"${f.t===k?" selected":""}>${FT[k]}</option>`).join("")}</select></td>
     <td><input data-f="qty" data-id="${f.id}" value="${esc(f.qty)}" inputmode="decimal"></td>
@@ -704,6 +725,19 @@ function renderEditor(){const c=cById(S.sel);if(!c)return;const sp=c.sup,others=
     <td><input data-f="kn" data-id="${f.id}" value="${esc(f.kn)}" inputmode="decimal"></td>
     <td><button type="button" class="xbtn" data-fdel="${f.id}" aria-label="Remove fastener">×</button></td></tr>`).join("")}</table></div>`:'<p class="hint">No fasteners entered.</p>'}
   <div class="addrow"><button class="btn sm" type="button" id="addFast">Add fastener</button></div>
+
+  <div class="subhead">Enclosure</div>
+  <div class="seg-wrap">Enclosure withstand<div class="seg"><button type="button" data-em="ent" aria-pressed="${c.eMode==="ent"}">Entered</button><button type="button" data-em="calc" aria-pressed="${c.eMode!=="ent"}">Calculated</button></div></div>
+  ${c.eMode==="ent"?`<div class="grid4"><label class="f"><span>Enclosure withstand (kPa)</span>${inp('data-c="eKpa"',c.eKpa)}</label></div>
+  <p class="hint">Rating from a type test, the manufacturer or your own calc. Leave blank to skip the check.</p>`:`<div class="grid4">
+    <label class="f"><span>Panel material</span>${matSel("eMat",c.eMat)}</label>
+    <label class="f"><span>Yield (MPa)</span>${inp('data-c="eFy"',c.eFy)}</label>
+    <label class="f"><span>Panel thickness (mm)</span>${inp('data-c="eT"',c.eT)}</label>
+    <label class="f"><span>Largest panel span A (mm)</span>${inp('data-c="eA"',c.eA)}</label>
+    <label class="f"><span>Largest panel span B (mm)</span>${inp('data-c="eB"',c.eB)}</label>
+    <label class="f"><span>Enclosure withstand (kPa)</span><div class="sv" data-out="encw"></div></label>
+  </div>
+  <p class="hint">Largest unsupported panel of the compartment walls, edges simply supported. Gives the pressure at first yield (the panel stops staying flat), not burst. Leave blank to skip the check.</p>`}
 
   <div class="subhead">Blast vents</div>
   ${c.vents.length?`<div class="table-wrap"><table class="items slim"><tr><th>Description</th><th style="width:120px">Area (m²)</th><th style="width:140px">Burst pressure (kPa)</th><th style="width:90px">Cd</th><th style="width:40px"></th></tr>
@@ -723,10 +757,14 @@ function updEditorOut(){const c=cById(S.sel);if(!c)return;const o=k=>$(`#editor 
     o("supsum").textContent=so.loop?"\"Same as\" goes round in a loop. Untick it on one compartment.":s.iam==="enter"?`From ${cFull(so.c)}: arcing current entered, Ia ${tr(num(s.ia,NaN))} kA, Ia,min ${tr(num(s.iamin,NaN))} kA, ${tr(num(s.kv))} kV · arc duration ${tr(num(s.t1,NaN))} ms at Ia, ${tr(num(s.t2,NaN))} ms at Ia,min`:`From ${cFull(so.c)}: ${SRC[s.src]}${s.src!=="ibf"?` ${tr(num(s.kva))} kVA`:""}, ${tr(num(s.kv))} kV${s.src!=="ibf"?`, Z ${tr(num(s.z))} %`:""}, factor ${tr(fl.fac)} → Ibf ${isFinite(fl.ibf)?f2(fl.ibf)+" kA":"–"} · arc duration ${tr(num(s.t1,NaN))} ms at Ia, ${tr(num(s.t2,NaN))} ms at Ia,min`;}
   const Ad=Math.max(0,num(c.dW))*Math.max(0,num(c.dH))/1e6,F=c.fast.reduce((s,f)=>s+Math.max(0,num(f.qty,0))*Math.max(0,num(f.kn,0)),0);
   if(o("darea"))o("darea").textContent=Ad>0?f3(Ad):"–";
-  if(o("wst"))o("wst").textContent=Ad>0?f1(F/Ad):"–";}
+  const dp=Ad>0?doorPlate(c):null,Pf=Ad>0?F/Ad*1000:NaN;
+  if(o("wst"))o("wst").textContent=Ad>0?f1(dp?Math.min(Pf,dp.q)/1000:F/Ad):"–";
+  if(o("dplate"))o("dplate").textContent=dp?f1(dp.q/1000):"–";
+  if(o("encw")){const ew=encW(c);o("encw").textContent=ew?f1(ew.q/1000):"–";}}
 const ed=$("#editor");
 ed.addEventListener("input",e=>{const el=e.target,c=cById(S.sel);if(!c)return;
-  if(el.dataset.c){c[el.dataset.c]=el.value;if(el.dataset.c==="name")renderTabs();}
+  if(el.dataset.c){c[el.dataset.c]=el.value;if(el.dataset.c==="name")renderTabs();
+    if(el.dataset.c==="dMat"||el.dataset.c==="eMat"){const fk=el.dataset.c[0]+"Fy",pv=MAT[el.value][1];if(pv!=null){c[fk]=String(pv);const fi=$(`#editor [data-c="${fk}"]`);if(fi)fi.value=c[fk];}}}
   else if(el.dataset.s){c.sup[el.dataset.s]=el.value;}
   else if(el.dataset.f){const f=c.fast.find(x=>x.id===+el.dataset.id);if(f)f[el.dataset.f]=el.value;}
   else if(el.dataset.v){const v=c.vents.find(x=>x.id===+el.dataset.id);if(v)v[el.dataset.v]=el.value;}
@@ -740,6 +778,7 @@ ed.addEventListener("click",e=>{const c=cById(S.sel);if(!c)return;let b;
   if((b=e.target.closest("[data-open]"))){const k=pk(c.id,+b.dataset.open);S.open=isOpen(c.id,+b.dataset.open)?S.open.filter(x=>x!==k):S.open.concat(k);renderEditor();update();}
   else if((b=e.target.closest("[data-src]"))){c.sup.src=b.dataset.src;renderEditor();update();}
   else if((b=e.target.closest("[data-iam]"))){c.sup.iam=b.dataset.iam;renderEditor();update();}
+  else if((b=e.target.closest("[data-em]"))){c.eMode=b.dataset.em;renderEditor();update();}
   else if((b=e.target.closest("[data-vm]"))){c.vm=b.dataset.vm;renderEditor();update();}
   else if((b=e.target.closest("[data-cfg]"))){c.cfg=b.dataset.cfg;renderEditor();update();}
   else if(e.target.closest("#addFast")){c.fast.push({id:nextId(c.fast),t:c.fast.length?"latch":"hinge",qty:"1",desc:"",kn:""});renderEditor();update();}
@@ -762,17 +801,17 @@ $("#assumSec").addEventListener("click",e=>{
 
 /* ================= RESULTS ================= */
 const kPa=p=>isFinite(p)?f1(p/1000):"–";
-const pct=m=>m===-Infinity?"–":isFinite(m)?`${m>=0?"":"−"}${fmt(Math.abs(m)*100,0)} %`:"–";
+const pct=m=>m===-Infinity?"–":m<-9.99?"below −999 %":isFinite(m)?`${m>=0?"":"−"}${fmt(Math.abs(m)*100,0)} %`:"–";
 function renderResults(){const A=$("#answer"),chk=R.rows.filter(r=>r.checked);
-  if(!chk.length)A.innerHTML=`<div><div class="k">Door withstand</div><div class="v">Not calculated</div></div><div class="gov">${D||!S.comps.some(c=>{const so=supOf(c);return (so.loop?c:so.c).sup.iam==="calc";})?"Complete the inputs":"Load the IEEE 1584 data"}</div>`;
+  if(!chk.length)A.innerHTML=`<div><div class="k">Withstand</div><div class="v">Not calculated</div></div><div class="gov">${D||!S.comps.some(c=>{const so=supOf(c);return (so.loop?c:so.c).sup.iam==="calc";})?"Complete the inputs":"Load the IEEE 1584 data"}</div>`;
   else{const L=R.lim,fail=R.fails.length;
-    A.innerHTML=`<div><div class="k">Door withstand${chk.length<R.rows.length?` (${chk.length} of ${R.rows.length} checked)`:""}</div><div class="v"><b>${fail?"Fail":"Pass"}</b> &middot; margin ${pct(L.margin)}</div></div><div class="gov">${fail?"Worst":"Least margin"}<br><b>${esc(cFull(L.c))}</b><br>${kPa(L.peak)} vs ${kPa(L.Pw)} kPa</div>`;}
+    A.innerHTML=`<div><div class="k">Withstand${chk.length<R.rows.length?` (${chk.length} of ${R.rows.length} checked)`:""}</div><div class="v"><b>${fail?"Fail":"Pass"}</b> &middot; margin ${pct(L.margin)}</div></div><div class="gov">${fail?"Worst":"Least margin"}<br><b>${esc(cFull(L.c))}</b><br>${kPa(L.peak)} vs ${kPa(L.Pw)} kPa (${L.govBy})</div>`;}
   $("#resTable").innerHTML=`<table class="bal"><thead><tr><th>Compartment</th><th>Ia (kA)</th><th>Peak ΔP (kPa)</th><th>Withstand (kPa)</th><th>Status</th></tr></thead><tbody>${R.rows.map(r=>{
     const sub=(r.g.cs.length>1?`shared ${r.g.label}, `:"")+(r.g.vents.length?"vented":"closed volume");
     const st=!r.checked?'<span class="na">–</span>':r.pass?'<span class="tag pass">Pass</span>':'<span class="tag fail">Fail</span>';
-    return `<tr class="${R.lim&&r===R.lim?"limrow":""}"><td>${esc(cFull(r.c))}<small>${esc(sub)}</small></td><td>${r.a.ok?f2(r.a.arc.ia):"–"}</td><td class="${r.checked&&!r.pass?"bad":""}">${kPa(r.peak)}</td><td>${kPa(r.Pw)}${r.checked?`<small>margin ${pct(r.margin)}</small>`:""}</td><td>${st}</td></tr>`;}).join("")}</tbody></table>`;
+    return `<tr class="${R.lim&&r===R.lim?"limrow":""}"><td>${esc(cFull(r.c))}<small>${esc(sub)}</small></td><td>${r.a.ok?f2(r.a.arc.ia):"–"}</td><td class="${r.checked&&!r.pass?"bad":""}">${kPa(r.peak)}</td><td>${kPa(r.Pw)}${r.govBy?`<small>${r.govBy}</small>`:""}${r.checked?`<small>margin ${pct(r.margin)}</small>`:""}</td><td>${st}</td></tr>`;}).join("")}</tbody></table>`;
   const notes=R.notes.slice();
-  R.fails.slice().reverse().forEach(r=>notes.unshift(["warn",`${cFull(r.c)}: peak ΔP ${kPa(r.peak)} kPa is above the door withstand of ${kPa(r.Pw)} kPa. Add vent area, add fasteners or strengthen the door.`]));
+  R.fails.slice().reverse().forEach(r=>notes.unshift(["warn",`${cFull(r.c)}: peak ΔP ${kPa(r.peak)} kPa is above the ${r.govBy} withstand of ${kPa(r.Pw)} kPa. ${r.govBy==="door"?"Add vent area, add fasteners or strengthen the door.":"Add vent area or strengthen the enclosure."}`]));
   $("#notes").innerHTML=notes.map(n=>`<p class="${n[0]==="warn"?"warnnote":"infonote"}">${esc(n[1])}</p>`).join("");
   $("#working").innerHTML=`<div class="wk">${R.groups.map(workGroup).join("")}</div>`;}
 
@@ -831,15 +870,28 @@ function workGroup(g){const multi=g.cs.length>1,L=esc(g.label),Gp=R.G;let h="";c
   if(g.run)h+=`<table class="ft"><tr class="gov"><td>Peak ΔP for this volume: arc in ${esc(cLab(g.run.c))} at ${g.run.gov===1?"Ia":"Ia,min"}</td><td>${kPa(g.peak)} kPa</td></tr></table>`;
   if(g.vents.length)h+=UL([`Vented model: dU = kp × P<sub>arc</sub> × Δt − h × ṁ × Δt, p = (γ − 1) U ÷ V, h = γ ÷ (γ − 1) × p ÷ ρ. Ambient ${tr(num(S.Ta,40))} °C, ${tr(Gp.pa/1000)} kPa absolute, air R = ${RGAS} J/kg·K.`,
     "Vent flow ṁ = Cd × A × √(γ ρ p (2 ÷ (γ + 1))^((γ + 1) ÷ (γ − 1))) when choked (p<sub>a</sub> ÷ p ≤ 0.528), otherwise Cd × A × √(2 ρ p γ ÷ (γ − 1) × (r^(2/γ) − r^((γ + 1)/γ))), r = p<sub>a</sub> ÷ p."]);
-  g.cs.forEach(c=>{const row=R.rows.find(x=>x.c===c);if(!row)return;
-    h+=H(`${esc(cFull(c))}: door withstand`,!row.checked?"Not checked":row.pass?"Pass":"Fail",!row.checked?"mute":row.pass?"pass":"fail");
-    if(!(row.Ad>0)){h+=UL(["No door size entered."]);return;}
-    h+=`<table class="ft"><tr><th>Fastener</th><th>Qty × kN</th><th>Force (kN)</th></tr>${c.fast.map(f=>`<tr><td>${FT[f.t]}${f.desc?", "+esc(f.desc):""}</td><td>${tr(num(f.qty,0))} × ${tr(num(f.kn,0))}</td><td>${f2(num(f.qty,0)*num(f.kn,0))}</td></tr>`).join("")}
-      <tr class="gov"><td>Withstand = ${f2(row.F/1000)} kN ÷ (${tr(num(c.dW)/1000)} × ${tr(num(c.dH)/1000)} m)</td><td></td><td>${kPa(row.Pw)} kPa</td></tr></table>`;
-    if(row.checked&&!(row.F>0))h+=EQ("No fastener strength entered, so the door has no withstand","Fail");
-    if(row.checked&&row.F>0)h+=EQ(`Margin = (withstand − peak ΔP) ÷ withstand = (${kPa(row.Pw)} − ${kPa(row.peak)}) ÷ ${kPa(row.Pw)}`,pct(row.margin));
-    h+=UL(["Withstand assumes the pressure on the door is shared evenly by its fasteners."]);});
+  g.cs.forEach(c=>{const row=R.rows.find(x=>x.c===c);if(!row)return;h+=workDoor(c,row)+workEnc(c,row);});
   return h;}
+const plateEq=(p,lab)=>EQ(`a ÷ b = ${tr(p.Lg)} ÷ ${tr(p.sh)} = ${f2(p.r)} → β = ${f3(p.beta)} (Roark, rectangular plate, all edges simply supported, uniform pressure)`,"")+
+  EQ(`${lab} = σy × t² ÷ (β × b²) = ${tr(p.fy)} × ${tr(p.t)}² ÷ (${f3(p.beta)} × ${tr(p.sh)}²)`,`${kPa(p.q)} kPa`);
+const plateNote="First yield of the panel, i.e. the pressure at which it stops staying flat. It can bulge further before it tears, so this is conservative, not a burst pressure.";
+function chkTag(W,pk){const ok=isFinite(W)&&isFinite(pk);return ok?(W>0&&pk<=W?["Pass","pass"]:["Fail","fail"]):["Not checked","mute"];}
+function workEnc(c,row){const ew=row.ew,t=chkTag(row.Pe,row.peak);let h=H(`${esc(cFull(c))}: enclosure withstand`,t[0],t[1]);
+  if(!ew)return h+UL([c.eMode==="ent"?"No enclosure withstand entered.":"Enclosure panel inputs not complete (yield, thickness and both spans needed)."]);
+  if(ew.ent)h+=EQ("Enclosure withstand, entered",`${kPa(ew.q)} kPa`);
+  else h+=plateEq(ew,"Enclosure withstand");
+  if(isFinite(row.peak)&&ew.q>0)h+=EQ(`Margin = (${kPa(ew.q)} − ${kPa(row.peak)}) ÷ ${kPa(ew.q)}`,pct((ew.q-row.peak)/ew.q));
+  if(!ew.ent)h+=UL([`Largest unsupported wall panel, ${esc(matTxt(c.eMat,c.eFy))}${c.eMat!=="custom"&&num(c.eFy)===MAT[c.eMat][1]?". Replace with the datasheet value":""}.`,plateNote]);
+  return h;}
+function workDoor(c,row){const t=chkTag(row.Ad>0?row.Pd:NaN,row.peak);let h=H(`${esc(cFull(c))}: door withstand`,t[0],t[1]);
+    if(!(row.Ad>0)){h+=UL(["No door size entered."]);return h;}
+    h+=`<table class="ft"><tr><th>Fastener</th><th>Qty × kN</th><th>Force (kN)</th></tr>${c.fast.map(f=>`<tr><td>${FT[f.t]}${f.desc?", "+esc(f.desc):""}</td><td>${tr(num(f.qty,0))} × ${tr(num(f.kn,0))}</td><td>${f2(num(f.qty,0)*num(f.kn,0))}</td></tr>`).join("")}
+      <tr class="gov"><td>Fastener withstand = ${f2(row.F/1000)} kN ÷ (${tr(num(c.dW)/1000)} × ${tr(num(c.dH)/1000)} m)</td><td></td><td>${kPa(row.Pf)} kPa</td></tr></table>`;
+    if(!(row.F>0))h+=EQ("No fastener strength entered, so the door has no withstand","0 kPa");
+    if(row.dp){h+=plateEq(row.dp,"Door plate withstand")+EQ(`Door withstand = lower of fasteners ${kPa(row.Pf)} and plate ${kPa(row.dp.q)}`,`${kPa(row.Pd)} kPa`);}
+    if(isFinite(row.peak)&&row.Pd>0)h+=EQ(`Margin = (withstand − peak ΔP) ÷ withstand = (${kPa(row.Pd)} − ${kPa(row.peak)}) ÷ ${kPa(row.Pd)}`,pct((row.Pd-row.peak)/row.Pd));
+    h+=UL(["Fastener withstand assumes the pressure on the door is shared evenly by its fasteners.",row.dp?`Door plate uses the door width and height as the panel span, ${esc(matTxt(c.dMat,c.dFy))}. If the door has stiffeners, this is conservative. ${plateNote}`:"No door panel thickness entered, so the door plate isn't checked."]);
+    return h;}
 
 /* ================= UPDATE ================= */
 function update(){R=compute();renderTabs();renderResults();autosave();}
@@ -900,14 +952,15 @@ dlg.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT
 function buildReport(showWork){R=compute();renderResults();
   const chk=R.rows.filter(r=>r.checked),L=R.lim;
   const ans=chk.length?`${R.fails.length?"Fail":"Pass"}, margin ${pct(L.margin)}`:"Not calculated";
-  const sub=chk.length?`Door withstand, ${R.fails.length?"worst":"least margin"}: ${cFull(L.c)}`:"Door withstand";
+  const sub=chk.length?`Withstand (${L.govBy}), ${R.fails.length?"worst":"least margin"}: ${cFull(L.c)}`:"Withstand";
   const kv=[["Heat transfer factor kp",tr(R.G.kp)],["Adiabatic constant γ",tr(R.G.ga)],["Ambient",`${tr(num(S.Ta,40))} °C, ${tr(R.G.pa/1000)} kPa abs`],["Data file",D?(D.title||"untitled"):"None loaded"]];
   const comps=S.comps.map(c=>{const a=R.rows.find(r=>r.c===c),so=supOf(c),sp=so.c.sup,fl=ibfOf(sp),row=a;
     const g=row.g,meta=`${c.vm==="vol"?`volume ${tr(num(c.V))} m³ entered${num(c.W,NaN)>0?`, width ${tr(num(c.W))} mm`:""}`:`${tr(num(c.W))} W × ${tr(num(c.H))} H × ${tr(num(c.D))} D mm`}${fillOf(c)>0?`, equipment fill ${tr(fillOf(c))} %`:""}${g.cs.length>1?`, shared volume ${g.label}`:""}`;
     return `<div class="r-sub">${esc(cFull(c))} <span style="font-weight:400;color:#66666A">${esc(meta)}</span></div>
     <div class="r-kv">${[["Supply",sp.iam==="enter"?`${so.c!==c?"Same as "+cLab(so.c)+": ":""}arcing current entered from study, Ia ${tr(num(sp.ia,NaN))} kA, Ia,min ${tr(num(sp.iamin,NaN))} kA, ${tr(num(sp.kv))} kV`:`${so.c!==c?"Same as "+cLab(so.c)+": ":""}${SRC[sp.src]}${sp.src!=="ibf"?` ${tr(num(sp.kva))} kVA, ${sp.src==="gen"?"X\"d":"Z"} ${tr(num(sp.z))} %`:""}, ${tr(num(sp.kv))} kV, factor ${tr(fl.fac)}, Ibf ${isFinite(fl.ibf)?f2(fl.ibf)+" kA":"–"}`],
       ["Arc duration",`${tr(num(sp.t1,NaN))} ms at Ia, ${tr(num(sp.t2,NaN))} ms at Ia,min`],[sp.iam==="enter"?"Conductor gap":"Electrode configuration, gap",sp.iam==="enter"?`${tr(num(c.gap,NaN))} mm`:`${c.cfg}, ${tr(num(c.gap,NaN))} mm`],
-      ["Door",num(c.dW)>0&&num(c.dH)>0?`${tr(num(c.dW))} × ${tr(num(c.dH))} mm`:"None entered"]].map(k=>`<div><span>${esc(k[0])}</span><b>${esc(k[1])}</b></div>`).join("")}</div>
+      ["Door",num(c.dW)>0&&num(c.dH)>0?`${tr(num(c.dW))} × ${tr(num(c.dH))} mm${num(c.dT)>0?`, ${tr(num(c.dT))} mm ${matTxt(c.dMat,c.dFy)}`:""}`:"None entered"],
+      ["Enclosure",(()=>{const ew=encW(c);return !ew?"Not checked":ew.ent?`Withstand ${kPa(ew.q)} kPa, entered`:`${tr(num(c.eT))} mm ${matTxt(c.eMat,c.eFy)}, largest panel ${tr(num(c.eA))} × ${tr(num(c.eB))} mm`;})()]].map(k=>`<div><span>${esc(k[0])}</span><b>${esc(k[1])}</b></div>`).join("")}</div>
     ${c.fast.length?`<table class="r-items"><tr><th>Fastener</th><th>Description</th><th class="n">Qty</th><th class="n">kN each</th></tr>${c.fast.map(f=>`<tr><td>${FT[f.t]}</td><td>${esc(f.desc)}</td><td class="n">${tr(num(f.qty,0))}</td><td class="n">${tr(num(f.kn,0))}</td></tr>`).join("")}</table>`:""}
     ${c.vents.length?`<table class="r-items"><tr><th>Vent</th><th class="n">Area (m²)</th><th class="n">Burst (kPa)</th><th class="n">Cd</th></tr>${c.vents.map(v=>`<tr><td>${esc(v.desc)}</td><td class="n">${esc(v.area)}</td><td class="n">${esc(v.burst)}</td><td class="n">${esc(v.cd)}</td></tr>`).join("")}</table>`:""}`;}).join("");
   $("#report").innerHTML=`<table class="r-page"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td>
