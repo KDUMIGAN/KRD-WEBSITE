@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arc Pressure Calculator v10</title>
+<title>Arc Pressure Calculator v11</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%2256 53 508 508%22%3E%3Crect x=%2256.62%22 y=%2253.78%22 width=%22507.117%22 height=%22507.117%22 fill=%22#E3E421%22/%3E%3Cg fill=%22#fff%22%3E%3Cpolygon points=%22238.084 529.72 155.219 446.854 237.891 364.18 194.796 364.18 118.271 440.704 118.271 364.18 87.796 364.18 87.796 482.802 118.101 452.833 194.989 529.72 238.084 529.72%22/%3E%3Cpath d=%22M387.531,529.409l-44.055-56.629c22.844-1.497,40.962-19.557,40.962-41.602v-25.028c0-23.021-19.745-41.751-44.013-41.751h-91.827v30.475h91.827c7.464,0,13.538,5.059,13.538,11.276v25.028c0,6.217-6.074,11.274-13.538,11.274h-91.827v30.475h55.211l43.941,56.482h39.78Z%22/%3E%3Cpath d=%22M462.739,364.464h-64.437v30.929h64.437c21.444,0,38.891,17.448,38.891,38.891v25.34c0,21.444-17.448,38.891-38.891,38.891h-64.437v30.929h64.437c38.499,0,69.82-31.321,69.82-69.82v-25.34c0-38.499-31.321-69.82-69.82-69.82Z%22/%3E%3C/g%3E%3C/svg%3E">
 <style>
 :root{
@@ -269,7 +269,7 @@ table.bal tr.limrow td:last-child{box-shadow:inset -4px 0 0 var(--bar)}
     <div class="brand"><div class="brand-logo" id="brandLogo"></div><b>Calculators</b></div>
     <nav class="nav-group" aria-label="Calculators">
       <div class="nav-title">Calculators</div>
-      <a class="nav-btn" aria-current="page" href="KRD_ArcPressure_Calculator_v10.html">Arc pressure</a>
+      <a class="nav-btn" aria-current="page" href="KRD_ArcPressure_Calculator_v11.html">Arc pressure</a>
       <a class="nav-btn" href="KRD_Cable_Sizing_Calculator_v16.html">Cable sizing</a>
       <a class="nav-btn" href="../enclosure-heat.html">Enclosure heat</a>
       <a class="nav-btn" href="KRD_IS_Calculator_v2.html">Intrinsically safe</a>
@@ -674,8 +674,10 @@ $("#btnDataClr").addEventListener("click",()=>{if(!confirm("Remove the data file
 /* ================= COMPARTMENT LIST ================= */
 function renderTabs(){$("#ctabs").innerHTML=S.comps.map(c=>{const r=R&&R.rows.find(x=>x.c.id===c.id);
   const t=r&&isFinite(r.peak)?`${f1(r.peak/1000)} kPa`:"–",hot=r&&r.checked&&!r.pass;
-  return `<div class="crow"><button type="button" class="ctab" data-sel="${c.id}" aria-pressed="${c.id===S.sel}"><span>${esc(cFull(c))}</span><small class="${hot?"hot":""}">${t}</small></button>${S.comps.length>1?`<button type="button" class="cdel" data-cdel="${c.id}" aria-label="Remove ${esc(cFull(c))}">Remove</button>`:""}</div>`;}).join("");}
+  return `<div class="crow"><button type="button" class="ctab" data-sel="${c.id}" aria-pressed="${c.id===S.sel}"><span>${esc(cFull(c))}</span><small class="${hot?"hot":""}">${t}</small></button><button type="button" class="cdel" data-ccopy="${c.id}" aria-label="Copy ${esc(cFull(c))}">Copy</button>${S.comps.length>1?`<button type="button" class="cdel" data-cdel="${c.id}" aria-label="Remove ${esc(cFull(c))}">Remove</button>`:""}</div>`;}).join("");}
 $("#ctabs").addEventListener("click",e=>{let b;
+  if((b=e.target.closest("[data-ccopy]"))){const c=cById(+b.dataset.ccopy);if(!c)return;const id=nextId(S.comps),cp=JSON.parse(JSON.stringify(c));
+    cp.id=id;cp.name=(c.name||"Compartment "+c.id)+" copy";S.comps.push(cp);S.sel=id;renderEditor();update();return;}
   if((b=e.target.closest("[data-cdel]"))){const c=cById(+b.dataset.cdel);if(!c||!confirm(`Remove ${cFull(c)}?`))return;
     S.comps=S.comps.filter(x=>x.id!==c.id);S.comps.forEach(x=>{if(+x.same===c.id)x.same="";x.vents.forEach(v=>{if(v.to===String(c.id))v.to="";});});
     S.open=S.open.filter(p=>!p.split("-").map(Number).includes(c.id));if(S.sel===c.id)S.sel=S.comps[0].id;renderEditor();update();return;}
@@ -704,7 +706,7 @@ function renderEditor(){const c=cById(S.sel);if(!c)return;const sp=c.sup,others=
   ${others.length?`<div class="seg-wrap">Open to (shared gas volume)<div class="chips">${others.map(o=>`<button type="button" class="chip" data-open="${o.id}" aria-pressed="${isOpen(c.id,o.id)}">${esc(cLab(o))}</button>`).join("")}</div></div><p class="hint" data-out="grp"></p>`:""}
 
   <div class="subhead">Supply and protection</div>
-  ${others.length?`<label class="checkrow sm"><input type="checkbox" id="sameChk"${sameOn?" checked":""}>Same as <select id="sameSel"${sameOn?"":" disabled"}>${others.map(o=>`<option value="${o.id}"${+c.same===o.id?" selected":""}>${esc(cFull(o))}</option>`).join("")}</select></label>`:""}
+  ${others.length?`<div class="checkrow sm"><input type="checkbox" id="sameChk" aria-label="Same supply as another compartment"${sameOn?" checked":""}><span>Same as</span> <select id="sameSel"${sameOn?"":" disabled"}>${others.map(o=>`<option value="${o.id}"${+c.same===o.id?" selected":""}>${esc(cFull(o))}</option>`).join("")}</select></div>`:""}
   ${sameOn?`<div class="dn" data-out="supsum"></div>`:`
   <div class="seg-wrap">Arcing current<div class="seg">${Object.keys(IAM).map(k=>`<button type="button" data-iam="${k}" aria-pressed="${sp.iam===k}">${IAM[k]}</button>`).join("")}</div></div>
   ${sp.iam==="enter"?`<div class="grid4">
