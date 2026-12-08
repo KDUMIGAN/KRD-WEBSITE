@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arc Pressure Calculator v6</title>
+<title>Arc Pressure Calculator v7</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%2256 53 508 508%22%3E%3Crect x=%2256.62%22 y=%2253.78%22 width=%22507.117%22 height=%22507.117%22 fill=%22#E3E421%22/%3E%3Cg fill=%22#fff%22%3E%3Cpolygon points=%22238.084 529.72 155.219 446.854 237.891 364.18 194.796 364.18 118.271 440.704 118.271 364.18 87.796 364.18 87.796 482.802 118.101 452.833 194.989 529.72 238.084 529.72%22/%3E%3Cpath d=%22M387.531,529.409l-44.055-56.629c22.844-1.497,40.962-19.557,40.962-41.602v-25.028c0-23.021-19.745-41.751-44.013-41.751h-91.827v30.475h91.827c7.464,0,13.538,5.059,13.538,11.276v25.028c0,6.217-6.074,11.274-13.538,11.274h-91.827v30.475h55.211l43.941,56.482h39.78Z%22/%3E%3Cpath d=%22M462.739,364.464h-64.437v30.929h64.437c21.444,0,38.891,17.448,38.891,38.891v25.34c0,21.444-17.448,38.891-38.891,38.891h-64.437v30.929h64.437c38.499,0,69.82-31.321,69.82-69.82v-25.34c0-38.499-31.321-69.82-69.82-69.82Z%22/%3E%3C/g%3E%3C/svg%3E">
 <style>
 :root{
@@ -269,7 +269,7 @@ table.bal tr.limrow td:last-child{box-shadow:inset -4px 0 0 var(--bar)}
     <div class="brand"><div class="brand-logo" id="brandLogo"></div><b>Calculators</b></div>
     <nav class="nav-group" aria-label="Calculators">
       <div class="nav-title">Calculators</div>
-      <a class="nav-btn" aria-current="page" href="KRD_ArcPressure_Calculator_v6.html">Arc pressure</a>
+      <a class="nav-btn" aria-current="page" href="KRD_ArcPressure_Calculator_v7.html">Arc pressure</a>
       <a class="nav-btn" href="KRD_Cable_Sizing_Calculator_v16.html">Cable sizing</a>
       <a class="nav-btn" href="../enclosure-heat.html">Enclosure heat</a>
       <a class="nav-btn" href="KRD_IS_Calculator_v2.html">Intrinsically safe</a>
@@ -316,7 +316,7 @@ table.bal tr.limrow td:last-child{box-shadow:inset -4px 0 0 var(--bar)}
           <p class="lead">Select a compartment to edit it. Compartments open to each other share one gas volume.</p>
           <div class="ctabs" id="ctabs" aria-label="Compartments"></div>
           <div class="addrow"><button class="btn sm" type="button" id="addComp">Add compartment</button><button class="btn sm" type="button" id="btnHeat">Import from enclosure heat file</button></div>
-          <p class="hint">Import brings across compartment names, W/H/D and which compartments are open to each other. Doors, fasteners, vents and supplies are entered here and kept for compartments with the same number.</p>
+          <p class="hint">Import brings across compartment names, W/H/D and which compartments are open to each other. Doors, fasteners, vents, supplies and equipment fill are entered here and kept for compartments with the same number.</p>
         </div>
 
         <div class="sec" id="editor"></div>
@@ -428,7 +428,7 @@ const cfgOK=k=>!!(D&&D.configs&&D.configs[k]&&!validateData({type:DATA_TYPE,conf
 /* ================= STATE ================= */
 const newSup=()=>({iam:"enter",src:"tx",kva:"",kv:"",z:"",ibf:"",fac:"1",ia:"",iamin:"",t1:"",t2:""});
 const IAM={enter:"Enter from study",calc:"Calculate (IEEE 1584)"};
-const newComp=(id,name)=>({id,name:name||("Compartment "+id),W:"800",H:"800",D:"400",same:"",sup:newSup(),cfg:"VCB",gap:"",dW:"",dH:"",fast:[],vents:[]});
+const newComp=(id,name)=>({id,name:name||("Compartment "+id),vm:"dim",W:"800",H:"800",D:"400",V:"",fill:"",same:"",sup:newSup(),cfg:"VCB",gap:"",dW:"",dH:"",fast:[],vents:[]});
 function fresh(){return {type:CALC_TYPE,name:"New arc pressure calculation",job:"",rev:"A",calcBy:"",
   kp:"1",gamma:"1.4",Ta:"40",Pa:"101.3",comps:[newComp(1)],open:[],sel:1,logo:"",logoName:"",krdLogo:false,assum:[]};}
 let S=fresh(),R=null;
@@ -436,7 +436,7 @@ const str=v=>v==null?"":String(v);
 function clean(){
   ["name","job","rev","calcBy","kp","gamma","Ta","Pa"].forEach(k=>S[k]=str(S[k]));
   if(!Array.isArray(S.comps)||!S.comps.length)S.comps=fresh().comps;
-  S.comps.forEach(c=>{c.id=+c.id;["name","W","H","D","same","cfg","gap","dW","dH"].forEach(k=>c[k]=str(c[k]));
+  S.comps.forEach(c=>{c.id=+c.id;["name","vm","W","H","D","V","fill","same","cfg","gap","dW","dH"].forEach(k=>c[k]=str(c[k]));if(c.vm!=="vol")c.vm="dim";
     if(!CFGS.includes(c.cfg))c.cfg="VCB";
     const hadIam=c.sup&&typeof c.sup==="object"&&"iam" in c.sup;c.sup=Object.assign(newSup(),c.sup&&typeof c.sup==="object"?c.sup:{});if(!hadIam&&c.sup.kv!=="")c.sup.iam="calc";if(!IAM[c.sup.iam])c.sup.iam="enter";Object.keys(c.sup).forEach(k=>c.sup[k]=str(c.sup[k]));if(!SRC[c.sup.src])c.sup.src="tx";
     if(!Array.isArray(c.fast))c.fast=[];c.fast.forEach((f,i)=>{f.id=+f.id||i+1;if(!FT[f.t])f.t="other";["qty","desc","kn"].forEach(k=>f[k]=str(f[k]));});
@@ -457,7 +457,10 @@ const cFull=c=>c?`${cLab(c)} ${c.name}`:"?";
 const pk=(a,b)=>(+a<+b?a+"-"+b:b+"-"+a);
 const isOpen=(a,b)=>S.open.includes(pk(a,b));
 const nextId=list=>list.reduce((m,x)=>Math.max(m,+x.id||0),0)+1;
-const volOf=c=>Math.max(0,num(c.W))*Math.max(0,num(c.H))*Math.max(0,num(c.D))/1e9;
+const grossOf=c=>c.vm==="vol"?Math.max(0,num(c.V)):Math.max(0,num(c.W))*Math.max(0,num(c.H))*Math.max(0,num(c.D))/1e9;
+const fillOf=c=>str(c.fill).trim()===""?0:num(c.fill,NaN);
+const fillOK=c=>{const f=fillOf(c);return f>=0&&f<100;};
+const volOf=c=>fillOK(c)?grossOf(c)*(1-fillOf(c)/100):NaN;
 
 /* supply: follow "Same as" links, stop on loops */
 function supOf(c){let cur=c;const seen=[c.id];
@@ -551,7 +554,7 @@ function compute(){
       const ir=lv?RANGE.ibfLV:RANGE.ibfHV,gr=lv?RANGE.gLV:RANGE.gHV;
       if(a.Ibf<ir[0]||a.Ibf>ir[1])W(`${L}: Ibf ${f2(a.Ibf)} kA is outside the IEEE 1584-2018 range of ${ir[0]} to ${ir[1]} kA at this voltage.`);
       if(a.Gap<gr[0]||a.Gap>gr[1])W(`${L}: gap ${tr(a.Gap)} mm is outside the IEEE 1584-2018 range of ${gr[0]} to ${gr[1]} mm at this voltage.`);
-      const wd=num(c.W,NaN);if(wd>0&&a.Gap>0&&wd<=4*a.Gap)W(`${L}: width ${tr(wd)} mm is not more than 4 × the ${tr(a.Gap)} mm gap (${tr(4*a.Gap)} mm). IEEE 1584-2018 Clause 4.2 expects the enclosure to be wider than this, so the calculated arcing current is outside the model.`);
+      const wd=num(c.W,NaN);if(c.vm==="vol"&&!(wd>0))I(`${L}: no width entered, so the IEEE 1584-2018 width check (width more than 4 × the gap, Clause 4.2) wasn't done.`);if(wd>0&&a.Gap>0&&wd<=4*a.Gap)W(`${L}: width ${tr(wd)} mm is not more than 4 × the ${tr(a.Gap)} mm gap (${tr(4*a.Gap)} mm). IEEE 1584-2018 Clause 4.2 expects the enclosure to be wider than this, so the calculated arcing current is outside the model.`);
       if(a.Voc<=0.24&&a.Ibf<2)I(`${L}: at ${tr(a.Voc*1000)} V with ${f2(a.Ibf)} kA available, a sustained arc is possible but less likely (IEEE 1584-2018 Clause 4.3).`);
       a.arc=arcing(c.cfg,a.Voc,a.Ibf,a.Gap);
       if(!(a.arc.ia>0)||!(a.arc.iamin>0)){a.ok=false;W(`${L}: arcing current didn't calculate (check the data file and inputs).`);}
@@ -563,7 +566,8 @@ function compute(){
     cs.forEach(c=>c.vents.forEach(v=>{const a=num(v.area,NaN),b=num(v.burst,NaN),cd=num(v.cd,NaN);
       if(a>0&&b>=0&&cd>0&&cd<=1)g.vents.push({c,v,a,burst:b*1000,cd});else g.bad.push({c,v});}));
     g.label=cs.length>1?cs.map(cLab).join(" + "):cLab(cs[0]);
-    if(!(g.V>0))W(`${g.label}: volume is 0, check W, H and D.`);
+    cs.forEach(c=>{if(!fillOK(c))W(`${cFull(c)}: equipment fill must be from 0 to under 100 %. Not calculated.`);});
+    if(!(g.V>0))W(`${g.label}: free volume is 0 or not valid. Check the size and equipment fill.`);
     g.bad.forEach(x=>W(`${cFull(x.c)}: vent "${x.v.desc||"vent"}" needs an area above 0, a burst pressure of 0 or more and Cd between 0 and 1. It's ignored.`));
     if(g.V>0)cs.forEach(c=>{const a=A[c.id];if(!a.ok)return;
       const r1=pressure(a.p1,a.t1,g,G),r2=pressure(a.p2,a.t2,g,G);
@@ -643,12 +647,16 @@ function renderEditor(){const c=cById(S.sel);if(!c)return;const sp=c.sup,others=
   const cfgSeg=CFGS.map(k=>`<button type="button" data-cfg="${k}" aria-pressed="${c.cfg===k}">${CFG_L[k]}${D&&!cfgOK(k)?" (no data)":""}</button>`).join("");
   $("#editor").innerHTML=`<h2>${esc(cFull(c))}</h2>
   <div class="grid4"><label class="f span2">Name<input data-c="name" value="${esc(c.name)}"></label></div>
+  <div class="seg-wrap">Size<div class="seg"><button type="button" data-vm="dim" aria-pressed="${c.vm!=="vol"}">Dimensions</button><button type="button" data-vm="vol" aria-pressed="${c.vm==="vol"}">Volume</button></div></div>
   <div class="grid4">
-    <label class="f">Width W (mm)${inp('data-c="W"',c.W)}</label>
+    ${c.vm==="vol"?`<label class="f"><span>Volume (m³)</span>${inp('data-c="V"',c.V)}</label>
+    ${supOf(c).c.sup.iam!=="enter"?`<label class="f"><span>Width W (mm), optional</span>${inp('data-c="W"',c.W)}</label>`:""}`:`<label class="f">Width W (mm)${inp('data-c="W"',c.W)}</label>
     <label class="f">Height H (mm)${inp('data-c="H"',c.H)}</label>
-    <label class="f">Depth D (mm)${inp('data-c="D"',c.D)}</label>
-    <label class="f">Volume (m³)<div class="sv" data-out="vol"></div></label>
+    <label class="f">Depth D (mm)${inp('data-c="D"',c.D)}</label>`}
+    <label class="f"><span>Equipment fill (%)</span>${inp('data-c="fill"',c.fill,' placeholder="0"')}</label>
+    <label class="f"><span>Free volume (m³)</span><div class="sv" data-out="vol"></div></label>
   </div>
+  <p class="hint">Equipment fill is an estimate of the compartment taken up by cables, busbar and equipment. The calculation uses the free volume left over.${c.vm==="vol"&&supOf(c).c.sup.iam!=="enter"?" Width is only used for the IEEE 1584-2018 width check.":""}</p>
   ${others.length?`<div class="seg-wrap">Open to (shared gas volume)<div class="chips">${others.map(o=>`<button type="button" class="chip" data-open="${o.id}" aria-pressed="${isOpen(c.id,o.id)}">${esc(cLab(o))}</button>`).join("")}</div></div><p class="hint" data-out="grp"></p>`:""}
 
   <div class="subhead">Supply and protection</div>
@@ -708,7 +716,7 @@ function renderEditor(){const c=cById(S.sel);if(!c)return;const sp=c.sup,others=
   <p class="hint">Burst pressure is gauge (0 = always open). Vents in compartments sharing a volume act together.</p>`;
   updEditorOut();}
 function updEditorOut(){const c=cById(S.sel);if(!c)return;const o=k=>$(`#editor [data-out="${k}"]`);
-  if(o("vol"))o("vol").textContent=f3(volOf(c));
+  if(o("vol"))o("vol").textContent=fillOK(c)?f3(volOf(c)):"Fill not valid";
   if(o("grp")){const g=groups().find(x=>x.includes(c));o("grp").textContent=g.length>1?`Shared volume ${g.map(cLab).join(" + ")} = ${f3(g.reduce((s,x)=>s+volOf(x),0))} m³.`:"Not open to another compartment.";}
   if(o("ibf")){const fl=ibfOf(c.sup);o("ibf").textContent=isFinite(fl.ibf)?f2(fl.ibf):"–";}
   if(o("supsum")){const so=supOf(c),s=so.c.sup,fl=ibfOf(s);
@@ -732,6 +740,7 @@ ed.addEventListener("click",e=>{const c=cById(S.sel);if(!c)return;let b;
   if((b=e.target.closest("[data-open]"))){const k=pk(c.id,+b.dataset.open);S.open=isOpen(c.id,+b.dataset.open)?S.open.filter(x=>x!==k):S.open.concat(k);renderEditor();update();}
   else if((b=e.target.closest("[data-src]"))){c.sup.src=b.dataset.src;renderEditor();update();}
   else if((b=e.target.closest("[data-iam]"))){c.sup.iam=b.dataset.iam;renderEditor();update();}
+  else if((b=e.target.closest("[data-vm]"))){c.vm=b.dataset.vm;renderEditor();update();}
   else if((b=e.target.closest("[data-cfg]"))){c.cfg=b.dataset.cfg;renderEditor();update();}
   else if(e.target.closest("#addFast")){c.fast.push({id:nextId(c.fast),t:c.fast.length?"latch":"hinge",qty:"1",desc:"",kn:""});renderEditor();update();}
   else if((b=e.target.closest("[data-fdel]"))){c.fast=c.fast.filter(f=>f.id!==+b.dataset.fdel);renderEditor();update();}
@@ -739,6 +748,7 @@ ed.addEventListener("click",e=>{const c=cById(S.sel);if(!c)return;let b;
   else if((b=e.target.closest("[data-vdel]"))){c.vents=c.vents.filter(v=>v.id!==+b.dataset.vdel);renderEditor();update();}
 });
 
+const volTxt=c=>{const f=fillOf(c),b=c.vm==="vol"?`${tr(num(c.V))} (entered)`:`${tr(num(c.W)/1000)} × ${tr(num(c.H)/1000)} × ${tr(num(c.D)/1000)}`;return f>0?`${b} × (1 − ${tr(f/100)})`:b;};
 /* ================= ASSUMPTIONS ================= */
 function renderAssum(){
   $("#assumSec").innerHTML=`<h2>Assumptions</h2>
@@ -811,7 +821,7 @@ function workGroup(g){const multi=g.cs.length>1,L=esc(g.label),Gp=R.G;let h="";c
     if(k){seen[k]=c;runs.push(r);}h+=workComp(c,g,r);});
   h+=H(`${L}: pressure rise`,g.run?(g.vents.length?"Vented":"Closed volume"):"Not calculated","mute");
   if(multi)h+=UL([`${g.cs.map(c=>esc(cFull(c))).join(", ")} are open to each other, so they share one gas volume and every arc in them is checked.`]);
-  h+=EQ(`V = ${g.cs.map(c=>`${tr(num(c.W)/1000)} × ${tr(num(c.H)/1000)} × ${tr(num(c.D)/1000)}`).join(" + ")}`,`${f3(g.V)} m³`);
+  h+=EQ(`V = ${g.cs.map(volTxt).join(" + ")}`,isFinite(g.V)?`${f3(g.V)} m³`:"–");
   if(g.vents.length)h+=`<table class="ft"><tr><th>Vent</th><th>Area × Cd</th><th>Burst</th></tr>${g.vents.map(v=>`<tr><td>${esc(v.v.desc||"Vent")}${multi?` <span class="sub">(${esc(cLab(v.c))})</span>`:""}</td><td>${tr(v.a)} m² × ${tr(v.cd)}</td><td>${tr(v.burst/1000)} kPa</td></tr>`).join("")}</table>`;
   runs.forEach(r=>{const a=r.a,arcIn=multi?` in ${esc(cLab(r.c))}`:"";
     [[r.r1,"Ia",a.p1,a.t1],[r.r2,"Ia,min",a.p2,a.t2]].forEach(([x,l,P,t],i)=>{
@@ -863,11 +873,11 @@ $("#btnHeat").addEventListener("click",()=>$("#fileHeat").click());
 $("#fileHeat").addEventListener("change",e=>readJSON(e.target,(d,n)=>{
   const h=d&&d.type===HEAT_TYPE?(d.calc&&Array.isArray(d.calc.comps)?d.calc:Array.isArray(d.comps)?d:null):null;
   if(!h||!h.comps.length){toast("That file isn't a saved enclosure heat calculation.");return;}
-  if(!confirm(`Replace the compartments with the ${h.comps.length} in ${n}? Doors, fasteners, vents and supplies are kept for compartments with the same number.`))return;
+  if(!confirm(`Replace the compartments with the ${h.comps.length} in ${n}? Doors, fasteners, vents, supplies and equipment fill are kept for compartments with the same number.`))return;
   importHeat(h);toast(`Imported ${h.comps.length} compartment${h.comps.length>1?"s":""} from ${n}`);}));
 function importHeat(h){const old=S.comps;
   S.comps=h.comps.map(hc=>{const id=+hc.id,keep=old.find(c=>c.id===id)||newComp(id);
-    return Object.assign({},keep,{id,name:str(hc.name)||("Compartment "+id),W:str(hc.W),H:str(hc.H),D:str(hc.D)});});
+    return Object.assign({},keep,{id,name:str(hc.name)||("Compartment "+id),vm:"dim",W:str(hc.W),H:str(hc.H),D:str(hc.D)});});
   const ids=S.comps.map(c=>c.id),pairs=(Array.isArray(h.vent)?h.vent:[]).map(String);
   h.comps.forEach(hc=>{if(hc.merge)pairs.push(pk(+hc.id,+hc.merge));});
   S.open=pairs.filter(p=>p.split("-").map(Number).every(x=>ids.includes(x)));
@@ -893,7 +903,7 @@ function buildReport(showWork){R=compute();renderResults();
   const sub=chk.length?`Door withstand, ${R.fails.length?"worst":"least margin"}: ${cFull(L.c)}`:"Door withstand";
   const kv=[["Heat transfer factor kp",tr(R.G.kp)],["Adiabatic constant γ",tr(R.G.ga)],["Ambient",`${tr(num(S.Ta,40))} °C, ${tr(R.G.pa/1000)} kPa abs`],["Data file",D?(D.title||"untitled"):"None loaded"]];
   const comps=S.comps.map(c=>{const a=R.rows.find(r=>r.c===c),so=supOf(c),sp=so.c.sup,fl=ibfOf(sp),row=a;
-    const g=row.g,meta=`${tr(num(c.W))} W × ${tr(num(c.H))} H × ${tr(num(c.D))} D mm${g.cs.length>1?`, shared volume ${g.label}`:""}`;
+    const g=row.g,meta=`${c.vm==="vol"?`volume ${tr(num(c.V))} m³ entered${num(c.W,NaN)>0?`, width ${tr(num(c.W))} mm`:""}`:`${tr(num(c.W))} W × ${tr(num(c.H))} H × ${tr(num(c.D))} D mm`}${fillOf(c)>0?`, equipment fill ${tr(fillOf(c))} %`:""}${g.cs.length>1?`, shared volume ${g.label}`:""}`;
     return `<div class="r-sub">${esc(cFull(c))} <span style="font-weight:400;color:#66666A">${esc(meta)}</span></div>
     <div class="r-kv">${[["Supply",sp.iam==="enter"?`${so.c!==c?"Same as "+cLab(so.c)+": ":""}arcing current entered from study, Ia ${tr(num(sp.ia,NaN))} kA, Ia,min ${tr(num(sp.iamin,NaN))} kA, ${tr(num(sp.kv))} kV`:`${so.c!==c?"Same as "+cLab(so.c)+": ":""}${SRC[sp.src]}${sp.src!=="ibf"?` ${tr(num(sp.kva))} kVA, ${sp.src==="gen"?"X\"d":"Z"} ${tr(num(sp.z))} %`:""}, ${tr(num(sp.kv))} kV, factor ${tr(fl.fac)}, Ibf ${isFinite(fl.ibf)?f2(fl.ibf)+" kA":"–"}`],
       ["Arc duration",`${tr(num(sp.t1,NaN))} ms at Ia, ${tr(num(sp.t2,NaN))} ms at Ia,min`],[sp.iam==="enter"?"Conductor gap":"Electrode configuration, gap",sp.iam==="enter"?`${tr(num(c.gap,NaN))} mm`:`${c.cfg}, ${tr(num(c.gap,NaN))} mm`],
