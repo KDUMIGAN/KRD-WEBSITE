@@ -4,6 +4,7 @@
 #   - KRD Segments: used by segments.html
 #   - mad-mtb-points: used by mad-points.html, and later the calculators' data
 # The URLs and keys are the same public ones already in those pages.
+# A 'permission denied' (42501) answer also passes: it means the database was reached.
 name: Supabase keep-alive
 
 on:
@@ -39,6 +40,13 @@ jobs:
             -H "apikey: $SB_KEY" \
             "$SB_URL/rest/v1/$SB_TABLE?select=*&limit=1")
           echo "Supabase answered HTTP $code"
+          # Signed-in-only tables (like KRD Segments' user_data) refuse the public key
+          # with Postgres error 42501. That refusal comes from the database itself, so
+          # the database was still reached and the ping still counts as activity.
+          if [ "$code" = "401" ] && grep -q '"42501"' body.txt; then
+            echo "Database reached (table needs sign-in, as expected)."
+            exit 0
+          fi
           if [ "$code" != "200" ]; then
             echo "::error title=${{ matrix.name }} keep-alive::HTTP $code from table $SB_TABLE: $(head -c 300 body.txt)"
             exit 1
