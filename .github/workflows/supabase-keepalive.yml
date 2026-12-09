@@ -23,7 +23,7 @@ jobs:
           - name: KRD Segments
             url: https://egizmfsaljkalwvvtgcw.supabase.co
             key: sb_publishable_uz1UwCanAM38rF4E_LJJpQ_3B4aCiQ5
-            table: profiles
+            table: user_data
           - name: mad-mtb-points
             url: https://ypcnmpnelzoxwxitwdym.supabase.co
             key: sb_publishable_GjZtxpzDLoZdcZdDCKqneg_T7TsN-xJ
@@ -35,8 +35,11 @@ jobs:
           SB_KEY: ${{ matrix.key }}
           SB_TABLE: ${{ matrix.table }}
         run: |
-          code=$(curl -s -o /dev/null -w "%{http_code}" \
+          code=$(curl -s -o body.txt -w "%{http_code}" \
             -H "apikey: $SB_KEY" \
             "$SB_URL/rest/v1/$SB_TABLE?select=*&limit=1")
           echo "Supabase answered HTTP $code"
-          [ "$code" = "200" ] || exit 1
+          if [ "$code" != "200" ]; then
+            echo "::error title=${{ matrix.name }} keep-alive::HTTP $code from table $SB_TABLE: $(head -c 300 body.txt)"
+            exit 1
+          fi
