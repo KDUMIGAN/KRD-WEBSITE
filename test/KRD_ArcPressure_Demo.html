@@ -1,0 +1,1044 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arc Pressure Calculator – Demo</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%2256 53 508 508%22%3E%3Crect x=%2256.62%22 y=%2253.78%22 width=%22507.117%22 height=%22507.117%22 fill=%22#E3E421%22/%3E%3Cg fill=%22#fff%22%3E%3Cpolygon points=%22238.084 529.72 155.219 446.854 237.891 364.18 194.796 364.18 118.271 440.704 118.271 364.18 87.796 364.18 87.796 482.802 118.101 452.833 194.989 529.72 238.084 529.72%22/%3E%3Cpath d=%22M387.531,529.409l-44.055-56.629c22.844-1.497,40.962-19.557,40.962-41.602v-25.028c0-23.021-19.745-41.751-44.013-41.751h-91.827v30.475h91.827c7.464,0,13.538,5.059,13.538,11.276v25.028c0,6.217-6.074,11.274-13.538,11.274h-91.827v30.475h55.211l43.941,56.482h39.78Z%22/%3E%3Cpath d=%22M462.739,364.464h-64.437v30.929h64.437c21.444,0,38.891,17.448,38.891,38.891v25.34c0,21.444-17.448,38.891-38.891,38.891h-64.437v30.929h64.437c38.499,0,69.82-31.321,69.82-69.82v-25.34c0-38.499-31.321-69.82-69.82-69.82Z%22/%3E%3C/g%3E%3C/svg%3E">
+<style>
+:root{
+  --krd-grey:#414142; --krd-lime:#E3E421;
+  --ink:#232325; --ink-2:#4A4A4D; --ink-3:#66666A;
+  --rule:#D9D9DB; --rule-2:#EBEBEC; --field:#A8A8AC; --ground:#F3F3F2; --white:#FFFFFF;
+  --sel:#EEEEEC; --dark:#2F2F31;
+  --pass-bg:#E2F0E5; --pass:#1D5A2C; --fail-bg:#F6E0DD; --fail:#8A2A1E;
+  --bar:#E07B00; --res:#F4F4F5; --res-2:#E2E2E4;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--ink);background:var(--ground);font-variant-numeric:tabular-nums;font-size:15px;line-height:1.4}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #1F5FAD;outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+.side{background:var(--krd-grey);color:var(--white);padding:28px 0;display:flex;flex-direction:column;gap:28px}
+.brand{padding:0 24px}
+.brand span{display:block;font-size:14px;color:var(--krd-lime);font-weight:700}
+.brand b{display:block;font-size:22px;font-weight:300}
+.brand-logo svg{width:180px;height:auto;display:block;margin-bottom:12px}
+.nav-group{display:flex;flex-direction:column}
+.nav-title{padding:0 24px 8px;font-size:13px;color:#BDBDC0}
+.nav-btn{display:flex;align-items:center;min-height:48px;padding:0 24px;border:0;background:transparent;color:var(--white);text-align:left;cursor:pointer;font-size:15px;text-decoration:none}
+.nav-btn:not([aria-current]):hover{background:rgba(255,255,255,.08)}
+.nav-btn[aria-current="page"]{background:var(--krd-lime);color:#2A2A2B;font-weight:700}
+.nav-note{padding:10px 24px 0;font-size:13px;color:#BDBDC0}
+
+.main-col{display:flex;flex-direction:column;min-width:0}
+.top{background:var(--white);border-bottom:1px solid var(--rule);padding:16px 32px;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.top-fields{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink-2)}
+.f input,.f select{min-height:44px;padding:0 10px;border:1px solid var(--field);border-radius:0;background:var(--white);font-size:15px;color:var(--ink);width:100%}
+.f input:focus,.f select:focus{border-color:var(--ink)}
+.btn{min-height:44px;padding:0 18px;border:1px solid var(--field);border-radius:0;background:var(--white);color:var(--ink);font-weight:700;cursor:pointer}
+.btn:hover{background:var(--ground)}
+.btn.primary{border:2px solid var(--ink);padding:0 17px}
+.btn.sm{min-height:36px;padding:0 12px;font-size:13px}
+.linkbtn{border:0;background:none;padding:6px 4px;font-weight:700;text-decoration:underline;cursor:pointer;color:var(--ink);font-size:14px}
+
+.calc-grid{padding:28px 32px 48px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start}
+.panel{background:var(--white);border:1px solid var(--rule)}
+.sec{padding:20px 24px;border-bottom:1px solid var(--rule);display:flex;flex-direction:column;gap:14px}
+.sec:last-child{border-bottom:0}
+.sec h2{margin:0;font-size:17px;font-weight:700}
+.sec .lead{margin:-8px 0 0;font-size:13px;color:var(--ink-3)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.span2{grid-column:span 2}
+.hint{font-size:13px;color:var(--ink-3);margin:0}
+
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--field);background:var(--white)}
+.seg button{min-height:42px;border:0;background:var(--white);cursor:pointer;font-size:14px;padding:0 8px}
+.seg button+button{border-left:1px solid var(--field)}
+.seg button[aria-pressed="true"]{background:var(--sel);font-weight:700;box-shadow:inset 0 0 0 2px var(--ink)}
+.seg-wrap{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink-2)}
+
+.drawwrap{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:16px;align-items:start}
+#draw svg{width:100%;height:auto;display:block;max-height:420px}
+#draw rect[data-cid]{cursor:pointer}
+.ctabs{display:flex;flex-direction:column;gap:6px}
+.ctab{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;padding:6px 12px;border:1px solid var(--rule);background:var(--white);font-size:14px;text-align:left;cursor:pointer}
+.ctab[aria-pressed="true"]{border:2px solid var(--ink);background:var(--sel);font-weight:700;padding:5px 11px}
+.ctab small{font-weight:400;color:var(--ink-3);white-space:nowrap}
+.ctab small.hot{color:var(--fail);font-weight:700}
+.ctab.over{box-shadow:inset 0 0 0 3px var(--krd-lime)}
+.crow{display:flex;gap:6px;align-items:stretch}
+.crow .ctab{flex:1;min-width:0}
+.crow .cdel{min-height:44px;padding:0 12px;border:1px solid var(--rule);background:var(--white);font-size:13px;cursor:pointer;color:var(--ink-2)}
+.crow .cdel:hover{border-color:var(--ink)}
+.addrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+.faces{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--field);border:1px solid var(--field)}
+.face{padding:8px 10px;font-size:13px;background:var(--white);border:0;text-align:left;cursor:pointer;min-height:60px;display:flex;flex-direction:column;justify-content:flex-start}
+.face b{display:block;font-size:14px}
+.face small{display:block;color:var(--ink-3);line-height:1.3;margin-top:2px}
+.face.cov{background:var(--res)}
+.face.set b::after{content:" (set)";font-weight:400;color:var(--ink-3);font-size:12px}
+
+.table-wrap{overflow-x:auto}
+.items{width:100%;border-collapse:collapse;min-width:880px}
+.items th{font-size:12px;font-weight:700;color:var(--ink-3);text-align:left;padding:6px;border-bottom:1.5px solid var(--ink)}
+.items td{padding:6px;border-top:1px solid var(--rule-2);vertical-align:top;text-align:left}
+.items input,.items select{min-height:36px;padding:0 8px;border:1px solid var(--field);border-radius:0;background:var(--white);font-size:14px;width:100%}
+.items .n{text-align:right;white-space:nowrap;padding-top:14px}
+.items tr.limrow td:last-child{box-shadow:inset -4px 0 0 var(--bar)}
+.pp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px}
+.pp label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--ink-3)}
+.pp.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pp .pl{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--ink-3)}
+.mini{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--field);min-height:36px;background:var(--white)}
+.mini button{border:0;background:var(--white);font-size:13px;cursor:pointer;padding:0 4px}
+.mini button+button{border-left:1px solid var(--field)}
+.mini button[aria-pressed="true"]{background:var(--sel);font-weight:700;box-shadow:inset 0 0 0 2px var(--ink)}
+.sv{min-height:36px;display:flex;align-items:center;padding:0 8px;border:1px dashed var(--field);background:var(--res);font-size:13px;color:var(--ink-2)}
+.sug{margin-top:6px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--rule);background:var(--res);padding:6px 8px;font-size:12px;color:var(--ink-2)}
+.sug[hidden]{display:none}
+.dn{margin-top:6px;border:1px solid var(--rule);background:var(--res);padding:4px 8px;font-size:12px;color:var(--ink-2)}
+.dn[hidden]{display:none}
+.over{margin-top:6px;border:1px solid #E0B46A;background:#FFF6E6;color:#6E4300;padding:4px 8px;font-size:12px;font-weight:700}
+.limtag{display:block;margin-top:4px;font-size:12px;font-weight:700;color:#7A4500}
+.limtag:empty{display:none}
+.wh{font-size:12px;color:var(--ink-3);margin-top:4px}
+.grip{display:inline-flex;align-items:center;justify-content:center;width:22px;height:36px;cursor:grab;color:var(--ink-3);font-weight:700;letter-spacing:-2px;user-select:none}
+.xbtn{min-height:36px;width:32px;border:1px solid var(--field);background:var(--white);cursor:pointer;font-size:16px}
+.empty{padding:16px 6px;color:var(--ink-2)}
+.arow{display:grid;grid-template-columns:28px minmax(0,1fr) 36px;gap:8px;align-items:center}
+.arow b{font-size:14px;color:var(--ink-3);text-align:right}
+.arow input{min-height:40px;padding:0 10px;border:1px solid var(--field);border-radius:0;background:var(--white);font-size:15px;width:100%}
+.r-ass{margin:0 0 2mm;padding-left:6mm;font-size:10pt}
+.r-ass li{padding:0.8mm 0}
+
+.results{display:flex;flex-direction:column;gap:20px;position:sticky;top:16px}
+.results .panel{background:var(--res);border-color:var(--rule)}
+.answer{background:var(--res-2);color:var(--ink);border-top:3px solid var(--ink);padding:18px 24px 20px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.answer .k{font-size:14px;color:var(--ink-2)}
+.answer .v{font-size:32px;font-weight:300;line-height:1.15;margin-top:4px}
+.answer .v b{font-weight:700}
+.answer .gov{font-size:14px;color:var(--ink-2);text-align:right}
+.answer .gov b{color:var(--ink)}
+.panel-head{padding:16px 24px 8px;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.panel-head h2{margin:0;font-size:17px}
+table.bal{table-layout:fixed;width:calc(100% - 48px);margin:0 24px 16px;border-collapse:collapse;font-size:14px}
+table.bal th{font-size:13px;font-weight:700;color:var(--ink-3);text-align:right;padding:8px 6px;border-bottom:1.5px solid var(--ink)}
+table.bal th:first-child,table.bal td:first-child{text-align:left;width:36%}
+table.bal td{text-align:right;padding:9px 6px;border-top:1px solid var(--rule);vertical-align:top}
+table.bal tr.tot td{font-weight:700;background:var(--res-2)}
+table.bal td.ok{color:var(--pass)}
+table.bal td.bad{color:var(--fail)}
+table.bal .na{color:var(--ink-3)}
+table.bal small{display:block;font-size:12px;color:var(--ink-3);font-weight:400}
+.tag{display:inline-block;padding:3px 8px;font-size:12px;font-weight:700}
+.tag.pass{background:var(--pass-bg);color:var(--pass)}
+.tag.fail{background:var(--fail-bg);color:var(--fail)}
+.lims{padding:0 24px 16px}
+.lim{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:12px;padding:9px 0;border-top:1px solid var(--rule);font-size:14px;align-items:baseline}
+.lim span{color:var(--ink-2);font-size:13px}
+.notes{display:flex;flex-direction:column;gap:8px;padding:0 24px 16px}
+.notes:empty{display:none}
+.warnnote{margin:0;border:1px solid #E0B46A;background:#FFF6E6;color:#6E4300;padding:8px 12px;font-size:13px}
+.infonote{margin:0;border:1px solid var(--rule);background:var(--white);color:var(--ink-2);padding:8px 12px;font-size:13px}
+
+.wk{padding:4px 24px 18px;font-size:14px}
+.wk h3{display:flex;justify-content:space-between;align-items:baseline;margin:16px 0 6px;padding-bottom:4px;border-bottom:1.5px solid var(--ink);font-size:15px}
+.wk h3 small{font-size:12px;font-weight:700}
+.wk h3 small.pass{color:var(--pass)} .wk h3 small.fail{color:var(--fail)} .wk h3 small.mute{color:var(--ink-3);font-weight:400}
+.wk ul{margin:0 0 6px;padding-left:18px;color:var(--ink-2);font-size:13px;line-height:1.55}
+.wk .eq{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:4px 0;border-top:1px solid var(--rule-2)}
+.wk .eq span{color:var(--ink-2)} .wk .eq b{text-align:right;white-space:nowrap}
+.wk table.ft{width:100%;border-collapse:collapse;font-size:13px;margin:2px 0 6px}
+.wk table.ft th,.wk table.ft td{padding:5px 6px;border-top:1px solid var(--rule-2);text-align:left;vertical-align:top}
+.wk table.ft th{border-top:0;color:var(--ink-3);font-weight:700}
+.wk table.ft td:last-child,.wk table.ft th:last-child{text-align:right}
+.wk table.ft tr.gov td{font-weight:700;background:var(--res-2)}
+.wk .sub{color:var(--ink-3);font-size:12px}
+.disclaimer{font-size:13px;color:var(--ink-3);margin:0}
+
+.impwrap{position:relative;display:inline-flex}.imenu{position:absolute;top:calc(100% + 4px);right:0;z-index:30;background:#fff;border:1px solid #414142;min-width:220px;display:flex;flex-direction:column;box-shadow:0 6px 18px rgba(0,0,0,.14)}.imenu[hidden]{display:none}.imenu button{min-height:44px;text-align:left;padding:0 14px;border:0;background:#fff;cursor:pointer;font:inherit;font-weight:400;color:#232325}.imenu button+button{border-top:1px solid #EBEBEC}.imenu button:hover,.imenu button:focus-visible{background:#EEEEEC}#cloudErr{font-size:13px;color:#8A2A1E}#cloudErr:empty{display:none}
+dialog{border:0;padding:0;max-width:500px;width:calc(100% - 32px)}
+dialog::backdrop{background:rgba(35,35,37,.55)}
+.modal{padding:24px;display:flex;flex-direction:column;gap:14px}
+.modal h2{margin:0;font-size:20px}
+.logo-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo-row .fname{font-size:14px;color:var(--ink-2);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.logo-prev{height:96px;border:1px dashed var(--field);display:flex;align-items:center;justify-content:center;color:var(--ink-3);font-size:13px;background:var(--ground);text-align:center}
+.logo-prev img{max-height:80px;max-width:90%;display:block;margin:0 auto}
+.checkrow{display:flex;gap:10px;align-items:center;font-size:15px;min-height:44px}
+.checkrow input{width:20px;height:20px}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--white);color:var(--ink);border:2px solid var(--ink);padding:12px 18px;font-size:14px;display:none;z-index:10;max-width:calc(100% - 32px)}
+.toast.show{display:block}
+
+#report{display:none}
+@media print{
+  @page{size:A4 portrait;margin:0}
+  body{background:#fff}
+  .app,.toast,dialog{display:none !important}
+  #report{display:block;font-size:11pt;color:#232325;padding:0 14mm}
+  #report *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.r-page{width:100%;border-collapse:collapse}
+.r-page>thead>tr>td,.r-page>tfoot>tr>td{height:12mm;padding:0}
+.r-page>tbody>tr>td{padding:0}
+.r-block{display:grid;grid-template-columns:52mm 1fr;border:1.5px solid #232325}
+.r-logo{border-right:1.5px solid #232325;display:flex;align-items:center;justify-content:center;padding:4mm;min-height:28mm}
+.r-logo img{max-width:100%;max-height:22mm}
+.r-title{padding:3mm 4mm;border-bottom:1.5px solid #232325}
+.r-title small{display:block;font-size:9pt;color:#66666A}
+.r-title b{font-size:16pt}
+.r-meta{display:grid;grid-template-columns:repeat(4,1fr)}
+.r-meta div{padding:2mm 3mm;font-size:10pt}
+.r-meta div+div{border-left:1px solid #A8A8AC}
+.r-meta small{display:block;font-size:8pt;color:#66666A}
+.r-answer{border:1.5px solid #232325;padding:4mm 5mm;margin:5mm 0;display:flex;justify-content:space-between;align-items:flex-end;gap:4mm}
+.r-answer small{font-size:9pt;color:#66666A;display:block}
+.r-answer b{font-size:17pt}
+.r-h{font-weight:700;border-bottom:1.5px solid #232325;padding-bottom:1mm;margin:5mm 0 2mm;break-after:avoid}
+.r-draw{display:grid;grid-template-columns:70mm 1fr;gap:6mm;align-items:start}
+.r-draw svg{width:100%;height:auto;max-height:80mm}
+.r-kv div{display:flex;justify-content:space-between;gap:4mm;border-bottom:1px solid #EBEBEC;padding:1.2mm 0;font-size:10pt}
+.r-kv span{color:#4A4A4D}
+#report table.bal{width:100%;margin:0 0 2mm;table-layout:auto;font-size:9.5pt}
+#report table.bal td,#report table.bal th{padding:1.4mm 1.5mm}
+#report table.bal tr{break-inside:avoid}
+#report .notes,#report .lims{padding:0}
+#report .notes{margin-top:2mm}
+#report .warnnote,#report .infonote{font-size:9pt;padding:1.5mm 3mm}
+#report .lim{font-size:10pt;padding:1.4mm 0}
+.r-items{width:100%;border-collapse:collapse;font-size:9.5pt;margin-bottom:3mm}
+.r-items th,.r-items td{border-bottom:1px solid #EBEBEC;padding:1.2mm 1.5mm;text-align:left}
+.r-items th{color:#66666A}
+.r-items .n{text-align:right}
+.r-sub{font-size:10pt;font-weight:700;margin:3mm 0 1mm}
+.r-work .wk{padding:0;font-size:10pt}
+.r-work .wk h3{font-size:11pt;margin:4mm 0 1.5mm;break-after:avoid}
+.r-work .wk ul,.r-work .wk table.ft{font-size:9.5pt}
+.r-work .wk table.ft{break-inside:avoid}
+.r-foot{margin-top:6mm;border-top:1px solid #A8A8AC;padding-top:2mm;font-size:9pt;color:#66666A}
+
+@media (max-width:1150px){
+  .calc-grid{grid-template-columns:minmax(0,1fr)}
+  .results{position:static}
+}
+@media (max-width:760px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px 0;gap:8px}
+  .nav-title,.nav-note{display:none}
+  .nav-group{flex-direction:row;flex-wrap:wrap}
+  .nav-btn{min-height:40px;padding:0 14px}
+  .brand-logo svg{width:120px;margin-bottom:4px}
+  .top,.calc-grid{padding-left:16px;padding-right:16px}
+  .sec{padding:18px 16px}
+  .grid3,.grid4,.drawwrap{grid-template-columns:minmax(0,1fr)}
+  .span2{grid-column:auto}
+  .faces{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .seg{grid-auto-flow:row}
+  .seg button+button{border-left:0;border-top:1px solid var(--field)}
+  table.bal{width:calc(100% - 32px);margin:0 16px 16px}
+  .panel-head,.lims,.notes,.wk{padding-left:16px;padding-right:16px}
+}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:36px;padding:0 12px;border:1px solid var(--field);background:var(--white);font-size:13px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--sel);font-weight:700;box-shadow:inset 0 0 0 2px var(--ink)}
+.subhead{font-size:15px;font-weight:700;margin:6px 0 -4px;padding-top:12px;border-top:1px solid var(--rule-2)}
+.items.slim{min-width:560px}
+.checkrow.sm{min-height:36px;font-size:14px;flex-wrap:wrap}
+.checkrow select{min-height:36px;padding:0 8px;border:1px solid var(--field);border-radius:0;background:var(--white);font-size:14px}
+.demobar{background:var(--krd-lime);color:var(--ink);padding:10px 32px;font-size:14px;border-bottom:1px solid var(--rule)}.demobar a{color:var(--ink);font-weight:700}
+@media (max-width:760px){.demobar{padding:10px 16px}}
+.dlock input:disabled,.dlock select:disabled,.dlock textarea:disabled{background:var(--ground);color:var(--ink-3);border-color:var(--rule-2);cursor:not-allowed}
+.dlock button:disabled,.dlock .seg button:disabled{opacity:.45;cursor:not-allowed}
+.demo{background:var(--res-2);color:var(--ink);border-bottom:1px solid var(--rule);padding:8px 32px;font-size:13px}.demo b{font-weight:700}.demo .linkbtn{padding:0 4px;font-size:13px}
+@media (max-width:760px){.demo{padding:8px 16px}}
+.datastat .st{font-size:14px;flex:1;min-width:200px}
+.warnrow{color:#7A4300}
+table.bal tr.limrow td:last-child{box-shadow:inset -4px 0 0 var(--bar)}
+.hide{display:none !important}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><div class="brand-logo" id="brandLogo"></div><b>Calculators</b></div>
+    <nav class="nav-group" aria-label="Calculators">
+      <div class="nav-title">Calculators</div>
+      <a class="nav-btn" aria-current="page" href="#">Arc pressure</a>
+      <div class="nav-note">Demo version.</div>
+    </nav>
+  </aside>
+
+  <div class="main-col">
+    <div class="demo" role="note" hidden><span id="dataStat"></span> <button class="linkbtn" type="button" id="btnDataClr">Remove data</button></div>
+    <div class="demobar" role="note"><b>Demo version</b> – some inputs are locked. Try changing the vents and arc durations. <a href="/index.html#contact">Contact KRD</a> for the full calculator or a custom build.</div>
+    <header class="top">
+      <div class="top-fields">
+        <label class="f" style="width:300px">Calculation name<input data-k="name"></label>
+        <label class="f" style="width:140px">Job no.<input data-k="job"></label>
+        <label class="f" style="width:64px">Rev<input data-k="rev"></label>
+      </div>
+      <div class="actions">
+        <button class="btn" type="button" id="btnReset">Reset demo</button>
+        <button class="linkbtn" type="button" id="btnNew">Start new</button>
+        <span class="impwrap"><button class="btn" type="button" id="btnImport" aria-haspopup="menu" aria-expanded="false">Import ▾</button><div class="imenu" id="impMenu" role="menu" hidden><button type="button" role="menuitem" data-imp="calc">Saved calculation</button><button type="button" role="menuitem" data-imp="file">Data from file</button><button type="button" role="menuitem" data-imp="pass">Data with password</button></div></span>
+        <button class="btn" type="button" id="btnSave">Save</button>
+        <button class="btn primary" type="button" id="btnPdf">Export PDF</button>
+        <input type="file" id="fileImport" accept=".json,application/json" hidden>
+        <input type="file" id="fileHeat" accept=".json,application/json" hidden>
+        <input type="file" id="fileData" accept=".json,application/json" hidden>
+      </div>
+    </header>
+
+    <div class="calc-grid">
+      <div class="panel" aria-label="Inputs">
+
+        <div class="sec">
+          <h2>General</h2>
+          <div class="grid4">
+            <label class="f"><span>Heat transfer factor kp</span><input data-k="kp" inputmode="decimal"></label>
+            <label class="f"><span>Adiabatic constant γ</span><input data-k="gamma" inputmode="decimal"></label>
+            <label class="f">Ambient (°C)<input data-k="Ta" inputmode="decimal"></label>
+            <label class="f">Ambient pressure (kPa)<input data-k="Pa" inputmode="decimal"></label>
+          </div>
+          <p class="hint">kp is the fraction of arc energy that heats the gas. 1.0 is conservative. Ambient pressure is absolute (101.3 kPa at sea level).</p>
+        </div>
+
+        <div class="sec">
+          <h2>Compartments</h2>
+          <p class="lead">Select a compartment to edit it. Compartments open to each other share one gas volume.</p>
+          <div class="ctabs" id="ctabs" aria-label="Compartments"></div>
+          <div class="addrow"><button class="btn sm" type="button" id="addComp">Add compartment</button><button class="btn sm" type="button" id="btnHeat">Import from enclosure heat file</button></div>
+          <p class="hint">Import brings across compartment names, W/H/D and which compartments are open to each other. Doors, fasteners, vents, supplies and equipment fill are entered here and kept for compartments with the same number.</p>
+        </div>
+
+        <div class="sec" id="editor"></div>
+        <div class="sec" id="assumSec"></div>
+      </div>
+
+      <div class="results" aria-live="polite">
+        <div class="panel">
+          <div class="answer" id="answer"></div>
+          <div class="panel-head"><h2>Compartments</h2><span class="hint">Peak ΔP vs lower of door and enclosure</span></div>
+          <div class="table-wrap" id="resTable"></div>
+          <div class="notes" id="notes"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Working</h2></div>
+          <div id="working"></div>
+        </div>
+        <p class="disclaimer">Design aid only. Arcing current to IEEE 1584-2018, arc voltage from SR410, pressure by energy balance with orifice venting. Verify against the relevant standard and test data (e.g. IEC TR 61641, AS/NZS 61439).</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<dialog id="dlgPass" aria-labelledby="passTitle">
+  <div class="modal">
+    <h2 id="passTitle">Data with password</h2>
+    <label class="f">Data password<input type="text" name="username" autocomplete="username" value="KRD calculator data" readonly tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"><input type="password" id="cPass" name="password" autocomplete="current-password"></label>
+    <div id="cloudErr"></div>
+    <p class="hint">Downloads the IEEE 1584-2018 coefficients. This browser remembers them. Not needed when you enter the arcing current.</p>
+    <div class="modal-actions"><button class="btn" type="button" id="cCancel">Cancel</button><button class="btn primary" type="button" id="bCloud">Get data</button></div>
+  </div>
+</dialog>
+<dialog id="pdfDlg" aria-labelledby="pdfTitle">
+  <div class="modal">
+    <h2 id="pdfTitle">Export PDF</h2>
+    <label class="f">File name<input id="pdfName"></label>
+    <label class="f">Calculated by<input id="pdfBy"></label>
+    <label class="checkrow"><input type="checkbox" id="pdfKrd">Use the KRD logo</label>
+    <div class="f" id="logoPick">Logo
+      <div class="logo-row">
+        <button type="button" class="btn" id="logoBtn">Choose logo</button>
+        <span class="fname" id="logoName">No file chosen</span>
+        <button type="button" class="linkbtn" id="logoRemove" hidden>Remove</button>
+        <input type="file" id="pdfLogo" accept="image/*" hidden>
+      </div>
+    </div>
+    <div class="logo-prev" id="logoPrev">Logo preview</div>
+    <label class="checkrow"><input type="checkbox" id="pdfWork" checked>Show full calculations</label>
+    <p class="hint">Your browser's print window opens next. Choose "Save as PDF" as the printer and set Layout: Portrait.</p>
+    <div class="modal-actions">
+      <button class="btn" type="button" id="pdfCancel">Cancel</button>
+      <button class="btn primary" type="button" id="pdfGo">Create PDF</button>
+    </div>
+  </div>
+</dialog>
+
+<div id="report"></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function(){
+"use strict";
+
+/* ================= KRD LOGO (inline so the page stays one file) ================= */
+const KRD_SYM='<rect x="56.62" y="53.78" width="507.117" height="507.117" fill="#E3E421"/><g fill="#fff"><polygon points="238.084 529.72 155.219 446.854 237.891 364.18 194.796 364.18 118.271 440.704 118.271 364.18 87.796 364.18 87.796 482.802 118.101 452.833 194.989 529.72 238.084 529.72"/><path d="M387.531,529.409l-44.055-56.629c22.844-1.497,40.962-19.557,40.962-41.602v-25.028c0-23.021-19.745-41.751-44.013-41.751h-91.827v30.475h91.827c7.464,0,13.538,5.059,13.538,11.276v25.028c0,6.217-6.074,11.274-13.538,11.274h-91.827v30.475h55.211l43.941,56.482h39.78Z"/><path d="M462.739,364.464h-64.437v30.929h64.437c21.444,0,38.891,17.448,38.891,38.891v25.34c0,21.444-17.448,38.891-38.891,38.891h-64.437v30.929h64.437c38.499,0,69.82-31.321,69.82-69.82v-25.34c0-38.499-31.321-69.82-69.82-69.82Z"/></g>';
+const KRD_TXT="M598.349,395.231h36.139v4.251h-31.154v18.912h29.174v4.252h-29.174v20.671h31.52v4.251h-36.505v-52.338ZM640.867,409.745h4.618v6.524h.147c1.686-4.545,6.744-7.624,12.095-7.624,10.629,0,13.854,5.571,13.854,14.587v24.337h-4.618v-23.604c0-6.524-2.126-11.436-9.603-11.436-7.331,0-11.729,5.571-11.875,12.975v22.064h-4.618v-37.824ZM712.266,444.491c-.073,11.289-4.398,18.179-16.787,18.179-7.55,0-15.027-3.372-15.687-11.436h4.618c1.026,5.571,5.938,7.55,11.069,7.55,8.503,0,12.168-5.058,12.168-14.294v-5.131h-.146c-2.126,4.618-6.597,7.77-12.022,7.77-12.095,0-17.08-8.65-17.08-19.425,0-10.409,6.158-19.059,17.08-19.059,5.498,0,10.189,3.445,12.022,7.624h.146v-6.524h4.618v34.746ZM707.647,428.217c0-7.404-3.445-15.687-12.168-15.687-8.796,0-12.461,7.844-12.461,15.687,0,7.624,3.958,15.027,12.461,15.027,7.99,0,12.168-7.331,12.168-15.027ZM721.138,395.231h4.618v7.403h-4.618v-7.403ZM721.138,409.745h4.618v37.824h-4.618v-37.824ZM734.553,409.745h4.618v6.524h.146c1.686-4.545,6.744-7.624,12.095-7.624,10.629,0,13.854,5.571,13.854,14.587v24.337h-4.618v-23.604c0-6.524-2.126-11.436-9.603-11.436-7.33,0-11.729,5.571-11.875,12.975v22.064h-4.618v-37.824ZM776.704,429.903c.073,6.744,3.592,14.88,12.461,14.88,6.744,0,10.409-3.958,11.875-9.676h4.618c-1.979,8.576-6.963,13.561-16.493,13.561-12.021,0-17.08-9.236-17.08-20.012,0-9.969,5.058-20.012,17.08-20.012,12.168,0,17.006,10.629,16.64,21.258h-29.102ZM801.187,426.018c-.22-6.964-4.545-13.488-12.022-13.488-7.55,0-11.729,6.598-12.461,13.488h24.483ZM814.75,429.903c.073,6.744,3.592,14.88,12.461,14.88,6.744,0,10.409-3.958,11.875-9.676h4.618c-1.979,8.576-6.964,13.561-16.494,13.561-12.021,0-17.08-9.236-17.08-20.012,0-9.969,5.058-20.012,17.08-20.012,12.168,0,17.006,10.629,16.64,21.258h-29.102ZM839.233,426.018c-.22-6.964-4.545-13.488-12.022-13.488-7.55,0-11.729,6.598-12.461,13.488h24.483ZM850.085,409.745h4.251v8.87h.146c2.346-6.084,7.477-9.676,14.294-9.383v4.618c-8.356-.439-14.074,5.718-14.074,13.562v20.158h-4.618v-37.824ZM873.249,395.231h4.618v7.403h-4.618v-7.403ZM873.249,409.745h4.618v37.824h-4.618v-37.824ZM886.664,409.745h4.618v6.524h.146c1.686-4.545,6.744-7.624,12.095-7.624,10.629,0,13.854,5.571,13.854,14.587v24.337h-4.618v-23.604c0-6.524-2.126-11.436-9.603-11.436-7.33,0-11.729,5.571-11.875,12.975v22.064h-4.618v-37.824ZM958.063,444.491c-.073,11.289-4.398,18.179-16.787,18.179-7.55,0-15.027-3.372-15.687-11.436h4.618c1.026,5.571,5.938,7.55,11.068,7.55,8.503,0,12.168-5.058,12.168-14.294v-5.131h-.146c-2.126,4.618-6.597,7.77-12.022,7.77-12.095,0-17.08-8.65-17.08-19.425,0-10.409,6.158-19.059,17.08-19.059,5.498,0,10.189,3.445,12.022,7.624h.146v-6.524h4.618v34.746ZM953.445,428.217c0-7.404-3.445-15.687-12.168-15.687-8.796,0-12.461,7.844-12.461,15.687,0,7.624,3.958,15.027,12.461,15.027,7.99,0,12.168-7.331,12.168-15.027ZM598.203,470.63h7.33l18.106,45.888,18.033-45.888h7.33v52.338h-4.984v-45.228h-.146l-17.886,45.228h-4.691l-17.959-45.228h-.147v45.228h-4.984v-52.338ZM658.095,496.726c.439-8.87,6.67-12.681,15.32-12.681,6.67,0,13.928,2.052,13.928,12.168v20.085c0,1.759.879,2.785,2.712,2.785.513,0,1.1-.146,1.466-.293v3.885c-1.026.22-1.759.293-3.005.293-4.691,0-5.425-2.639-5.425-6.597h-.146c-3.225,4.911-6.524,7.697-13.781,7.697-6.964,0-12.682-3.445-12.682-11.069,0-10.629,10.336-10.996,20.305-12.168,3.812-.439,5.938-.953,5.938-5.131,0-6.231-4.472-7.771-9.896-7.771-5.718,0-9.969,2.639-10.116,8.796h-4.618ZM682.725,502.297h-.146c-.587,1.1-2.639,1.466-3.885,1.686-7.843,1.393-17.593,1.319-17.593,8.723,0,4.618,4.105,7.477,8.43,7.477,7.037,0,13.268-4.471,13.195-11.875v-6.011ZM696.507,485.145h4.618v6.524h.147c1.686-4.545,6.744-7.624,12.095-7.624,10.629,0,13.854,5.571,13.854,14.587v24.337h-4.618v-23.604c0-6.524-2.126-11.436-9.603-11.436-7.331,0-11.729,5.571-11.875,12.975v22.064h-4.618v-37.824ZM735.506,496.726c.44-8.87,6.67-12.681,15.32-12.681,6.67,0,13.928,2.052,13.928,12.168v20.085c0,1.759.879,2.785,2.712,2.785.513,0,1.1-.146,1.466-.293v3.885c-1.026.22-1.759.293-3.005.293-4.691,0-5.425-2.639-5.425-6.597h-.146c-3.225,4.911-6.524,7.697-13.781,7.697-6.964,0-12.682-3.445-12.682-11.069,0-10.629,10.336-10.996,20.305-12.168,3.812-.439,5.938-.953,5.938-5.131,0-6.231-4.472-7.771-9.896-7.771-5.718,0-9.969,2.639-10.116,8.796h-4.618ZM760.136,502.297h-.147c-.586,1.1-2.639,1.466-3.885,1.686-7.844,1.393-17.593,1.319-17.593,8.723,0,4.618,4.105,7.477,8.43,7.477,7.037,0,13.268-4.471,13.195-11.875v-6.011ZM805.953,519.89c-.073,11.289-4.398,18.179-16.787,18.179-7.55,0-15.027-3.372-15.687-11.436h4.618c1.026,5.571,5.938,7.55,11.068,7.55,8.503,0,12.168-5.058,12.168-14.294v-5.131h-.146c-2.126,4.618-6.597,7.77-12.022,7.77-12.095,0-17.08-8.65-17.08-19.425,0-10.409,6.158-19.059,17.08-19.059,5.498,0,10.189,3.445,12.022,7.624h.146v-6.524h4.618v34.746ZM801.334,503.617c0-7.404-3.445-15.687-12.168-15.687-8.796,0-12.461,7.844-12.461,15.687,0,7.624,3.958,15.027,12.461,15.027,7.99,0,12.168-7.331,12.168-15.027ZM817.464,505.303c.073,6.744,3.592,14.88,12.461,14.88,6.744,0,10.409-3.958,11.875-9.676h4.618c-1.979,8.576-6.964,13.561-16.494,13.561-12.021,0-17.08-9.236-17.08-20.012,0-9.969,5.058-20.012,17.08-20.012,12.168,0,17.006,10.629,16.64,21.258h-29.102ZM841.947,501.418c-.22-6.964-4.545-13.488-12.022-13.488-7.55,0-11.729,6.598-12.461,13.488h24.483ZM852.798,485.145h4.252v6.377h.22c2.419-4.544,6.377-7.477,12.388-7.477,4.985,0,9.456,2.419,10.849,7.403,2.272-4.984,7.037-7.403,12.021-7.403,8.283,0,12.535,4.325,12.535,13.268v25.656h-4.618v-25.436c0-6.231-2.346-9.603-8.943-9.603-7.99,0-10.262,6.598-10.262,13.635v21.404h-4.618v-25.656c.073-5.131-2.052-9.383-7.917-9.383-7.99,0-11.216,6.011-11.289,13.928v21.111h-4.618v-37.824ZM916.575,505.303c.073,6.744,3.592,14.88,12.461,14.88,6.744,0,10.409-3.958,11.875-9.676h4.618c-1.979,8.576-6.964,13.561-16.494,13.561-12.021,0-17.08-9.236-17.08-20.012,0-9.969,5.058-20.012,17.08-20.012,12.168,0,17.006,10.629,16.64,21.258h-29.102ZM941.059,501.418c-.22-6.964-4.545-13.488-12.022-13.488-7.55,0-11.729,6.598-12.461,13.488h24.483ZM951.836,485.145h4.618v6.524h.146c1.686-4.545,6.744-7.624,12.095-7.624,10.629,0,13.854,5.571,13.854,14.587v24.337h-4.618v-23.604c0-6.524-2.126-11.436-9.603-11.436-7.33,0-11.729,5.571-11.875,12.975v22.064h-4.618v-37.824ZM998.605,485.145h7.697v3.885h-7.697v25.51c0,3.005.44,4.765,3.738,4.984,1.32,0,2.639-.073,3.958-.22v3.958c-1.393,0-2.712.147-4.105.147-6.157,0-8.283-2.053-8.21-8.503v-25.876h-6.597v-3.885h6.597v-11.362h4.618v11.362Z";
+const krdLogo=txt=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="50 47 980 520" role="img" aria-label="KRD Engineering + Management">${KRD_SYM}<path fill="${txt}" d="${KRD_TXT}"/><path fill="#E3E421" d="M1023.38,425.139v7.843h-14.587v14.587h-7.843v-14.587h-14.587v-7.843h14.587v-14.587h7.843v14.587h14.587Z"/></svg>`;
+const krdLogoUri=()=>"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(krdLogo("#404041"));
+document.getElementById("brandLogo").innerHTML=krdLogo("#fff");
+
+/* ================= HELPERS ================= */
+const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
+const num=(v,d=0)=>{const n=parseFloat(String(v==null?"":v).replace(",","."));return isFinite(n)?n:d;};
+const has=v=>String(v==null?"":v).trim()!==""&&isFinite(parseFloat(String(v).replace(",",".")));
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=(n,d=0)=>isFinite(n)?(+n).toFixed(d):"–";
+const f1=n=>fmt(n,1),f2=n=>fmt(n,2),f3=n=>fmt(n,3);
+const tr=n=>isFinite(n)?String(+(+n).toFixed(4)):"–";
+const sg=(n,s=4)=>isFinite(n)?String(+(+n).toPrecision(s)):"–";
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("show"),3200);}
+const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);return true;}catch(e){return false;}},del(k){try{localStorage.removeItem(k);}catch(e){}}};
+
+/* ================= REFERENCE DATA ================= */
+const CALC_TYPE="krd-arc-pressure-calc",DATA_TYPE="krd-arc-pressure-data",HEAT_TYPE="krd-enclosure-heat-calc";
+const KEY="krd-arc-pressure-last",KEY_DATA="krd-arc-pressure-data";
+const CFGS=["VCB","VCBB","HCB"];
+const CFG_L={VCB:"VCB",VCBB:"VCBB",HCB:"HCB"};
+const SRC={tx:"Transformer",gen:"Generator",ibf:"Enter Ibf"};
+const FT={hinge:"Hinge",latch:"Latch",bolt:"Bolt",other:"Other"};
+/* IEEE 1584-2018 model range (check against your copy) */
+const RANGE={voc:[0.208,15],ibfLV:[0.5,106],ibfHV:[0.2,65],gLV:[6.35,76.2],gHV:[19.05,254]};
+const RGAS=287.05;  /* J/kg·K, dry air */
+const DT=5e-5;      /* time step 0.05 ms */
+const TMAX=5000;    /* longest arc duration simulated (ms) */
+
+/* ================= DATA FILE ================= */
+let D=null;
+function validateData(o){
+  if(!o||o.type!==DATA_TYPE)return [`Not a KRD arc pressure data file (type must be "${DATA_TYPE}").`];
+  const e=[];if(!o.configs||typeof o.configs!=="object")return ["Data file has no configs."];
+  const ok=Object.keys(o.configs).filter(k=>CFGS.includes(k));
+  if(!ok.length)e.push("Data file has none of VCB, VCBB or HCB.");
+  ok.forEach(k=>{const c=o.configs[k];
+    ["600","2700","14300"].forEach(v=>{const a=c&&c.ia&&c.ia[v];if(!Array.isArray(a)||a.length!==10||a.some(x=>typeof x!=="number"||!isFinite(x)))e.push(`${k}: ia.${v} must be 10 numbers (k1 to k10).`);});
+    const vf=c&&c.varcf;if(!Array.isArray(vf)||vf.length!==7||vf.some(x=>typeof x!=="number"||!isFinite(x)))e.push(`${k}: varcf must be 7 numbers (k1 to k7).`);});
+  return e;}
+(function(){return;const raw=store.get(KEY_DATA);if(!raw)return;try{const o=JSON.parse(raw);if(!validateData(o).length)D=o;}catch(e){}})();
+const cfgOK=k=>!!(D&&D.configs&&D.configs[k]&&!validateData({type:DATA_TYPE,configs:{[k]:D.configs[k]}}).length);
+
+/* ================= STATE ================= */
+const newSup=()=>({iam:"enter",src:"tx",kva:"",kv:"",z:"",ibf:"",fac:"1",ia:"",iamin:"",t1:"",t2:""});
+const IAM={enter:"Enter from study",calc:"Calculate (IEEE 1584)"};
+const newComp=(id,name)=>({id,name:name||("Compartment "+id),vm:"dim",W:"800",H:"800",D:"400",V:"",fill:"",same:"",sup:newSup(),cfg:"VCB",gap:"",dW:"",dH:"",basis:"deform",dMat:"mild",dFy:"250",dUts:"410",dEps:"10",dT:"",eMode:"calc",eKpa:"",eMat:"mild",eFy:"250",eUts:"410",eEps:"10",eJ:"",eT:"",eA:"",eB:"",fast:[],vents:[]});
+function fresh(){return {type:CALC_TYPE,name:"New arc pressure calculation",job:"",rev:"A",calcBy:"",
+  kp:"1",gamma:"1.4",Ta:"40",Pa:"101.3",comps:[newComp(1)],open:[],sel:1,logo:"",logoName:"",krdLogo:false,assum:[]};}
+let S=fresh(),R=null;
+const DEMO_STATE={"type": "krd-arc-pressure-calc", "name": "Demo \u2013 substation trunking and switchboard", "job": "DEMO", "rev": "A", "calcBy": "", "kp": "1", "gamma": "1.4", "Ta": "40", "Pa": "101.3", "open": [], "sel": 1, "logo": "", "logoName": "", "krdLogo": true, "assum": ["Demo scenario with typical values only. Not a real installation.", "Enclosures continuously seam welded; edge joint strength taken as half the weld strength.", "Arc durations are protection clearing times; adjust them to see the effect of faster protection."], "comps": [{"id": 1, "name": "HV CABLE TRUNKING", "vm": "dim", "W": "650", "H": "950", "D": "900", "V": "", "fill": "", "same": "", "sup": {"iam": "enter", "src": "tx", "kva": "", "kv": "11", "z": "", "ibf": "", "fac": "1", "ia": "20", "iamin": "18", "t1": "70", "t2": "70"}, "cfg": "VCB", "gap": "250", "dW": "650", "dH": "950", "basis": "rupture", "dMat": "mild", "dFy": "250", "dUts": "410", "dEps": "10", "dT": "2", "eMode": "calc", "eKpa": "", "eMat": "mild", "eFy": "250", "eUts": "410", "eEps": "10", "eJ": "208", "eT": "2", "eA": "950", "eB": "900", "fast": [{"id": 1, "t": "bolt", "qty": "20", "desc": "M10 Grade 10.9 (proof)", "kn": "48.1"}], "vents": [{"id": 1, "desc": "Bottom vent", "area": "0.15", "burst": "20", "cd": "0.45", "to": ""}]}, {"id": 2, "name": "LV BUSBAR TRUNKING", "vm": "dim", "W": "560", "H": "750", "D": "1800", "V": "", "fill": "5", "same": "", "sup": {"iam": "enter", "src": "tx", "kva": "", "kv": "1", "z": "", "ibf": "", "fac": "1", "ia": "16", "iamin": "14.5", "t1": "50", "t2": "50"}, "cfg": "VCB", "gap": "100", "dW": "560", "dH": "750", "basis": "rupture", "dMat": "mild", "dFy": "250", "dUts": "410", "dEps": "10", "dT": "2", "eMode": "calc", "eKpa": "", "eMat": "mild", "eFy": "250", "eUts": "410", "eEps": "10", "eJ": "208", "eT": "2", "eA": "900", "eB": "560", "fast": [{"id": 1, "t": "bolt", "qty": "16", "desc": "M10 Grade 10.9 (proof)", "kn": "48.1"}], "vents": [{"id": 1, "desc": "Bottom vent", "area": "0.15", "burst": "16", "cd": "0.46", "to": ""}]}, {"id": 3, "name": "OUTGOING CB", "vm": "dim", "W": "550", "H": "1100", "D": "260", "V": "", "fill": "20", "same": "", "sup": {"iam": "enter", "src": "tx", "kva": "", "kv": "1", "z": "", "ibf": "", "fac": "1", "ia": "15.5", "iamin": "14", "t1": "50", "t2": "50"}, "cfg": "VCB", "gap": "50", "dW": "480", "dH": "930", "basis": "rupture", "dMat": "ss304", "dFy": "205", "dUts": "515", "dEps": "20", "dT": "2", "eMode": "calc", "eKpa": "", "eMat": "ss304", "eFy": "205", "eUts": "515", "eEps": "20", "eJ": "230", "eT": "2", "eA": "1100", "eB": "550", "fast": [{"id": 1, "t": "hinge", "qty": "2", "desc": "Hinges", "kn": "5"}, {"id": 2, "t": "latch", "qty": "1", "desc": "3-point latch", "kn": "4"}], "vents": [{"id": 1, "desc": "Opening to busbar trunking", "area": "0.09", "burst": "10", "cd": "0.6", "to": "2"}]}]};
+const str=v=>v==null?"":String(v);
+function clean(){
+  ["name","job","rev","calcBy","kp","gamma","Ta","Pa"].forEach(k=>S[k]=str(S[k]));
+  if(!Array.isArray(S.comps)||!S.comps.length)S.comps=fresh().comps;
+  S.comps.forEach(c=>{c.id=+c.id;if(!("dMat" in c)){c.dMat="mild";c.dFy="250";}if(!("eMat" in c)){c.eMat="mild";c.eFy="250";}
+    ["d","e"].forEach(x=>{if(!((x+"Uts") in c)){const m=MAT[c[x+"Mat"]]||MAT.mild;c[x+"Uts"]=m[2]!=null?String(m[2]):"410";c[x+"Eps"]=m[3]!=null?String(m[3]):"10";}});
+    ["name","vm","W","H","D","V","fill","same","cfg","gap","dW","dH","basis","dMat","dFy","dUts","dEps","dT","eMode","eKpa","eMat","eFy","eUts","eEps","eJ","eT","eA","eB"].forEach(k=>c[k]=str(c[k]));if(c.vm!=="vol")c.vm="dim";
+    if(!MAT[c.dMat])c.dMat="mild";if(!MAT[c.eMat])c.eMat="mild";if(c.eMode!=="ent")c.eMode="calc";if(c.basis!=="rupture")c.basis="deform";
+    if(!CFGS.includes(c.cfg))c.cfg="VCB";
+    const hadIam=c.sup&&typeof c.sup==="object"&&"iam" in c.sup;c.sup=Object.assign(newSup(),c.sup&&typeof c.sup==="object"?c.sup:{});if(!hadIam&&c.sup.kv!=="")c.sup.iam="calc";if(!IAM[c.sup.iam])c.sup.iam="enter";Object.keys(c.sup).forEach(k=>c.sup[k]=str(c.sup[k]));if(!SRC[c.sup.src])c.sup.src="tx";
+    if(!Array.isArray(c.fast))c.fast=[];c.fast.forEach((f,i)=>{f.id=+f.id||i+1;if(!FT[f.t])f.t="other";["qty","desc","kn"].forEach(k=>f[k]=str(f[k]));});
+    if(!Array.isArray(c.vents))c.vents=[];c.vents.forEach((v,i)=>{v.id=+v.id||i+1;["desc","area","burst","cd","to"].forEach(k=>v[k]=str(v[k]));});});
+  const ids=S.comps.map(c=>c.id);
+  S.comps.forEach(c=>c.vents.forEach(v=>{if(v.to!==""&&(!ids.includes(+v.to)||+v.to===c.id))v.to="";}));
+  S.comps.forEach(c=>{if(c.same!==""&&(!ids.includes(+c.same)||+c.same===c.id))c.same="";});
+  if(!Array.isArray(S.open))S.open=[];
+  S.open=Array.from(new Set(S.open.map(String))).filter(p=>{const [a,b]=p.split("-").map(Number);return a!==b&&ids.includes(a)&&ids.includes(b);});
+  if(!Array.isArray(S.assum))S.assum=[];S.assum=S.assum.map(str);
+  S.krdLogo=!!S.krdLogo;
+  if(!ids.includes(+S.sel))S.sel=S.comps[0].id;S.sel=+S.sel;}
+(function(){S=Object.assign(fresh(),JSON.parse(JSON.stringify(DEMO_STATE)));return;const raw=store.get(KEY);if(!raw)return;try{const d=JSON.parse(raw);if(d&&d.type===CALC_TYPE&&Array.isArray(d.comps)&&d.comps.length)S=Object.assign(fresh(),d,{logo:"",logoName:""});}catch(e){}})();
+const autosave=()=>0&&store.set(KEY,JSON.stringify(Object.assign({},S,{logo:"",logoName:""})));
+
+const cById=id=>S.comps.find(c=>c.id===+id);
+const cLab=c=>c?"C"+c.id:"?";
+const cFull=c=>c?`${cLab(c)} ${c.name}`:"?";
+const pk=(a,b)=>(+a<+b?a+"-"+b:b+"-"+a);
+const isOpen=(a,b)=>S.open.includes(pk(a,b));
+const nextId=list=>list.reduce((m,x)=>Math.max(m,+x.id||0),0)+1;
+const grossOf=c=>c.vm==="vol"?Math.max(0,num(c.V)):Math.max(0,num(c.W))*Math.max(0,num(c.H))*Math.max(0,num(c.D))/1e9;
+const fillOf=c=>str(c.fill).trim()===""?0:num(c.fill,NaN);
+const MAT={mild:["Mild steel",250,410,10],ss304:["Stainless 304",205,515,20],al5052:["Aluminium 5052",160,210,3.5],custom:["Custom",null,null,null]};
+const BETA=[[1,.2874],[1.2,.3762],[1.4,.4530],[1.6,.5172],[1.8,.5688],[2,.6102],[3,.7134],[4,.7410],[5,.7476]];
+function plate(fy,t,a,b){if(!(fy>0&&t>0&&a>0&&b>0))return null;const Lg=Math.max(a,b),sh=Math.min(a,b),r=Lg/sh;let beta=.75;
+  for(let i=1;i<BETA.length;i++){if(r<=BETA[i][0]){const [x0,y0]=BETA[i-1],[x1,y1]=BETA[i];beta=y0+(y1-y0)*(r-x0)/(x1-x0);break;}}
+  return {fy,t,Lg,sh,r,beta,q:fy*t*t/(beta*sh*sh)*1e6};}
+function memb(fu,eps,t,a,b){if(!(fu>0&&eps>0&&t>0&&a>0&&b>0))return null;const sh=Math.min(a,b),wb=Math.sqrt(3*(eps/100)/8);
+  return {rup:true,fu,eps,t,sh,Lg:Math.max(a,b),wb,qs:8*fu*t*wb/sh*1e6,q:8*fu*t*wb/sh*1e6};}
+const doorPlate=c=>c.basis==="rupture"?memb(num(c.dUts,NaN),num(c.dEps,NaN),num(c.dT,NaN),num(c.dW,NaN),num(c.dH,NaN)):plate(num(c.dFy,NaN),num(c.dT,NaN),num(c.dW,NaN),num(c.dH,NaN));
+function encW(c){if(c.eMode==="ent")return num(c.eKpa,NaN)>0?{ent:true,q:num(c.eKpa)*1000}:null;
+  if(c.basis!=="rupture")return plate(num(c.eFy,NaN),num(c.eT,NaN),num(c.eA,NaN),num(c.eB,NaN));
+  const m=memb(num(c.eUts,NaN),num(c.eEps,NaN),num(c.eT,NaN),num(c.eA,NaN),num(c.eB,NaN)),J=num(c.eJ,NaN);if(!m||!(J>0))return null;
+  m.J=J;m.qj=8*J*m.wb/m.sh*1e6;m.q=Math.min(m.qs,m.qj);m.gov=m.qj<m.qs?"edge joints":"sheet";return m;}
+const matTxtR=(m,fu,eps)=>m==="custom"?`custom, UTS ${tr(num(fu))} MPa, strain ${tr(num(eps))} %`:`${MAT[m][0]}, UTS ${tr(num(fu))} MPa, strain ${tr(num(eps))} %${num(fu)===MAT[m][2]&&num(eps)===MAT[m][3]?" (typical)":" (entered)"}`;
+const isTyp=(c,x)=>c[x+"Mat"]!=="custom"&&(c.basis==="rupture"?num(c[x+"Uts"])===MAT[c[x+"Mat"]][2]&&num(c[x+"Eps"])===MAT[c[x+"Mat"]][3]:num(c[x+"Fy"])===MAT[c[x+"Mat"]][1]);
+const panelTxt=(c,x)=>c.basis==="rupture"?matTxtR(c[x+"Mat"],c[x+"Uts"],c[x+"Eps"]):matTxt(c[x+"Mat"],c[x+"Fy"]);
+const matTxt=(m,fy)=>m==="custom"?`custom ${tr(num(fy))} MPa yield`:`${MAT[m][0]} ${tr(num(fy))} MPa yield${num(fy)===MAT[m][1]?" (typical)":" (entered)"}`;
+const fillOK=c=>{const f=fillOf(c);return f>=0&&f<100;};
+const volOf=c=>fillOK(c)?grossOf(c)*(1-fillOf(c)/100):NaN;
+
+/* supply: follow "Same as" links, stop on loops */
+function supOf(c){let cur=c;const seen=[c.id];
+  while(cur.same!==""){const n=cById(cur.same);if(!n||seen.includes(n.id))return {c:cur,loop:true};seen.push(n.id);cur=n;}
+  return {c:cur,loop:false};}
+
+/* ================= CALCULATION ================= */
+function ibfOf(sp){const fac=has(sp.fac)?num(sp.fac):1,kv=num(sp.kv);
+  if(sp.src==="ibf"){const b=num(sp.ibf,NaN);return {ibf:b*fac,base:b,fac,kv};}
+  const kva=num(sp.kva,NaN),z=num(sp.z,NaN);
+  const base=kva>0&&kv>0&&z>0?kva/(Math.sqrt(3)*kv)/(z/100)/1000:NaN;
+  return {ibf:base*fac,base,fac,kv,kva,z};}
+const poly=(k,x,n)=>{let s=0;for(let i=0;i<n;i++)s+=k[i]*Math.pow(x,n-1-i);return s;};
+/* IEEE 1584-2018 Eq 1: intermediate arcing current at 600, 2700 or 14 300 V (kA) */
+const iaV=(k,Ibf,G)=>Math.pow(10,k[0]+k[1]*Math.log10(Ibf)+k[2]*Math.log10(G))*(k[3]*Ibf**6+k[4]*Ibf**5+k[5]*Ibf**4+k[6]*Ibf**3+k[7]*Ibf**2+k[8]*Ibf+k[9]);
+function arcing(cfg,Voc,Ibf,G){const C=D.configs[cfg],o={};
+  o.i600=iaV(C.ia["600"],Ibf,G);o.i2700=iaV(C.ia["2700"],Ibf,G);o.i14300=iaV(C.ia["14300"],Ibf,G);
+  if(Voc<=0.6){o.mode="lv";
+    const inner=1/(o.i600*o.i600)-(0.36-Voc*Voc)/(0.36*Ibf*Ibf);
+    o.ia=inner>0?1/Math.sqrt((0.6/Voc)**2*inner):NaN;}
+  else{o.i1=(o.i2700-o.i600)/2.1*(Voc-2.7)+o.i2700;
+    o.i2=(o.i14300-o.i2700)/11.6*(Voc-14.3)+o.i14300;
+    o.i3=o.i1*(2.7-Voc)/2.1+o.i2*(Voc-0.6)/2.1;
+    if(Voc<=2.7){o.mode="mv1";o.ia=o.i3;}else{o.mode="mv2";o.ia=o.i2;}}
+  o.varcf=poly(C.varcf,Voc,7);
+  o.iamin=o.ia*(1-0.5*o.varcf);
+  return o;}
+/* arc voltage, SR410: Ia in A, gap in mm, line-line voltage in V */
+const arcV=(IaA,G,VllV)=>1.757*0.821*Math.pow(IaA,0.1457)*Math.pow(G,0.2476)*Math.pow(VllV,0.4166);
+
+/* pressure rise: closed volume, or explicit time step with orifice venting */
+/* network of gas volumes joined by vents; arc energy into node arcN; vents to:-1 discharge outside */
+function netSim(nodes,links,arcN,Pw,tMs,G){const {kp,ga,pa,T0}=G,t=tMs/1000;
+  const closed=(ga-1)*kp*Pw*t/nodes[arcN].V;
+  if(!links.length)return {closed,vented:false,opened:[],nodes:nodes.map((n,k)=>k===arcN?{peak:closed,tPeak:tMs}:{peak:0,tPeak:0}),peak:closed,tPeak:tMs};
+  const cr=Math.pow(2/(ga+1),ga/(ga-1)),chk=Math.pow(2/(ga+1),(ga+1)/(ga-1));
+  const st=nodes.map(n=>({V:n.V,m:pa/(RGAS*T0)*n.V,U:pa*n.V/(ga-1),p:pa,peak:0,tPeak:0}));
+  const open=links.map(l=>l.burst<=0?0:null);
+  const n=Math.max(1,Math.round(t/DT)),dt=t/n,qin=kp*Pw*dt,iMax=n+Math.round(0.5/dt);
+  let prev=st.map(x=>x.p);
+  for(let i=1;i<=iMax;i++){const tt=i*dt;
+    if(i<=n){const x=st[arcN];x.U+=qin;x.p=(ga-1)*x.U/x.V;}
+    const pOf=k=>k<0?pa:st[k].p;
+    links.forEach((l,j)=>{if(open[j]==null&&Math.abs(pOf(l.from)-pOf(l.to))>=l.burst)open[j]=tt*1000;});
+    const dM=st.map(()=>0),dU=st.map(()=>0);
+    links.forEach((l,j)=>{if(open[j]==null)return;const p1=pOf(l.from),p2=pOf(l.to);if(Math.abs(p1-p2)<1e-6)return;
+      const up=p1>p2?l.from:l.to,dn=p1>p2?l.to:l.from;if(up<0)return;
+      const pu=Math.max(p1,p2),pd=Math.min(p1,p2),x=st[up],rho=x.m/x.V,r=pd/pu;
+      const md=r<=cr?l.cd*l.a*Math.sqrt(ga*rho*pu*chk):l.cd*l.a*Math.sqrt(2*rho*pu*ga/(ga-1)*(Math.pow(r,2/ga)-Math.pow(r,(ga+1)/ga)));
+      const dm=Math.min(md*dt,0.25*x.m),h=ga/(ga-1)*pu/rho;dM[up]-=dm;dU[up]-=h*dm;if(dn>=0){dM[dn]+=dm;dU[dn]+=h*dm;}});
+    st.forEach((x,k)=>{x.m+=dM[k];x.U+=dU[k];x.p=(ga-1)*x.U/x.V;if(x.p-pa>x.peak*1.001+1){x.peak=x.p-pa;x.tPeak=tt*1000;}});
+    if(i>n&&st.every((x,k)=>x.p<=prev[k]+1e-6))break;
+    prev=st.map(x=>x.p);}
+  return {closed,vented:true,opened:open,nodes:st.map(x=>({peak:x.peak,tPeak:x.tPeak})),peak:st[arcN].peak,tPeak:st[arcN].tPeak};}
+function groups(){const par={};S.comps.forEach(c=>par[c.id]=c.id);
+  const f=x=>par[x]===x?x:(par[x]=f(par[x]));
+  S.open.forEach(p=>{const [a,b]=p.split("-").map(Number);if(par[a]!=null&&par[b]!=null)par[f(a)]=f(b);});
+  const map={};S.comps.forEach(c=>{const r=f(c.id);(map[r]=map[r]||[]).push(c);});
+  return Object.values(map);}
+
+function compute(){
+  const G={kp:num(S.kp,1),ga:num(S.gamma,1.4),pa:num(S.Pa,101.3)*1000,T0:num(S.Ta,40)+273.15};
+  const out={G,rows:[],groups:[],notes:[]};
+  const W=(t)=>out.notes.push(["warn",t]),I=(t)=>out.notes.push(["info",t]);
+  if(!(G.kp>0&&G.kp<=1))W(`Heat transfer factor kp ${tr(G.kp)} is outside 0 to 1.`);
+  if(!(G.ga>1))W(`Adiabatic constant γ must be above 1.`);
+  if(!(G.pa>0))W("Ambient pressure must be above 0.");
+  I("Arcing current and arc voltage assume a three-phase AC system. IEEE 1584-2018 does not cover DC (Clause 4.12); for single-phase it allows the single-phase fault current and voltage to be used, which is expected to be conservative (Clause 4.11).");
+  if(!D&&S.comps.some(c=>{const so=supOf(c);return (so.loop?c:so.c).sup.iam==="calc";}))W("No IEEE 1584-2018 data loaded, so compartments set to Calculate (IEEE 1584) can't be calculated. Use Import → Data with password or Data from file, or enter the arcing current from a study.");
+  /* per compartment: supply, arcing current, arc power */
+  const A={};
+  S.comps.forEach(c=>{const L=cFull(c),a={c,flags:[]};A[c.id]=a;
+    const so=supOf(c);a.supC=so.c;if(so.loop)W(`${L}: "Same as" goes round in a loop, so it uses its own supply fields. Untick "Same as" on one of them.`);
+    const sp=(so.loop?c:so.c).sup;a.sp=sp;a.fault=ibfOf(sp);
+    a.Voc=num(sp.kv,NaN);a.Ibf=a.fault.ibf;a.Gap=num(c.gap,NaN);a.t1=num(sp.t1,NaN);a.t2=num(sp.t2,NaN);
+    if(!(a.Voc>0))a.flags.push("no supply voltage");
+    const ent=sp.iam==="enter";a.ent=ent;
+    if(ent){a.eIa=num(sp.ia,NaN);a.eIamin=num(sp.iamin,NaN);if(!(a.eIa>0))a.flags.push("no arcing current Ia");
+      else if(!(a.eIamin>0)){a.eIamin=a.eIa;a.iaminSub=true;W(`${L}: no Ia,min entered, so Ia ${f2(a.eIa)} kA is used for Ia,min. Enter Ia,min from the study where possible.`);}}
+    else if(!(a.Ibf>0))a.flags.push(sp.src==="ibf"?"no Ibf":"supply kVA, kV or Z missing");
+    if(!(a.Gap>0))a.flags.push("no conductor gap");
+    if(!(a.t1>0))a.flags.push("no arc duration at Ia");
+    if(!(a.t2>0))a.flags.push("no arc duration at Ia,min");
+    if(a.t1>TMAX||a.t2>TMAX)a.flags.push(`arc duration over ${TMAX} ms`);
+    const base=a.Voc>0&&a.Gap>0&&a.t1>0&&a.t2>0&&a.t1<=TMAX&&a.t2<=TMAX;
+    a.ok=ent?(base&&a.eIa>0&&a.eIamin>0):(D&&cfgOK(c.cfg)&&a.Ibf>0&&base);
+    if(!ent&&D&&!cfgOK(c.cfg))a.flags.push(`${c.cfg} isn't in the data file`);
+    if(!ent&&!D&&!a.flags.length)a.flags.push("no IEEE 1584 data loaded");
+    if(a.flags.length)W(`${L}: ${a.flags.join(", ")}.${a.ok?"":" Not calculated."}`);
+    if(a.ok&&ent){a.arc={mode:"enter",ia:a.eIa,iamin:a.eIamin};
+      if(a.eIamin>a.eIa+1e-9)W(`${L}: Ia,min ${f2(a.eIamin)} kA is above Ia ${f2(a.eIa)} kA. Check the study values.`);
+      a.va1=arcV(a.eIa*1000,a.Gap,a.Voc*1000);a.va2=arcV(a.eIamin*1000,a.Gap,a.Voc*1000);
+      a.p1=a.eIa*1000*a.va1;a.p2=a.eIamin*1000*a.va2;}
+    else if(a.ok){const lv=a.Voc<=0.6;
+      if(a.Voc<RANGE.voc[0]||a.Voc>RANGE.voc[1])W(`${L}: Voc ${tr(a.Voc)} kV is outside the IEEE 1584-2018 range of ${RANGE.voc[0]} to ${RANGE.voc[1]} kV.`);
+      const ir=lv?RANGE.ibfLV:RANGE.ibfHV,gr=lv?RANGE.gLV:RANGE.gHV;
+      if(a.Ibf<ir[0]||a.Ibf>ir[1])W(`${L}: Ibf ${f2(a.Ibf)} kA is outside the IEEE 1584-2018 range of ${ir[0]} to ${ir[1]} kA at this voltage.`);
+      if(a.Gap<gr[0]||a.Gap>gr[1])W(`${L}: gap ${tr(a.Gap)} mm is outside the IEEE 1584-2018 range of ${gr[0]} to ${gr[1]} mm at this voltage.`);
+      const wd=num(c.W,NaN);if(c.vm==="vol"&&!(wd>0))I(`${L}: no width entered, so the IEEE 1584-2018 width check (width more than 4 × the gap, Clause 4.2) wasn't done.`);if(wd>0&&a.Gap>0&&wd<=4*a.Gap)W(`${L}: width ${tr(wd)} mm is not more than 4 × the ${tr(a.Gap)} mm gap (${tr(4*a.Gap)} mm). IEEE 1584-2018 Clause 4.2 expects the enclosure to be wider than this, so the calculated arcing current is outside the model.`);
+      if(a.Voc<=0.24&&a.Ibf<2)I(`${L}: at ${tr(a.Voc*1000)} V with ${f2(a.Ibf)} kA available, a sustained arc is possible but less likely (IEEE 1584-2018 Clause 4.3).`);
+      a.arc=arcing(c.cfg,a.Voc,a.Ibf,a.Gap);
+      if(!(a.arc.ia>0)||!(a.arc.iamin>0)){a.ok=false;W(`${L}: arcing current didn't calculate (check the data file and inputs).`);}
+      else{if(a.arc.ia>a.Ibf+1e-9)W(`${L}: arcing current ${f2(a.arc.ia)} kA is above Ibf ${f2(a.Ibf)} kA, which isn't physically possible. Check the inputs and data file.`);
+        a.va1=arcV(a.arc.ia*1000,a.Gap,a.Voc*1000);a.va2=arcV(a.arc.iamin*1000,a.Gap,a.Voc*1000);
+        a.p1=a.arc.ia*1000*a.va1;a.p2=a.arc.iamin*1000*a.va2;}}});
+  /* per gas volume: run each compartment's arc, both scenarios */
+  const GS=groups(),gOf={};GS.forEach((cs,gi)=>cs.forEach(c=>gOf[c.id]=gi));
+  GS.forEach((cs,gi)=>{const g={cs,gi,V:cs.reduce((s,c)=>s+volOf(c),0),vents:[],bad:[],runs:[],ext:[],inflow:[]};
+    cs.forEach(c=>c.vents.forEach(v=>{const a=num(v.area,NaN),b=num(v.burst,NaN),cd=num(v.cd,NaN),tg=v.to===""?-1:gOf[+v.to];
+      if(tg===gi){W(`${cFull(c)}: vent "${v.desc||"vent"}" discharges into ${cFull(cById(+v.to))}, which it's already open to. It's ignored.`);return;}
+      if(a>0&&b>=0&&cd>0&&cd<=1)g.vents.push({c,v,a,burst:b*1000,cd,tg:tg==null?-1:tg,toC:tg>=0?cById(+v.to):null});else g.bad.push({c,v});}));
+    g.label=cs.length>1?cs.map(cLab).join(" + "):cLab(cs[0]);
+    cs.forEach(c=>{if(!fillOK(c))W(`${cFull(c)}: equipment fill must be from 0 to under 100 %. Not calculated.`);});
+    if(!(g.V>0))W(`${g.label}: free volume is 0 or not valid. Check the size and equipment fill.`);
+    g.bad.forEach(x=>W(`${cFull(x.c)}: vent "${x.v.desc||"vent"}" needs an area above 0, a burst pressure of 0 or more and Cd between 0 and 1. It's ignored.`));
+    out.groups.push(g);});
+  /* connected volumes (vents between them) */
+  const OG=out.groups,cpar=OG.map((g,i)=>i),cf=x=>cpar[x]===x?x:(cpar[x]=cf(cpar[x]));
+  OG.forEach(g=>g.vents.forEach(v=>{if(v.tg>=0){cpar[cf(g.gi)]=cf(v.tg);OG[v.tg].inflow.push({from:g,v});}}));
+  OG.forEach(g=>{g.comp=OG.filter(h=>cf(h.gi)===cf(g.gi));});
+  OG.forEach(g=>{if(!(g.V>0))return;
+    const comp=g.comp.filter(h=>h.V>0),idx=h=>comp.indexOf(h),nodes=comp.map(h=>({V:h.V})),links=[];
+    comp.forEach(h=>h.vents.forEach(v=>{const to=v.tg<0?-1:idx(OG[v.tg]);if(v.tg>=0&&to<0)return;links.push({from:idx(h),to,a:v.a,cd:v.cd,burst:v.burst,v,g:h});}));
+    g.links=links;g.nodesG=comp;
+    g.cs.forEach(c=>{const a=A[c.id];if(!a.ok)return;
+      const r1=netSim(nodes,links,idx(g),a.p1,a.t1,G),r2=netSim(nodes,links,idx(g),a.p2,a.t2,G);
+      const gov=r2.peak>r1.peak?2:1;g.runs.push({c,a,r1,r2,gov,peak:Math.max(r1.peak,r2.peak),g});});});
+  OG.forEach(g=>{let best=null;
+    g.runs.forEach(r=>{if(!best||r.peak>best.peak)best={run:r,peak:r.peak,lv:r.gov,own:true};});
+    g.comp.forEach(h=>{if(h===g||!h.nodesG)return;const k=h.nodesG.indexOf(g);if(k<0)return;
+      h.runs.forEach(r=>{[[r.r1,1],[r.r2,2]].forEach(([x,lv])=>{const pk=x.nodes[k].peak;if(pk>0)g.ext.push({run:r,lv,peak:pk,tPeak:x.nodes[k].tPeak});if(!best||pk>best.peak)best={run:r,peak:pk,lv,own:false};});});});
+    g.best=best;g.run=best?best.run:null;g.peak=best?best.peak:NaN;});
+  OG.forEach(g=>{const cs=g.cs;
+    cs.forEach(c=>{const a=A[c.id];
+      const F=c.fast.reduce((s,f)=>s+Math.max(0,num(f.qty,0))*Math.max(0,num(f.kn,0))*1000,0);
+      const Ad=Math.max(0,num(c.dW))*Math.max(0,num(c.dH))/1e6;
+      const miss=c.fast.filter(f=>!(num(f.kn,0)>0)||!(num(f.qty,0)>0));
+      if(miss.length)W(`${cFull(c)}: ${miss.length} fastener row${miss.length>1?"s have":" has"} no quantity or failure force, so ${miss.length>1?"they count":"it counts"} as 0 kN.`);
+      const Pf=Ad>0?F/Ad:NaN,dp=Ad>0?doorPlate(c):null,Pd=dp?Math.min(Pf,dp.q):Pf,ew=encW(c),Pe=ew?ew.q:NaN;
+      if(!(Ad>0))I(`${cFull(c)}: no door size entered, so its door isn't checked.`);
+      else if(!(F>0))W(`${cFull(c)}: door has no fastener strength entered, so its withstand is 0.`);
+      if(!ew)I(`${cFull(c)}: ${c.eMode==="ent"?"no enclosure withstand entered":"enclosure panel inputs not complete"}, so the enclosure isn't checked.`);
+      const opts=[];if(Ad>0)opts.push([Pd,"door"]);if(ew)opts.push([Pe,"enclosure"]);
+      const gv=opts.sort((x,y)=>x[0]-y[0])[0]||[NaN,""];
+      const bl=c.basis==="rupture"?"rupture":"deform",row={c,a,g,peakFrom:g.best&&!g.best.own?g.best.run.c:null,F,Ad,Pf,dp,Pd,ew,Pe,Pw:gv[0],govBy:gv[1]+((gv[1]==="door"&&dp&&dp.q<=Pf)||(gv[1]==="enclosure"&&ew&&!ew.ent)?", "+bl:""),peak:g.peak};
+      row.checked=opts.length>0&&isFinite(g.peak);
+      row.pass=row.checked&&row.Pw>0&&g.peak<=row.Pw;
+      row.margin=row.checked&&row.Pw>0?(row.Pw-g.peak)/row.Pw:(row.checked?-Infinity:NaN);
+      out.rows.push(row);});});
+  const chk=out.rows.filter(r=>r.checked);
+  out.lim=chk.slice().sort((x,y)=>x.margin-y.margin)[0]||null;
+  out.fails=chk.filter(r=>!r.pass);
+  if(out.rows.some(r=>r.c.fast.length))I("Fastener failure forces must come from datasheet or test values. Use the same basis (yield or proof) for every fastener.");
+  if(out.groups.some(g=>g.vents.length))I("Vented results use orifice flow through each vent once it reaches its burst pressure. Vent inertia and opening time aren't modelled, so check the vent maker's data.");
+  if(D&&D.title&&/TEST|placeholder/i.test(D.title)&&S.comps.some(c=>{const so=supOf(c);return (so.loop?c:so.c).sup.iam==="calc";}))W(`The loaded data file is "${D.title}". Results are not to IEEE 1584 until your own coefficients are loaded.`);
+  return out;}
+
+/* ================= INPUTS ================= */
+function syncInputs(){$$("[data-k]").forEach(el=>{el.value=S[el.dataset.k]==null?"":S[el.dataset.k];});}
+$$("[data-k]").forEach(el=>el.addEventListener("input",()=>{S[el.dataset.k]=el.value;update();}));
+
+function renderData(){
+  $("#dataStat").innerHTML=D?`<b>IEEE 1584 data loaded:</b> ${esc(D.title||"data file")} &middot; ${Object.keys(D.configs).filter(k=>CFGS.includes(k)).join(", ")}.`:'<b>IEEE 1584 data not loaded.</b> Only needed for compartments set to Calculate (IEEE 1584). Use Import → Data with password or Data from file.';
+  $("#btnDataClr").hidden=!D;}
+/* ---------- KRD cloud data (Supabase): the password is checked on the server, data only comes back if it matches ---------- */
+const SB_URL='',SB_KEY='';/* cloud data removed in the demo */
+async function cloudGet(pass,type){
+ let r;try{r=await fetch(SB_URL+'/rest/v1/rpc/calc_get',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({pass:pass,data_type:type})});}
+ catch(e){throw new Error("Couldn't reach the data server. Check the internet connection.");}
+ let b=null;try{b=await r.json();}catch(e){}
+ if(!r.ok)throw new Error(b&&/wrong password/i.test(b.message||'')?'Wrong password.':"The data server didn't answer properly"+(b&&b.message?' ('+b.message+')':'')+'.');
+ if(!b)throw new Error('That data set isn\'t on the server yet.');
+ return b;}
+
+async function getCloud(){const p=$("#cPass").value,er=$("#cloudErr");if(!p){er.textContent="Enter the data password.";return;}
+  $("#bCloud").disabled=true;er.textContent="";
+  try{const o=await cloudGet(p,DATA_TYPE);const v=validateData(o);if(v.length)throw new Error("The server data has a problem: "+v[0]);
+    D=o;store.set(KEY_DATA,JSON.stringify(o));$("#cPass").value="";$("#dlgPass").close();renderData();renderEditor();update();toast("IEEE 1584 data downloaded and remembered");}
+  catch(e){er.textContent=e.message;}
+  $("#bCloud").disabled=false;}
+$("#bCloud").addEventListener("click",getCloud);
+$("#cPass").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();getCloud();}});
+$("#cCancel").addEventListener("click",()=>$("#dlgPass").close());
+$("#fileData").addEventListener("change",e=>readJSON(e.target,(o,n)=>{
+  if(!o){alert("That file isn't valid JSON.");return;}
+  if(o.type===CALC_TYPE){alert("That's a saved calculation. Use Import → Saved calculation.");return;}
+  const er=validateData(o);if(er.length){alert("Data file not loaded:\n\n"+er.slice(0,12).join("\n"));return;}
+  D=o;store.set(KEY_DATA,JSON.stringify(o));renderData();renderEditor();update();toast("Data file loaded: "+n);}));
+$("#btnDataClr").addEventListener("click",()=>{if(!confirm("Remove the data file from this browser?"))return;D=null;store.del(KEY_DATA);renderData();renderEditor();update();});
+
+/* ================= COMPARTMENT LIST ================= */
+function renderTabs(){$("#ctabs").innerHTML=S.comps.map(c=>{const r=R&&R.rows.find(x=>x.c.id===c.id);
+  const t=r&&isFinite(r.peak)?`${f1(r.peak/1000)} kPa`:"–",hot=r&&r.checked&&!r.pass;
+  return `<div class="crow"><button type="button" class="ctab" data-sel="${c.id}" aria-pressed="${c.id===S.sel}"><span>${esc(cFull(c))}</span><small class="${hot?"hot":""}">${t}</small></button><button type="button" class="cdel" data-ccopy="${c.id}" aria-label="Copy ${esc(cFull(c))}">Copy</button>${S.comps.length>1?`<button type="button" class="cdel" data-cdel="${c.id}" aria-label="Remove ${esc(cFull(c))}">Remove</button>`:""}</div>`;}).join("");}
+$("#ctabs").addEventListener("click",e=>{let b;
+  if((b=e.target.closest("[data-ccopy]"))){const c=cById(+b.dataset.ccopy);if(!c)return;const id=nextId(S.comps),cp=JSON.parse(JSON.stringify(c));
+    cp.id=id;cp.name=(c.name||"Compartment "+c.id)+" copy";S.comps.push(cp);S.sel=id;renderEditor();update();return;}
+  if((b=e.target.closest("[data-cdel]"))){const c=cById(+b.dataset.cdel);if(!c||!confirm(`Remove ${cFull(c)}?`))return;
+    S.comps=S.comps.filter(x=>x.id!==c.id);S.comps.forEach(x=>{if(+x.same===c.id)x.same="";x.vents.forEach(v=>{if(v.to===String(c.id))v.to="";});});
+    S.open=S.open.filter(p=>!p.split("-").map(Number).includes(c.id));if(S.sel===c.id)S.sel=S.comps[0].id;renderEditor();update();return;}
+  if(!(b=e.target.closest("[data-sel]")))return;S.sel=+b.dataset.sel;renderEditor();update();});
+$("#addComp").addEventListener("click",()=>{const id=nextId(S.comps);S.comps.push(newComp(id));S.sel=id;renderEditor();update();});
+
+/* ================= COMPARTMENT EDITOR ================= */
+const ventTargets=c=>{const g=groups().find(x=>x.includes(c))||[c];return S.comps.filter(o=>!g.includes(o));};
+const matSel=(k,v)=>`<select data-c="${k}">${Object.keys(MAT).map(m=>`<option value="${m}"${m===v?" selected":""}>${MAT[m][0]}</option>`).join("")}</select>`;
+const inp=(attr,val,extra="")=>`<input ${attr} value="${esc(val)}" inputmode="decimal"${extra}>`;
+function renderEditor(){const c=cById(S.sel);if(!c)return;const sp=c.sup,others=S.comps.filter(x=>x.id!==c.id);
+  const sameOn=c.same!=="",rup=c.basis==="rupture";
+  const cfgSeg=CFGS.map(k=>`<button type="button" data-cfg="${k}" aria-pressed="${c.cfg===k}">${CFG_L[k]}${D&&!cfgOK(k)?" (no data)":""}</button>`).join("");
+  $("#editor").innerHTML=`<h2>${esc(cFull(c))}</h2>
+  <div class="grid4"><label class="f span2">Name<input data-c="name" value="${esc(c.name)}"></label></div>
+  <div class="seg-wrap">Size<div class="seg"><button type="button" data-vm="dim" aria-pressed="${c.vm!=="vol"}">Dimensions</button><button type="button" data-vm="vol" aria-pressed="${c.vm==="vol"}">Volume</button></div></div>
+  <div class="grid4">
+    ${c.vm==="vol"?`<label class="f"><span>Volume (m³)</span>${inp('data-c="V"',c.V)}</label>
+    ${supOf(c).c.sup.iam!=="enter"?`<label class="f"><span>Width W (mm), optional</span>${inp('data-c="W"',c.W)}</label>`:""}`:`<label class="f">Width W (mm)${inp('data-c="W"',c.W)}</label>
+    <label class="f">Height H (mm)${inp('data-c="H"',c.H)}</label>
+    <label class="f">Depth D (mm)${inp('data-c="D"',c.D)}</label>`}
+    <label class="f"><span>Equipment fill (%)</span>${inp('data-c="fill"',c.fill,' placeholder="0"')}</label>
+    <label class="f"><span>Free volume (m³)</span><div class="sv" data-out="vol"></div></label>
+  </div>
+  <p class="hint">Equipment fill is an estimate of the compartment taken up by cables, busbar and equipment. The calculation uses the free volume left over.${c.vm==="vol"&&supOf(c).c.sup.iam!=="enter"?" Width is only used for the IEEE 1584-2018 width check.":""}</p>
+  ${others.length?`<div class="seg-wrap">Open to (shared gas volume)<div class="chips">${others.map(o=>`<button type="button" class="chip" data-open="${o.id}" aria-pressed="${isOpen(c.id,o.id)}">${esc(cLab(o))}</button>`).join("")}</div></div><p class="hint" data-out="grp"></p>`:""}
+
+  <div class="subhead">Supply and protection</div>
+  ${others.length?`<div class="checkrow sm"><input type="checkbox" id="sameChk" aria-label="Same supply as another compartment"${sameOn?" checked":""}><span>Same as</span> <select id="sameSel"${sameOn?"":" disabled"}>${others.map(o=>`<option value="${o.id}"${+c.same===o.id?" selected":""}>${esc(cFull(o))}</option>`).join("")}</select></div>`:""}
+  ${sameOn?`<div class="dn" data-out="supsum"></div>`:`
+  <div class="seg-wrap">Arcing current<div class="seg">${Object.keys(IAM).map(k=>`<button type="button" data-iam="${k}" aria-pressed="${sp.iam===k}">${IAM[k]}</button>`).join("")}</div></div>
+  ${sp.iam==="enter"?`<div class="grid4">
+    <label class="f">Voltage Voc (kV)${inp('data-s="kv"',sp.kv)}</label>
+    <label class="f">Arcing current Ia (kA)${inp('data-s="ia"',sp.ia)}</label>
+    <label class="f">Reduced arcing current Ia,min (kA)${inp('data-s="iamin"',sp.iamin)}</label>
+    <label class="f"><span>Arc duration at Ia (ms)</span>${inp('data-s="t1"',sp.t1)}</label>
+    <label class="f"><span>Arc duration at Ia,min (ms)</span>${inp('data-s="t2"',sp.t2)}</label>
+  </div>
+  <p class="hint">Use Ia and Ia,min from your arc flash study, with the protection clearing time at each. Voc and the gap are still needed for the arc voltage. If Ia,min is left blank, Ia is used for it, but enter Ia,min where possible.</p>`:`
+  <div class="seg-wrap">Source<div class="seg">${Object.keys(SRC).map(k=>`<button type="button" data-src="${k}" aria-pressed="${sp.src===k}">${SRC[k]}</button>`).join("")}</div></div>
+  <div class="grid4">
+    ${sp.src!=="ibf"?`<label class="f">Rating (kVA)${inp('data-s="kva"',sp.kva)}</label>`:""}
+    <label class="f">Voltage Voc (kV)${inp('data-s="kv"',sp.kv)}</label>
+    ${sp.src!=="ibf"?`<label class="f"><span>${sp.src==="gen"?"Subtransient X\"d (%)":"Impedance Z (%)"}</span>${inp('data-s="z"',sp.z)}</label>`:`<label class="f">Bolted fault Ibf (kA)${inp('data-s="ibf"',sp.ibf)}</label>`}
+    <label class="f">Fault factor${inp('data-s="fac"',sp.fac)}</label>
+    ${sp.src!=="ibf"?`<label class="f">Ibf (kA)<div class="sv" data-out="ibf"></div></label>`:""}
+    <label class="f"><span>Arc duration at Ia (ms)</span>${inp('data-s="t1"',sp.t1)}</label>
+    <label class="f"><span>Arc duration at Ia,min (ms)</span>${inp('data-s="t2"',sp.t2)}</label>
+  </div>
+  <p class="hint">${sp.src==="gen"?"Generator Ibf uses X\"d with no decrement, so it's the initial fault level. ":""}Fault factor multiplies Ibf (1 = as calculated). Read both arc durations off the protection curve at the arcing currents in the working.</p>`}`}
+
+  <div class="subhead">Arc</div>
+  <div class="grid3">
+    ${(supOf(c).loop?c:supOf(c).c).sup.iam==="calc"?`<div class="seg-wrap span2">Electrode configuration<div class="seg">${cfgSeg}</div></div>`:""}
+    <label class="f">Conductor gap G (mm)${inp('data-c="gap"',c.gap)}</label>
+  </div>
+
+  <div class="subhead">Withstand basis</div>
+  <div class="seg-wrap"><div class="seg"><button type="button" data-basis="deform" aria-pressed="${c.basis!=="rupture"}">Deform (first yield)</button><button type="button" data-basis="rupture" aria-pressed="${c.basis==="rupture"}">Rupture</button></div></div>
+  <p class="hint">Applies to the door plate and enclosure checks for this compartment. Deform: panels stay flat. Rupture: panels may bulge, but the sheet and its joints don't let go.</p>
+
+  <div class="subhead">Door</div>
+  <p class="hint">If the compartment has more than one door, enter the worst case: the door with the lowest withstand, i.e. the least fastener force for its area. The check covers the other doors.</p>
+  <div class="grid4">
+    <label class="f">Door width (mm)${inp('data-c="dW"',c.dW)}</label>
+    <label class="f">Door height (mm)${inp('data-c="dH"',c.dH)}</label>
+    <label class="f">Door area (m²)<div class="sv" data-out="darea"></div></label>
+    <label class="f">Door withstand (kPa)<div class="sv" data-out="wst"></div></label>
+  </div>
+  <div class="grid4">
+    <label class="f"><span>Door panel material</span>${matSel("dMat",c.dMat)}</label>
+    ${rup?`<label class="f"><span>UTS (MPa)</span>${inp('data-c="dUts"',c.dUts)}</label>
+    <label class="f"><span>Allowable strain (%)</span>${inp('data-c="dEps"',c.dEps)}</label>`:`<label class="f"><span>Yield (MPa)</span>${inp('data-c="dFy"',c.dFy)}</label>`}
+    <label class="f"><span>Door panel thickness (mm)</span>${inp('data-c="dT"',c.dT)}</label>
+    <label class="f"><span>Door plate withstand (kPa)</span><div class="sv" data-out="dplate"></div></label>
+  </div>
+  <p class="hint">Door plate check uses the door width and height as the panel span. If the door has stiffeners, this is conservative. Leave the thickness blank to skip it. ${rup?"UTS and strain fill from the material (typical values); replace them with datasheet values.":"Yield fills from the material; replace it with the datasheet value."}</p>
+  ${c.fast.length?`<div class="table-wrap"><table class="items slim"><tr><th style="width:120px">Type</th><th style="width:70px">Qty</th><th>Description</th><th style="width:150px">Failure force each (kN)</th><th style="width:40px"></th></tr>
+    ${c.fast.map(f=>`<tr><td><select data-f="t" data-id="${f.id}">${Object.keys(FT).map(k=>`<option value="${k}"${f.t===k?" selected":""}>${FT[k]}</option>`).join("")}</select></td>
+    <td><input data-f="qty" data-id="${f.id}" value="${esc(f.qty)}" inputmode="decimal"></td>
+    <td><input data-f="desc" data-id="${f.id}" value="${esc(f.desc)}"></td>
+    <td><input data-f="kn" data-id="${f.id}" value="${esc(f.kn)}" inputmode="decimal"></td>
+    <td><button type="button" class="xbtn" data-fdel="${f.id}" aria-label="Remove fastener">×</button></td></tr>`).join("")}</table></div>`:'<p class="hint">No fasteners entered.</p>'}
+  <div class="addrow"><button class="btn sm" type="button" id="addFast">Add fastener</button></div>
+
+  <div class="subhead">Enclosure</div>
+  <div class="seg-wrap">Enclosure withstand<div class="seg"><button type="button" data-em="ent" aria-pressed="${c.eMode==="ent"}">Entered</button><button type="button" data-em="calc" aria-pressed="${c.eMode!=="ent"}">Calculated</button></div></div>
+  ${c.eMode==="ent"?`<div class="grid4"><label class="f"><span>Enclosure withstand (kPa)</span>${inp('data-c="eKpa"',c.eKpa)}</label></div>
+  <p class="hint">Rating from a type test, the manufacturer or your own calc. Leave blank to skip the check.</p>`:`<div class="grid4">
+    <label class="f"><span>Panel material</span>${matSel("eMat",c.eMat)}</label>
+    ${rup?`<label class="f"><span>UTS (MPa)</span>${inp('data-c="eUts"',c.eUts)}</label>
+    <label class="f"><span>Allowable strain (%)</span>${inp('data-c="eEps"',c.eEps)}</label>`:`<label class="f"><span>Yield (MPa)</span>${inp('data-c="eFy"',c.eFy)}</label>`}
+    <label class="f"><span>Panel thickness (mm)</span>${inp('data-c="eT"',c.eT)}</label>
+    <label class="f"><span>Largest panel span A (mm)</span>${inp('data-c="eA"',c.eA)}</label>
+    <label class="f"><span>Largest panel span B (mm)</span>${inp('data-c="eB"',c.eB)}</label>
+    ${rup?`<label class="f"><span>Edge joint strength (kN/m)</span>${inp('data-c="eJ"',c.eJ)}</label>`:""}
+    <label class="f"><span>Enclosure withstand (kPa)</span><div class="sv" data-out="encw"></div></label>
+  </div>
+  <p class="hint">${rup?"Largest unsupported panel of the compartment walls. Edge joint strength is what holds the panel edge per metre: fastener or weld failure force ÷ pitch, e.g. a 3 kN nutsert every 150 mm = 20 kN/m. UTS and strain fill from the material (typical values); replace them with datasheet values. Leave edge joint strength blank and the enclosure isn't checked.":"Largest unsupported panel of the compartment walls, edges simply supported. Gives the pressure at first yield (the panel stops staying flat), not burst. Leave blank to skip the check."}</p>`}
+
+  <div class="subhead">Blast vents</div>
+  ${c.vents.length?`<div class="table-wrap"><table class="items slim"><tr><th>Description</th><th style="width:170px">Discharges to</th><th style="width:120px">Area (m²)</th><th style="width:140px">Burst pressure (kPa)</th><th style="width:90px">Cd</th><th style="width:40px"></th></tr>
+    ${c.vents.map(v=>`<tr><td><input data-v="desc" data-id="${v.id}" value="${esc(v.desc)}"></td>
+    <td><select data-v="to" data-id="${v.id}"><option value="">Outside</option>${ventTargets(c).map(o=>`<option value="${o.id}"${v.to===String(o.id)?" selected":""}>${esc(cFull(o))}</option>`).join("")}</select></td>
+    <td><input data-v="area" data-id="${v.id}" value="${esc(v.area)}" inputmode="decimal"></td>
+    <td><input data-v="burst" data-id="${v.id}" value="${esc(v.burst)}" inputmode="decimal"></td>
+    <td><input data-v="cd" data-id="${v.id}" value="${esc(v.cd)}" inputmode="decimal"></td>
+    <td><button type="button" class="xbtn" data-vdel="${v.id}" aria-label="Remove vent">×</button></td></tr>`).join("")}</table></div>`:'<p class="hint">No vents, so this is a closed-volume calculation.</p>'}
+  <div class="addrow"><button class="btn sm" type="button" id="addVent">Add vent</button></div>
+  <p class="hint">Discharges to: Outside, or another compartment (an opening, flap or burst panel into it). Burst pressure is the pressure difference across the vent (0 = always open). Vents in compartments sharing a volume act together.</p>`;
+  updEditorOut();}
+function updEditorOut(){const c=cById(S.sel);if(!c)return;const o=k=>$(`#editor [data-out="${k}"]`);
+  if(o("vol"))o("vol").textContent=fillOK(c)?f3(volOf(c)):"Fill not valid";
+  if(o("grp")){const g=groups().find(x=>x.includes(c));o("grp").textContent=g.length>1?`Shared volume ${g.map(cLab).join(" + ")} = ${f3(g.reduce((s,x)=>s+volOf(x),0))} m³.`:"Not open to another compartment.";}
+  if(o("ibf")){const fl=ibfOf(c.sup);o("ibf").textContent=isFinite(fl.ibf)?f2(fl.ibf):"–";}
+  if(o("supsum")){const so=supOf(c),s=so.c.sup,fl=ibfOf(s);
+    o("supsum").textContent=so.loop?"\"Same as\" goes round in a loop. Untick it on one compartment.":s.iam==="enter"?`From ${cFull(so.c)}: arcing current entered, Ia ${tr(num(s.ia,NaN))} kA, Ia,min ${tr(num(s.iamin,NaN))} kA, ${tr(num(s.kv))} kV · arc duration ${tr(num(s.t1,NaN))} ms at Ia, ${tr(num(s.t2,NaN))} ms at Ia,min`:`From ${cFull(so.c)}: ${SRC[s.src]}${s.src!=="ibf"?` ${tr(num(s.kva))} kVA`:""}, ${tr(num(s.kv))} kV${s.src!=="ibf"?`, Z ${tr(num(s.z))} %`:""}, factor ${tr(fl.fac)} → Ibf ${isFinite(fl.ibf)?f2(fl.ibf)+" kA":"–"} · arc duration ${tr(num(s.t1,NaN))} ms at Ia, ${tr(num(s.t2,NaN))} ms at Ia,min`;}
+  const Ad=Math.max(0,num(c.dW))*Math.max(0,num(c.dH))/1e6,F=c.fast.reduce((s,f)=>s+Math.max(0,num(f.qty,0))*Math.max(0,num(f.kn,0)),0);
+  if(o("darea"))o("darea").textContent=Ad>0?f3(Ad):"–";
+  const dp=Ad>0?doorPlate(c):null,Pf=Ad>0?F/Ad*1000:NaN;
+  if(o("wst"))o("wst").textContent=Ad>0?f1(dp?Math.min(Pf,dp.q)/1000:F/Ad):"–";
+  if(o("dplate"))o("dplate").textContent=dp?f1(dp.q/1000):"–";
+  if(o("encw")){const ew=encW(c);o("encw").textContent=ew?f1(ew.q/1000):"–";}}
+const ed=$("#editor");
+ed.addEventListener("input",e=>{const el=e.target,c=cById(S.sel);if(!c)return;
+  if(el.dataset.c){c[el.dataset.c]=el.value;if(el.dataset.c==="name")renderTabs();
+    if(el.dataset.c==="dMat"||el.dataset.c==="eMat"){const x=el.dataset.c[0],m=MAT[el.value];[["Fy",1],["Uts",2],["Eps",3]].forEach(([k,i])=>{if(m[i]==null)return;c[x+k]=String(m[i]);const fi=$(`#editor [data-c="${x+k}"]`);if(fi)fi.value=c[x+k];});}}
+  else if(el.dataset.s){c.sup[el.dataset.s]=el.value;}
+  else if(el.dataset.f){const f=c.fast.find(x=>x.id===+el.dataset.id);if(f)f[el.dataset.f]=el.value;}
+  else if(el.dataset.v){const v=c.vents.find(x=>x.id===+el.dataset.id);if(v)v[el.dataset.v]=el.value;}
+  else return;
+  updEditorOut();update();});
+ed.addEventListener("change",e=>{const el=e.target,c=cById(S.sel);if(!c)return;
+  if(el.id==="sameChk"){c.same=el.checked?String($("#sameSel").value):"";renderEditor();update();}
+  else if(el.id==="sameSel"){c.same=String(el.value);renderEditor();update();}
+  else if(el.dataset.f==="t"){const f=c.fast.find(x=>x.id===+el.dataset.id);if(f)f.t=el.value;update();}});
+ed.addEventListener("click",e=>{const c=cById(S.sel);if(!c)return;let b;
+  if((b=e.target.closest("[data-open]"))){const k=pk(c.id,+b.dataset.open);S.open=isOpen(c.id,+b.dataset.open)?S.open.filter(x=>x!==k):S.open.concat(k);renderEditor();update();}
+  else if((b=e.target.closest("[data-src]"))){c.sup.src=b.dataset.src;renderEditor();update();}
+  else if((b=e.target.closest("[data-iam]"))){c.sup.iam=b.dataset.iam;renderEditor();update();}
+  else if((b=e.target.closest("[data-basis]"))){c.basis=b.dataset.basis;renderEditor();update();}
+  else if((b=e.target.closest("[data-em]"))){c.eMode=b.dataset.em;renderEditor();update();}
+  else if((b=e.target.closest("[data-vm]"))){c.vm=b.dataset.vm;renderEditor();update();}
+  else if((b=e.target.closest("[data-cfg]"))){c.cfg=b.dataset.cfg;renderEditor();update();}
+  else if(e.target.closest("#addFast")){c.fast.push({id:nextId(c.fast),t:c.fast.length?"latch":"hinge",qty:"1",desc:"",kn:""});renderEditor();update();}
+  else if((b=e.target.closest("[data-fdel]"))){c.fast=c.fast.filter(f=>f.id!==+b.dataset.fdel);renderEditor();update();}
+  else if(e.target.closest("#addVent")){c.vents.push({id:nextId(c.vents),desc:"",area:"",burst:"",cd:"0.6"});renderEditor();update();}
+  else if((b=e.target.closest("[data-vdel]"))){c.vents=c.vents.filter(v=>v.id!==+b.dataset.vdel);renderEditor();update();}
+});
+
+const volTxt=c=>{const f=fillOf(c),b=c.vm==="vol"?`${tr(num(c.V))} (entered)`:`${tr(num(c.W)/1000)} × ${tr(num(c.H)/1000)} × ${tr(num(c.D)/1000)}`;return f>0?`${b} × (1 − ${tr(f/100)})`:b;};
+/* ================= ASSUMPTIONS ================= */
+function renderAssum(){
+  $("#assumSec").innerHTML=`<h2>Assumptions</h2>
+  <p class="lead">Anything the calculation relies on that isn't an input above, e.g. protection settings or datasheet sources. These print as a numbered list in the PDF.</p>
+  ${S.assum.length?S.assum.map((a,i)=>`<div class="arow"><b>${i+1}.</b><input data-as="${i}" value="${esc(a)}" aria-label="Assumption ${i+1}"><button type="button" class="xbtn" data-asdel="${i}" aria-label="Remove assumption ${i+1}">×</button></div>`).join(""):'<p class="hint">No assumptions added.</p>'}
+  <div class="addrow"><button class="btn sm" type="button" id="addAssum">Add assumption</button></div>`;}
+$("#assumSec").addEventListener("input",e=>{const el=e.target.closest("[data-as]");if(!el)return;S.assum[+el.dataset.as]=el.value;autosave();});
+$("#assumSec").addEventListener("click",e=>{
+  if(e.target.closest("#addAssum")){S.assum.push("");renderAssum();autosave();const ins=$$("#assumSec [data-as]");if(ins.length)ins[ins.length-1].focus();return;}
+  const d=e.target.closest("[data-asdel]");if(d){S.assum.splice(+d.dataset.asdel,1);renderAssum();autosave();}});
+
+/* ================= RESULTS ================= */
+const kPa=p=>isFinite(p)?f1(p/1000):"–";
+const pct=m=>m===-Infinity?"–":m<-9.99?"below −999 %":isFinite(m)?`${m>=0?"":"−"}${fmt(Math.abs(m)*100,0)} %`:"–";
+function renderResults(){const A=$("#answer"),chk=R.rows.filter(r=>r.checked);
+  if(!chk.length)A.innerHTML=`<div><div class="k">Withstand</div><div class="v">Not calculated</div></div><div class="gov">${D||!S.comps.some(c=>{const so=supOf(c);return (so.loop?c:so.c).sup.iam==="calc";})?"Complete the inputs":"Load the IEEE 1584 data"}</div>`;
+  else{const L=R.lim,fail=R.fails.length;
+    A.innerHTML=`<div><div class="k">Withstand${chk.length<R.rows.length?` (${chk.length} of ${R.rows.length} checked)`:""}</div><div class="v"><b>${fail?"Fail":"Pass"}</b> &middot; margin ${pct(L.margin)}</div></div><div class="gov">${fail?"Worst":"Least margin"}<br><b>${esc(cFull(L.c))}</b><br>${kPa(L.peak)} vs ${kPa(L.Pw)} kPa (${L.govBy})</div>`;}
+  $("#resTable").innerHTML=`<table class="bal"><thead><tr><th>Compartment</th><th>Ia (kA)</th><th>Peak ΔP (kPa)</th><th>Withstand (kPa)</th><th>Status</th></tr></thead><tbody>${R.rows.map(r=>{
+    const sub=(r.g.cs.length>1?`shared ${r.g.label}, `:"")+(r.g.vents.length||r.g.inflow.length?"vented":"closed volume");
+    const st=!r.checked?'<span class="na">–</span>':r.pass?'<span class="tag pass">Pass</span>':'<span class="tag fail">Fail</span>';
+    return `<tr class="${R.lim&&r===R.lim?"limrow":""}"><td>${esc(cFull(r.c))}<small>${esc(sub)}</small></td><td>${r.a.ok?f2(r.a.arc.ia):"–"}</td><td class="${r.checked&&!r.pass?"bad":""}">${kPa(r.peak)}${r.peakFrom?`<small>arc in ${esc(cLab(r.peakFrom))}</small>`:""}</td><td>${kPa(r.Pw)}${r.govBy?`<small>${r.govBy}</small>`:""}${r.checked?`<small>margin ${pct(r.margin)}</small>`:""}</td><td>${st}</td></tr>`;}).join("")}</tbody></table>`;
+  const notes=R.notes.slice();
+  R.fails.slice().reverse().forEach(r=>notes.unshift(["warn",`${cFull(r.c)}: peak ΔP ${kPa(r.peak)} kPa is above the ${r.govBy} withstand of ${kPa(r.Pw)} kPa. ${r.govBy.startsWith("door")?"Add vent area, add fasteners or strengthen the door.":"Add vent area or strengthen the enclosure."}`]));
+  $("#notes").innerHTML=notes.map(n=>`<p class="${n[0]==="warn"?"warnnote":"infonote"}">${esc(n[1])}</p>`).join("");
+  $("#working").innerHTML=`<div class="wk">${R.groups.map(workGroup).join("")}</div>`;}
+
+/* ================= WORKING ================= */
+const H=(t,st,cls)=>`<h3>${t}${st?`<small class="${cls||""}">${st}</small>`:""}</h3>`;
+const EQ=(l,v)=>`<div class="eq"><span>${l}</span><b>${v}</b></div>`;
+const UL=items=>`<ul>${items.filter(Boolean).map(x=>`<li>${x}</li>`).join("")}</ul>`;
+const K=(k,n)=>k.map((x,i)=>`k${i+1} ${sg(x)}`).slice(0,n).join(", ");
+function workComp(c,g,run){const a=run?run.a:null,sp=a?a.sp:c.sup,L=esc(cFull(c));let h="";
+  if(!a){h+=H(`${L}: arcing current`,"Not calculated","mute");return h;}
+  if(a.ent){h+=H(`${L}: arcing current`,"Entered","mute");
+    h+=UL([a.supC.id!==c.id?`Supply and arc durations are the same as ${esc(cFull(a.supC))}.`:"",`Arcing currents entered from a study, not calculated here. Voc ${tr(a.Voc)} kV, G ${tr(a.Gap)} mm.`]);
+    h+=EQ("Ia, from study",`${f3(a.arc.ia)} kA`)+(a.iaminSub?EQ("Ia,min = Ia (no Ia,min entered)",`${f3(a.arc.iamin)} kA`)+UL(["No Ia,min entered, so Ia is used. Enter Ia,min from the study where possible."]):EQ("Ia,min, from study",`${f3(a.arc.iamin)} kA`));}
+  else{
+  h+=H(`${L}: arcing current`,"IEEE 1584-2018","mute");
+  if(a.supC.id!==c.id)h+=UL([`Supply and arc durations are the same as ${esc(cFull(a.supC))}.`]);
+  const fl=a.fault;
+  if(sp.src==="ibf")h+=EQ(`Ibf = ${tr(fl.base)} kA × fault factor ${tr(fl.fac)}`,`${f2(a.Ibf)} kA`);
+  else h+=EQ(`Ibf = S ÷ (√3 × V × ${sp.src==="gen"?"X\"d":"Z"}) × factor = ${tr(fl.kva)} kVA ÷ (√3 × ${tr(fl.kv)} kV × ${tr(fl.z/100)}) × ${tr(fl.fac)}`,`${f2(a.Ibf)} kA`);
+  const C=D.configs[c.cfg],o=a.arc;
+  h+=UL([`${esc(c.cfg)}, Voc ${tr(a.Voc)} kV, G ${tr(a.Gap)} mm. Coefficients from the data file: ${esc(D.title||"untitled")}.`]);
+  h+=EQ(`Iarc,600 = 10^(k1 + k2 lg Ibf + k3 lg G) × (k4 Ibf⁶ + k5 Ibf⁵ + k6 Ibf⁴ + k7 Ibf³ + k8 Ibf² + k9 Ibf + k10)<br><span class="sub">${K(C.ia["600"],10)}</span>`,`${f3(o.i600)} kA`);
+  if(o.mode==="lv")h+=EQ(`Ia = 1 ÷ √[(0.6 ÷ Voc)² × (1 ÷ Iarc,600² − (0.6² − Voc²) ÷ (0.6² × Ibf²))] = 1 ÷ √[(0.6 ÷ ${tr(a.Voc)})² × (1 ÷ ${f3(o.i600)}² − (0.36 − ${tr(a.Voc)}²) ÷ (0.36 × ${f3(a.Ibf)}²))]`,`${f3(o.ia)} kA`);
+  else{h+=EQ(`Iarc,2700, same form<br><span class="sub">${K(C.ia["2700"],10)}</span>`,`${f3(o.i2700)} kA`);
+    h+=EQ(`Iarc,14300, same form<br><span class="sub">${K(C.ia["14300"],10)}</span>`,`${f3(o.i14300)} kA`);
+    h+=EQ(`Iarc,1 = (Iarc,2700 − Iarc,600) ÷ 2.1 × (Voc − 2.7) + Iarc,2700 = (${f3(o.i2700)} − ${f3(o.i600)}) ÷ 2.1 × (${tr(a.Voc)} − 2.7) + ${f3(o.i2700)}`,`${f3(o.i1)} kA`);
+    h+=EQ(`Iarc,2 = (Iarc,14300 − Iarc,2700) ÷ 11.6 × (Voc − 14.3) + Iarc,14300 = (${f3(o.i14300)} − ${f3(o.i2700)}) ÷ 11.6 × (${tr(a.Voc)} − 14.3) + ${f3(o.i14300)}`,`${f3(o.i2)} kA`);
+    if(o.mode==="mv1")h+=EQ(`Ia = Iarc,1 × (2.7 − Voc) ÷ 2.1 + Iarc,2 × (Voc − 0.6) ÷ 2.1 = ${f3(o.i1)} × ${tr(2.7-a.Voc)} ÷ 2.1 + ${f3(o.i2)} × ${tr(a.Voc-0.6)} ÷ 2.1`,`${f3(o.ia)} kA`);
+    else h+=EQ(`Ia = Iarc,2 (Voc above 2.7 kV)`,`${f3(o.ia)} kA`);}
+  h+=EQ(`VarCf = k1 Voc⁶ + k2 Voc⁵ + … + k7<br><span class="sub">${K(C.varcf,7)}</span>`,f3(o.varcf));
+  h+=EQ(`Ia,min = Ia × (1 − 0.5 × VarCf) = ${f3(o.ia)} × (1 − 0.5 × ${f3(o.varcf)})`,`${f3(o.iamin)} kA`);}
+  const o=a.arc;
+  h+=H(`${L}: arc energy`,"","");
+  h+=EQ(`Va = 1.757 × 0.821 × Ia^0.1457 × G^0.2476 × Vll^0.4166 = 1.757 × 0.821 × ${fmt(o.ia*1000,0)}^0.1457 × ${tr(a.Gap)}^0.2476 × ${fmt(a.Voc*1000,0)}^0.4166`,`${f1(a.va1)} V`);
+  h+=EQ(`Va at Ia,min = 1.757 × 0.821 × ${fmt(o.iamin*1000,0)}^0.1457 × ${tr(a.Gap)}^0.2476 × ${fmt(a.Voc*1000,0)}^0.4166`,`${f1(a.va2)} V`);
+  h+=EQ(`Arc power at Ia = ${fmt(o.ia*1000,0)} A × ${f1(a.va1)} V`,`${f3(a.p1/1e6)} MW`);
+  h+=EQ(`Arc power at Ia,min = ${fmt(o.iamin*1000,0)} A × ${f1(a.va2)} V`,`${f3(a.p2/1e6)} MW`);
+  h+=EQ(`Energy at Ia = ${f3(a.p1/1e6)} MW × ${tr(a.t1)} ms`,`${f1(a.p1*a.t1/1e6)} kJ`);
+  h+=EQ(`Energy at Ia,min = ${f3(a.p2/1e6)} MW × ${tr(a.t2)} ms`,`${f1(a.p2*a.t2/1e6)} kJ`);
+  h+=UL(["Arc voltage from SR410 (not part of IEEE 1584), with Ia in A, G in mm and Vll in V."]);
+  return h;}
+const arcKey=r=>[r.a.supC.id,r.c.cfg,num(r.c.gap,NaN)].join("|");
+function workGroup(g){const multi=g.cs.length>1,L=esc(g.label),Gp=R.G;let h="";const seen={},runs=[];
+  g.cs.forEach(c=>{const r=g.runs.find(x=>x.c===c);const k=r?arcKey(r):null;
+    if(k&&seen[k]){h+=H(`${esc(cFull(c))}: arcing current`,"","");h+=UL([`Same supply, electrode configuration and gap as ${esc(cFull(seen[k]))}, so the same arcing current and arc energy.`]);return;}
+    if(k){seen[k]=c;runs.push(r);}h+=workComp(c,g,r);});
+  const ventTo=v=>v.tg<0?"Outside":esc(v.toC?cFull(v.toC):"");
+  h+=H(`${L}: pressure rise`,g.run?(g.vents.length||g.inflow.length?"Vented":"Closed volume"):"Not calculated","mute");
+  if(multi)h+=UL([`${g.cs.map(c=>esc(cFull(c))).join(", ")} are open to each other, so they share one gas volume and every arc in them is checked.`]);
+  h+=EQ(`V = ${g.cs.map(volTxt).join(" + ")}`,isFinite(g.V)?`${f3(g.V)} m³`:"–");
+  if(g.vents.length)h+=`<table class="ft"><tr><th>Vent</th><th>To</th><th>Area × Cd</th><th>Burst</th></tr>${g.vents.map(v=>`<tr><td>${esc(v.v.desc||"Vent")}${multi?` <span class="sub">(${esc(cLab(v.c))})</span>`:""}</td><td>${ventTo(v)}</td><td>${tr(v.a)} m² × ${tr(v.cd)}</td><td>${tr(v.burst/1000)} kPa</td></tr>`).join("")}</table>`;
+  if(g.inflow.length)h+=UL(g.inflow.map(x=>`Vented into from ${esc(cFull(x.v.c))}: "${esc(x.v.v.desc||"vent")}", ${tr(x.v.a)} m² × ${tr(x.v.cd)}.`));
+  runs.forEach(r=>{const a=r.a,arcIn=multi?` in ${esc(cLab(r.c))}`:"";
+    [[r.r1,"Ia",a.p1,a.t1],[r.r2,"Ia,min",a.p2,a.t2]].forEach(([x,l,P,t],i)=>{
+      h+=EQ(`Closed ΔP, arc at ${l}${arcIn} = (γ − 1) × kp × E ÷ V = (${tr(Gp.ga)} − 1) × ${tr(Gp.kp)} × ${f1(P*t/1e6)} kJ ÷ ${f3(g.V)} m³`,`${kPa(x.closed)} kPa`);
+      if(x.vented){const op=x.opened.map((t0,j)=>{const lk=g.links[j],nm=esc(lk.v.v.desc||"vent "+(j+1))+(g.links.some(q=>q.g!==g)?` (${esc(cLab(lk.v.c))})`:"");return t0==null?`${nm} didn't open`:`${nm} opened at ${f1(t0)} ms`;}).join(", ");
+        if(g.nodesG.length>1)h+=`<table class="ft"><tr><th>Arc at ${l}${arcIn || " in "+esc(cLab(r.c))}, ${tr(t)} ms</th><th>Peak ΔP</th><th>At</th></tr>${g.nodesG.map((hg,k)=>`<tr><td>${esc(hg.label)}</td><td>${kPa(x.nodes[k].peak)} kPa</td><td>${f1(x.nodes[k].tPeak)} ms</td></tr>`).join("")}</table><p class="sub" style="margin:0 0 6px;font-size:12px">${op}</p>`;
+        else h+=EQ(`Vented peak ΔP, arc at ${l}${arcIn}, Δt ${DT*1000} ms <br><span class="sub">${op}</span>`,`${kPa(x.peak)} kPa at ${f1(x.tPeak)} ms`);}});});
+  g.ext.filter(e=>e.peak>0).forEach(e=>{h+=EQ(`Peak ΔP here from arc in ${esc(cFull(e.run.c))} at ${e.lv===1?"Ia":"Ia,min"} (vented in, see ${esc(e.run.g.label)})`,`${kPa(e.peak)} kPa at ${f1(e.tPeak)} ms`);});
+  if(g.run)h+=`<table class="ft"><tr class="gov"><td>Peak ΔP for this volume: arc in ${esc(cLab(g.run.c))} at ${g.best.lv===1?"Ia":"Ia,min"}</td><td>${kPa(g.peak)} kPa</td></tr></table>`;
+  if(g.vents.length||g.inflow.length)h+=UL([g.nodesG&&g.nodesG.length>1||g.inflow.length?"Connected volumes: arc energy goes into the arc's own volume. Gas flows through each open vent from the higher to the lower pressure, with the same orifice equations. Time-stepping continues after the arc until every pressure is falling (up to 500 ms), so the downstream peak is caught.":"",`Vented model: dU = kp × P<sub>arc</sub> × Δt − h × ṁ × Δt, p = (γ − 1) U ÷ V, h = γ ÷ (γ − 1) × p ÷ ρ. Ambient ${tr(num(S.Ta,40))} °C, ${tr(Gp.pa/1000)} kPa absolute, air R = ${RGAS} J/kg·K.`,
+    "Vent flow ṁ = Cd × A × √(γ ρ p (2 ÷ (γ + 1))^((γ + 1) ÷ (γ − 1))) when choked (p<sub>a</sub> ÷ p ≤ 0.528), otherwise Cd × A × √(2 ρ p γ ÷ (γ − 1) × (r^(2/γ) − r^((γ + 1)/γ))), r = p<sub>a</sub> ÷ p."]);
+  g.cs.forEach(c=>{const row=R.rows.find(x=>x.c===c);if(!row)return;h+=workDoor(c,row)+workEnc(c,row);});
+  return h;}
+const plateEq=(p,lab)=>EQ(`a ÷ b = ${tr(p.Lg)} ÷ ${tr(p.sh)} = ${f2(p.r)} → β = ${f3(p.beta)} (Roark, rectangular plate, all edges simply supported, uniform pressure)`,"")+
+  EQ(`${lab} = σy × t² ÷ (β × b²) = ${tr(p.fy)} × ${tr(p.t)}² ÷ (${f3(p.beta)} × ${tr(p.sh)}²)`,`${kPa(p.q)} kPa`);
+const membEq=(p,lab,withJ)=>EQ(`Bulge at allowable strain: w ÷ b = √(3 × ε ÷ 8) = √(3 × ${tr(p.eps/100)} ÷ 8)`,f3(p.wb))+
+  EQ(`${withJ?"Sheet":lab} = 8 × UTS × t × (w ÷ b) ÷ b = 8 × ${tr(p.fu)} × ${tr(p.t)} × ${f3(p.wb)} ÷ ${tr(p.sh)}`,`${kPa(p.qs)} kPa`)+
+  (withJ?EQ(`Edge joints = 8 × T<sub>joint</sub> × (w ÷ b) ÷ b = 8 × ${tr(p.J)} × ${f3(p.wb)} ÷ ${tr(p.sh)}`,`${kPa(p.qj)} kPa`)+EQ(`${lab} = lower of sheet and edge joints`,`${kPa(p.q)} kPa`):"");
+const membNote=b=>`Rupture basis: the panel bulges like a membrane strip across its short span b = ${tr(b)} mm, up to the allowable strain. 2-way support is ignored, which is conservative. Panels may bow permanently; the check is that the sheet and its joints don't let go.`;
+const plateNote="First yield of the panel, i.e. the pressure at which it stops staying flat. It can bulge further before it tears, so this is conservative, not a burst pressure.";
+function chkTag(W,pk){const ok=isFinite(W)&&isFinite(pk);return ok?(W>0&&pk<=W?["Pass","pass"]:["Fail","fail"]):["Not checked","mute"];}
+function workEnc(c,row){const ew=row.ew,t=chkTag(row.Pe,row.peak);let h=H(`${esc(cFull(c))}: enclosure withstand`,t[0],t[1]);
+  if(!ew)return h+UL([c.eMode==="ent"?"No enclosure withstand entered.":c.basis==="rupture"?"Enclosure panel inputs not complete (UTS, strain, thickness, both spans and edge joint strength needed).":"Enclosure panel inputs not complete (yield, thickness and both spans needed)."]);
+  if(ew.ent)h+=EQ("Enclosure withstand, entered",`${kPa(ew.q)} kPa`);
+  else if(ew.rup)h+=membEq(ew,"Enclosure withstand",true);
+  else h+=plateEq(ew,"Enclosure withstand");
+  if(isFinite(row.peak)&&ew.q>0)h+=EQ(`Margin = (${kPa(ew.q)} − ${kPa(row.peak)}) ÷ ${kPa(ew.q)}`,pct((ew.q-row.peak)/ew.q));
+  if(!ew.ent)h+=UL([`Largest unsupported wall panel, ${esc(panelTxt(c,"e"))}${isTyp(c,"e")?". Replace with datasheet values":""}.`,ew.rup?membNote(ew.sh)+(ew.gov==="edge joints"?" Edge joints govern, so strengthen the joints before adding sheet thickness.":""):plateNote]);
+  return h;}
+function workDoor(c,row){const t=chkTag(row.Ad>0?row.Pd:NaN,row.peak);let h=H(`${esc(cFull(c))}: door withstand`,t[0],t[1]);
+    if(!(row.Ad>0)){h+=UL(["No door size entered."]);return h;}
+    h+=`<table class="ft"><tr><th>Fastener</th><th>Qty × kN</th><th>Force (kN)</th></tr>${c.fast.map(f=>`<tr><td>${FT[f.t]}${f.desc?", "+esc(f.desc):""}</td><td>${tr(num(f.qty,0))} × ${tr(num(f.kn,0))}</td><td>${f2(num(f.qty,0)*num(f.kn,0))}</td></tr>`).join("")}
+      <tr class="gov"><td>Fastener withstand = ${f2(row.F/1000)} kN ÷ (${tr(num(c.dW)/1000)} × ${tr(num(c.dH)/1000)} m)</td><td></td><td>${kPa(row.Pf)} kPa</td></tr></table>`;
+    if(!(row.F>0))h+=EQ("No fastener strength entered, so the door has no withstand","0 kPa");
+    if(row.dp){h+=(row.dp.rup?membEq(row.dp,"Door plate withstand",false):plateEq(row.dp,"Door plate withstand"))+EQ(`Door withstand = lower of fasteners ${kPa(row.Pf)} and plate ${kPa(row.dp.q)}`,`${kPa(row.Pd)} kPa`);}
+    if(isFinite(row.peak)&&row.Pd>0)h+=EQ(`Margin = (withstand − peak ΔP) ÷ withstand = (${kPa(row.Pd)} − ${kPa(row.peak)}) ÷ ${kPa(row.Pd)}`,pct((row.Pd-row.peak)/row.Pd));
+    h+=UL(["Fastener withstand assumes the pressure on the door is shared evenly by its fasteners.",row.dp?`Door plate uses the door width and height as the panel span, ${esc(panelTxt(c,"d"))}. If the door has stiffeners, this is conservative. ${row.dp.rup?membNote(row.dp.sh)+" The fasteners are the door's edge joints.":plateNote}`:"No door panel thickness entered, so the door plate isn't checked."]);
+    return h;}
+
+/* ================= UPDATE ================= */
+function update(){R=compute();renderTabs();renderResults();autosave();}
+
+/* ================= FILES ================= */
+const safeName=n=>(String(n||"calculation").trim().replace(/[\\/:*?"<>|]+/g,"").replace(/\s+/g," ")||"calculation");
+function download(name,obj){const b=new Blob([JSON.stringify(obj,null,2)],{type:"application/json"}),a=document.createElement("a");
+  a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
+function readJSON(input,cb){const f=input.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{let d=null;try{d=JSON.parse(rd.result);}catch(e){}cb(d,f.name);input.value="";};rd.readAsText(f);}
+function loadState(d){S=Object.assign(fresh(),d);clean();syncInputs();renderEditor();renderAssum();update();}
+$("#btnSave").addEventListener("click",()=>{download(safeName(S.name)+".krdarc.json",{type:CALC_TYPE,version:1,saved:new Date().toISOString(),calc:Object.assign({},S,{logo:"",logoName:""})});toast("Calculation saved");});
+/* ---------- Import menu ---------- */
+const impBtn=document.getElementById('btnImport'),impMenu=document.getElementById('impMenu');
+function impShow(on){impMenu.hidden=!on;impBtn.setAttribute('aria-expanded',String(on));if(on){const f=impMenu.querySelector('button');if(f)f.focus();}}
+impBtn.addEventListener('click',e=>{e.stopPropagation();impShow(impMenu.hidden);});
+document.addEventListener('click',e=>{if(!impMenu.hidden&&!impMenu.contains(e.target))impShow(false);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!impMenu.hidden){impShow(false);impBtn.focus();}});
+impMenu.addEventListener('click',e=>{const b=e.target.closest('[data-imp]');if(!b)return;impShow(false);
+ if(b.dataset.imp==='calc')document.getElementById('fileImport').click();
+ else if(b.dataset.imp==='file')document.getElementById('fileData').click();
+ else{document.getElementById('cPass').value='';document.getElementById('cloudErr').textContent='';document.getElementById('dlgPass').showModal();document.getElementById('cPass').focus();}});
+$("#fileImport").addEventListener("change",e=>readJSON(e.target,(d,n)=>{
+  if(d&&d.type===DATA_TYPE){toast("That's a data file. Use Import → Data from file.");return;}
+  if(d&&d.type===HEAT_TYPE){toast("That's an enclosure heat file. Use Import from enclosure heat file under Compartments.");return;}
+  if(!d||d.type!==CALC_TYPE||!d.calc||!Array.isArray(d.calc.comps)){toast("That file isn't a saved arc pressure calculation.");return;}
+  loadState(Object.assign({},d.calc,{type:CALC_TYPE}));toast("Opened "+n);}));
+$("#btnNew").addEventListener("click",()=>{if(!confirm("Start a new calculation? Anything not saved to a file will be cleared."))return;loadState(fresh());toast("New calculation started");});
+
+/* enclosure heat import: names, W/H/D and shared air */
+$("#btnHeat").addEventListener("click",()=>$("#fileHeat").click());
+$("#fileHeat").addEventListener("change",e=>readJSON(e.target,(d,n)=>{
+  const h=d&&d.type===HEAT_TYPE?(d.calc&&Array.isArray(d.calc.comps)?d.calc:Array.isArray(d.comps)?d:null):null;
+  if(!h||!h.comps.length){toast("That file isn't a saved enclosure heat calculation.");return;}
+  if(!confirm(`Replace the compartments with the ${h.comps.length} in ${n}? Doors, fasteners, vents, supplies and equipment fill are kept for compartments with the same number.`))return;
+  importHeat(h);toast(`Imported ${h.comps.length} compartment${h.comps.length>1?"s":""} from ${n}`);}));
+function importHeat(h){const old=S.comps;
+  S.comps=h.comps.map(hc=>{const id=+hc.id,keep=old.find(c=>c.id===id)||newComp(id);
+    return Object.assign({},keep,{id,name:str(hc.name)||("Compartment "+id),vm:"dim",W:str(hc.W),H:str(hc.H),D:str(hc.D)});});
+  const ids=S.comps.map(c=>c.id),pairs=(Array.isArray(h.vent)?h.vent:[]).map(String);
+  h.comps.forEach(hc=>{if(hc.merge)pairs.push(pk(+hc.id,+hc.merge));});
+  S.open=pairs.filter(p=>p.split("-").map(Number).every(x=>ids.includes(x)));
+  clean();renderEditor();update();}
+
+/* ================= PDF ================= */
+const dlg=$("#pdfDlg");
+const reportLogo=()=>S.krdLogo?krdLogoUri():S.logo;
+function showLogo(){$("#pdfKrd").checked=!!S.krdLogo;$("#logoPick").style.display=S.krdLogo?"none":"flex";$("#logoPrev").innerHTML=reportLogo()?`<img src="${reportLogo()}" alt="Selected logo">`:"Logo preview";$("#logoName").textContent=S.logo?(S.logoName||"Logo selected"):"No file chosen";$("#logoRemove").hidden=!S.logo;}
+$("#btnPdf").addEventListener("click",()=>{$("#pdfName").value=safeName(S.name);$("#pdfBy").value=S.calcBy||"";showLogo();dlg.showModal();});
+$("#logoBtn").addEventListener("click",()=>$("#pdfLogo").click());
+$("#pdfKrd").addEventListener("change",e=>{S.krdLogo=e.target.checked;showLogo();autosave();});
+$("#logoRemove").addEventListener("click",()=>{S.logo="";S.logoName="";showLogo();});
+$("#pdfLogo").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{S.logo=rd.result;S.logoName=f.name;showLogo();e.target.value="";};rd.readAsDataURL(f);});
+$("#pdfCancel").addEventListener("click",()=>dlg.close());
+function goPdf(){S.calcBy=$("#pdfBy").value;autosave();buildReport($("#pdfWork").checked);dlg.close();
+  const old=document.title;document.title=safeName($("#pdfName").value);setTimeout(()=>{window.print();document.title=old;},60);}
+$("#pdfGo").addEventListener("click",goPdf);
+dlg.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"&&e.target.type!=="checkbox"){e.preventDefault();goPdf();}});
+function buildReport(showWork){R=compute();renderResults();
+  const chk=R.rows.filter(r=>r.checked),L=R.lim;
+  const ans=chk.length?`${R.fails.length?"Fail":"Pass"}, margin ${pct(L.margin)}`:"Not calculated";
+  const sub=chk.length?`Withstand (${L.govBy}), ${R.fails.length?"worst":"least margin"}: ${cFull(L.c)}`:"Withstand";
+  const kv=[["Heat transfer factor kp",tr(R.G.kp)],["Adiabatic constant γ",tr(R.G.ga)],["Ambient",`${tr(num(S.Ta,40))} °C, ${tr(R.G.pa/1000)} kPa abs`],["Data file",D?(D.title||"untitled"):"None loaded"]];
+  const comps=S.comps.map(c=>{const a=R.rows.find(r=>r.c===c),so=supOf(c),sp=so.c.sup,fl=ibfOf(sp),row=a;
+    const g=row.g,meta=`${c.vm==="vol"?`volume ${tr(num(c.V))} m³ entered${num(c.W,NaN)>0?`, width ${tr(num(c.W))} mm`:""}`:`${tr(num(c.W))} W × ${tr(num(c.H))} H × ${tr(num(c.D))} D mm`}${fillOf(c)>0?`, equipment fill ${tr(fillOf(c))} %`:""}${g.cs.length>1?`, shared volume ${g.label}`:""}`;
+    return `<div class="r-sub">${esc(cFull(c))} <span style="font-weight:400;color:#66666A">${esc(meta)}</span></div>
+    <div class="r-kv">${[["Supply",sp.iam==="enter"?`${so.c!==c?"Same as "+cLab(so.c)+": ":""}arcing current entered from study, Ia ${tr(num(sp.ia,NaN))} kA, Ia,min ${tr(num(sp.iamin,NaN))} kA, ${tr(num(sp.kv))} kV`:`${so.c!==c?"Same as "+cLab(so.c)+": ":""}${SRC[sp.src]}${sp.src!=="ibf"?` ${tr(num(sp.kva))} kVA, ${sp.src==="gen"?"X\"d":"Z"} ${tr(num(sp.z))} %`:""}, ${tr(num(sp.kv))} kV, factor ${tr(fl.fac)}, Ibf ${isFinite(fl.ibf)?f2(fl.ibf)+" kA":"–"}`],
+      ["Arc duration",`${tr(num(sp.t1,NaN))} ms at Ia, ${tr(num(sp.t2,NaN))} ms at Ia,min`],[sp.iam==="enter"?"Conductor gap":"Electrode configuration, gap",sp.iam==="enter"?`${tr(num(c.gap,NaN))} mm`:`${c.cfg}, ${tr(num(c.gap,NaN))} mm`],
+      ["Door",num(c.dW)>0&&num(c.dH)>0?`${tr(num(c.dW))} × ${tr(num(c.dH))} mm${num(c.dT)>0?`, ${tr(num(c.dT))} mm ${panelTxt(c,"d")}`:""}`:"None entered"],
+      ["Enclosure",(()=>{const ew=encW(c);return !ew?"Not checked":ew.ent?`Withstand ${kPa(ew.q)} kPa, entered`:`${tr(num(c.eT))} mm ${panelTxt(c,"e")}, largest panel ${tr(num(c.eA))} × ${tr(num(c.eB))} mm${ew.rup?`, edge joints ${tr(ew.J)} kN/m`:""}`;})()],
+      ["Withstand basis",c.basis==="rupture"?"Rupture (bulge allowed, sheet and joints hold)":"Deform (first yield)"]].map(k=>`<div><span>${esc(k[0])}</span><b>${esc(k[1])}</b></div>`).join("")}</div>
+    ${c.fast.length?`<table class="r-items"><tr><th>Fastener</th><th>Description</th><th class="n">Qty</th><th class="n">kN each</th></tr>${c.fast.map(f=>`<tr><td>${FT[f.t]}</td><td>${esc(f.desc)}</td><td class="n">${tr(num(f.qty,0))}</td><td class="n">${tr(num(f.kn,0))}</td></tr>`).join("")}</table>`:""}
+    ${c.vents.length?`<table class="r-items"><tr><th>Vent</th><th>To</th><th class="n">Area (m²)</th><th class="n">Burst (kPa)</th><th class="n">Cd</th></tr>${c.vents.map(v=>`<tr><td>${esc(v.desc)}</td><td>${v.to?esc(cFull(cById(+v.to)||{id:"",name:""})):"Outside"}</td><td class="n">${esc(v.area)}</td><td class="n">${esc(v.burst)}</td><td class="n">${esc(v.cd)}</td></tr>`).join("")}</table>`:""}`;}).join("");
+  $("#report").innerHTML=`<table class="r-page"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td>
+  <div class="r-block"><div class="r-logo">${reportLogo()?`<img src="${reportLogo()}" alt="">`:""}</div>
+   <div><div class="r-title"><small>Arc pressure calculation</small><b>${esc(S.name)}</b></div>
+   <div class="r-meta"><div><small>Job no.</small>${esc(S.job||"–")}</div><div><small>Rev</small>${esc(S.rev||"–")}</div><div><small>Calculated by</small>${esc(S.calcBy||"–")}</div><div><small>Date</small>${new Date().toLocaleDateString("en-AU")}</div></div></div></div>
+  <div class="r-answer"><div><small>${esc(sub)}</small><b>${esc(ans)}</b></div><div style="text-align:right;font-size:10pt">${L?`Peak ΔP ${kPa(L.peak)} kPa<br>Withstand ${kPa(L.Pw)} kPa`:""}</div></div>
+  <div class="r-h">General</div><div class="r-kv">${kv.map(k=>`<div><span>${esc(k[0])}</span><b>${esc(k[1])}</b></div>`).join("")}</div>
+  ${S.assum.some(a=>a.trim())?`<div class="r-h">Assumptions</div><ol class="r-ass">${S.assum.filter(a=>a.trim()).map(a=>`<li>${esc(a)}</li>`).join("")}</ol>`:""}
+  <div class="r-h">Results</div>${$("#resTable").innerHTML}<div class="notes">${$("#notes").innerHTML}</div>
+  <div class="r-h">Compartments</div>${comps}
+  ${showWork?`<div class="r-h">Calculations</div><div class="r-work">${$("#working").innerHTML}</div>`:""}
+  <div class="r-foot">Design aid only. Arcing current to IEEE 1584-2018, arc voltage from SR410, pressure by energy balance with orifice venting. Fastener forces and vent data from datasheets. Verify against the relevant standard and test data (e.g. IEC TR 61641, AS/NZS 61439).</div></td></tr></tbody></table>`;}
+
+/* ================= START ================= */
+const DEMO_OK='[data-v="area"],[data-v="burst"],[data-v="cd"],[data-s="t1"],[data-s="t2"],#btnReset,[data-sel],#pdfCancel';
+function lockDemo(){document.body.classList.add("dlock");
+  document.querySelectorAll("main input,main select,main textarea,main button,.topbar input,.topbar button,.main-col input,.main-col select,.main-col textarea,.main-col button").forEach(el=>{if(!el.matches(DEMO_OK))el.disabled=true;});}
+const _rE=renderEditor;renderEditor=function(){_rE.apply(this,arguments);lockDemo();};
+const _rT=renderTabs;renderTabs=function(){_rT.apply(this,arguments);lockDemo();};
+const _rA=renderAssum;renderAssum=function(){_rA.apply(this,arguments);lockDemo();};
+$("#btnReset").addEventListener("click",()=>{loadState(JSON.parse(JSON.stringify(DEMO_STATE)));toast("Demo reset");});
+clean();syncInputs();renderData();renderEditor();renderAssum();update();lockDemo();
+})();
+</script>
+</body>
+</html>
