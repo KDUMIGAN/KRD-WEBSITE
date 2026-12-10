@@ -76,6 +76,10 @@ button,input,select{font:inherit;color:inherit}
 .ctab small{font-weight:400;color:var(--ink-3);white-space:nowrap}
 .ctab small.hot{color:var(--fail);font-weight:700}
 .ctab.over{box-shadow:inset 0 0 0 3px var(--krd-lime)}
+.crow{display:flex;gap:6px;align-items:stretch}
+.crow .ctab{flex:1;min-width:0}
+.crow .cdel{min-height:44px;padding:0 12px;border:1px solid var(--rule);background:var(--white);font-size:13px;cursor:pointer;color:var(--ink-2)}
+.crow .cdel:hover{border-color:var(--ink)}
 .addrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 
 .faces{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--field);border:1px solid var(--field)}
@@ -253,6 +257,10 @@ dialog::backdrop{background:rgba(35,35,37,.55)}
 .items.slim{min-width:560px}
 .checkrow.sm{min-height:36px;font-size:14px;flex-wrap:wrap}
 .checkrow select{min-height:36px;padding:0 8px;border:1px solid var(--field);border-radius:0;background:var(--white);font-size:14px}
+.demobar{background:var(--krd-lime);color:var(--ink);padding:10px 32px;font-size:14px;border-bottom:1px solid var(--rule)}.demobar a{color:var(--ink);font-weight:700}
+@media (max-width:760px){.demobar{padding:10px 16px}}
+.dlock input:disabled,.dlock select:disabled,.dlock textarea:disabled{background:var(--ground);color:var(--ink-3);border-color:var(--rule-2);cursor:not-allowed}
+.dlock button:disabled,.dlock .seg button:disabled{opacity:.45;cursor:not-allowed}
 .demo{background:var(--res-2);color:var(--ink);border-bottom:1px solid var(--rule);padding:8px 32px;font-size:13px}.demo b{font-weight:700}.demo .linkbtn{padding:0 4px;font-size:13px}
 @media (max-width:760px){.demo{padding:8px 16px}}
 .datastat .st{font-size:14px;flex:1;min-width:200px}
@@ -260,37 +268,21 @@ dialog::backdrop{background:rgba(35,35,37,.55)}
 table.bal tr.limrow td:last-child{box-shadow:inset -4px 0 0 var(--bar)}
 .hide{display:none !important}
 </style>
-<style>
-.wipbar{background:var(--krd-lime,#E3E421);color:var(--ink,#232325);padding:10px 16px;font-size:14px;font-weight:600}
-.lockp{background:var(--white,#fff);border:1px solid var(--rule,#D9D9DB);padding:18px 20px}
-.lockp .lk-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
-.lockp .lk-head h2{margin:0;font-size:17px}
-.lockp .lk-tag{font-size:12px;padding:3px 10px;background:var(--res,#F4F4F5);color:var(--ink-3,#66666A);border:1px solid var(--rule,#D9D9DB)}
-.lockp .lk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.lockp .lk-item{background:var(--res,#F4F4F5);padding:12px}
-.lockp .lk-item small{display:block;font-size:13px;color:var(--ink-3,#66666A)}
-.lockp .lk-item b{display:block;font-size:22px;font-weight:300;color:var(--field,#A8A8AC);margin-top:4px}
-.lockp .lk-note{font-size:13px;color:var(--ink-2,#4A4A4D);margin:14px 0 0}
-#btnImport,#bImport,.impwrap,#btnSave,#bSave,#btnPdf,#bPdf{display:none!important}
-.demo:not(.wipbar){display:none!important}
-</style></head>
+</head>
 <body>
 <div class="app">
   <aside class="side">
     <div class="brand"><div class="brand-logo" id="brandLogo"></div><b>Calculators</b></div>
     <nav class="nav-group" aria-label="Calculators">
       <div class="nav-title">Calculators</div>
-      <a class="nav-btn" aria-current="page" href="arc-pressure.html">Arc pressure</a>
-      <a class="nav-btn" href="cable-calculator.html">Cable sizing</a>
-      <a class="nav-btn" href="/enclosure-heat.html">Enclosure heat</a>
-      <a class="nav-btn" href="max-demand.html">Maximum demand</a>
-      <div class="nav-note">More calculators appear here as they're completed.</div>
+      <a class="nav-btn" aria-current="page" href="#">Arc pressure</a>
+      <div class="nav-note">Demo version.</div>
     </nav>
   </aside>
 
   <div class="main-col">
-    <div class="wipbar" role="note">Work in progress – results coming soon</div>
-    <div class="demo" role="note"><span id="dataStat"></span> <button class="linkbtn" type="button" id="btnDataClr">Remove data</button></div>
+    <div class="demo" role="note" hidden><span id="dataStat"></span> <button class="linkbtn" type="button" id="btnDataClr">Remove data</button></div>
+    <div class="demobar" role="note"><b>Demo version</b> – some inputs are locked. Try changing the vents and arc durations. <a href="/index.html#contact">Contact KRD</a> for the full calculator or a custom build.</div>
     <header class="top">
       <div class="top-fields">
         <label class="f" style="width:300px">Calculation name<input data-k="name"></label>
@@ -298,6 +290,7 @@ table.bal tr.limrow td:last-child{box-shadow:inset -4px 0 0 var(--bar)}
         <label class="f" style="width:64px">Rev<input data-k="rev"></label>
       </div>
       <div class="actions">
+        <button class="btn" type="button" id="btnReset">Reset demo</button>
         <button class="linkbtn" type="button" id="btnNew">Start new</button>
         <span class="impwrap"><button class="btn" type="button" id="btnImport" aria-haspopup="menu" aria-expanded="false">Import ▾</button><div class="imenu" id="impMenu" role="menu" hidden><button type="button" role="menuitem" data-imp="calc">Saved calculation</button><button type="button" role="menuitem" data-imp="file">Data from file</button><button type="button" role="menuitem" data-imp="pass">Data with password</button></div></span>
         <button class="btn" type="button" id="btnSave">Save</button>
@@ -327,17 +320,17 @@ table.bal tr.limrow td:last-child{box-shadow:inset -4px 0 0 var(--bar)}
           <p class="lead">Select a compartment to edit it. Compartments open to each other share one gas volume.</p>
           <div class="ctabs" id="ctabs" aria-label="Compartments"></div>
           <div class="addrow"><button class="btn sm" type="button" id="addComp">Add compartment</button><button class="btn sm" type="button" id="btnHeat">Import from enclosure heat file</button></div>
-          <p class="hint">Import brings across compartment names, W/H/D and which compartments are open to each other. Doors, fasteners, vents and supplies are entered here and kept for compartments with the same number.</p>
+          <p class="hint">Import brings across compartment names, W/H/D and which compartments are open to each other. Doors, fasteners, vents, supplies and equipment fill are entered here and kept for compartments with the same number.</p>
         </div>
 
         <div class="sec" id="editor"></div>
         <div class="sec" id="assumSec"></div>
       </div>
 
-      <div class="results" aria-live="polite"><div class="lockp" aria-live="off"><div class="lk-head"><h2>Results</h2><span class="lk-tag">Locked</span></div><div class="lk-grid"><div class="lk-item"><small>Door withstand</small><b>—</b></div><div class="lk-item"><small>Arcing current</small><b>— kA</b></div><div class="lk-item"><small>Peak ΔP per compartment</small><b>— kPa</b></div><div class="lk-item"><small>Withstand vs peak ΔP</small><b>—</b></div></div><p class="lk-note">Work in progress – results coming soon.</p></div><div hidden style="display:none">
+      <div class="results" aria-live="polite">
         <div class="panel">
           <div class="answer" id="answer"></div>
-          <div class="panel-head"><h2>Compartments</h2><span class="hint">Peak ΔP vs door withstand</span></div>
+          <div class="panel-head"><h2>Compartments</h2><span class="hint">Peak ΔP vs lower of door and enclosure</span></div>
           <div class="table-wrap" id="resTable"></div>
           <div class="notes" id="notes"></div>
         </div>
@@ -345,7 +338,7 @@ table.bal tr.limrow td:last-child{box-shadow:inset -4px 0 0 var(--bar)}
           <div class="panel-head"><h2>Working</h2></div>
           <div id="working"></div>
         </div>
-        </div><p class="disclaimer">Design aid only. Arcing current to IEEE 1584-2018, arc voltage from SR410, pressure by energy balance with orifice venting. Verify against the relevant standard and test data (e.g. IEC TR 61641, AS/NZS 61439).</p>
+        <p class="disclaimer">Design aid only. Arcing current to IEEE 1584-2018, arc voltage from SR410, pressure by energy balance with orifice venting. Verify against the relevant standard and test data (e.g. IEC TR 61641, AS/NZS 61439).</p>
       </div>
     </div>
   </div>
@@ -433,34 +426,39 @@ function validateData(o){
     ["600","2700","14300"].forEach(v=>{const a=c&&c.ia&&c.ia[v];if(!Array.isArray(a)||a.length!==10||a.some(x=>typeof x!=="number"||!isFinite(x)))e.push(`${k}: ia.${v} must be 10 numbers (k1 to k10).`);});
     const vf=c&&c.varcf;if(!Array.isArray(vf)||vf.length!==7||vf.some(x=>typeof x!=="number"||!isFinite(x)))e.push(`${k}: varcf must be 7 numbers (k1 to k7).`);});
   return e;}
-(function(){const raw=store.get(KEY_DATA);if(!raw)return;try{const o=JSON.parse(raw);if(!validateData(o).length)D=o;}catch(e){}})();
+(function(){return;const raw=store.get(KEY_DATA);if(!raw)return;try{const o=JSON.parse(raw);if(!validateData(o).length)D=o;}catch(e){}})();
 const cfgOK=k=>!!(D&&D.configs&&D.configs[k]&&!validateData({type:DATA_TYPE,configs:{[k]:D.configs[k]}}).length);
 
 /* ================= STATE ================= */
 const newSup=()=>({iam:"enter",src:"tx",kva:"",kv:"",z:"",ibf:"",fac:"1",ia:"",iamin:"",t1:"",t2:""});
 const IAM={enter:"Enter from study",calc:"Calculate (IEEE 1584)"};
-const newComp=(id,name)=>({id,name:name||("Compartment "+id),W:"800",H:"800",D:"400",same:"",sup:newSup(),cfg:"VCB",gap:"",dW:"",dH:"",fast:[],vents:[]});
+const newComp=(id,name)=>({id,name:name||("Compartment "+id),vm:"dim",W:"800",H:"800",D:"400",V:"",fill:"",same:"",sup:newSup(),cfg:"VCB",gap:"",dW:"",dH:"",basis:"deform",dMat:"mild",dFy:"250",dUts:"410",dEps:"10",dT:"",eMode:"calc",eKpa:"",eMat:"mild",eFy:"250",eUts:"410",eEps:"10",eJ:"",eT:"",eA:"",eB:"",fast:[],vents:[]});
 function fresh(){return {type:CALC_TYPE,name:"New arc pressure calculation",job:"",rev:"A",calcBy:"",
   kp:"1",gamma:"1.4",Ta:"40",Pa:"101.3",comps:[newComp(1)],open:[],sel:1,logo:"",logoName:"",krdLogo:false,assum:[]};}
 let S=fresh(),R=null;
+const DEMO_STATE={"type": "krd-arc-pressure-calc", "name": "Demo \u2013 substation trunking and switchboard", "job": "DEMO", "rev": "A", "calcBy": "", "kp": "1", "gamma": "1.4", "Ta": "40", "Pa": "101.3", "open": [], "sel": 1, "logo": "", "logoName": "", "krdLogo": true, "assum": ["Demo scenario with typical values only. Not a real installation.", "Enclosures continuously seam welded; edge joint strength taken as half the weld strength.", "Arc durations are protection clearing times; adjust them to see the effect of faster protection."], "comps": [{"id": 1, "name": "HV CABLE TRUNKING", "vm": "dim", "W": "650", "H": "950", "D": "900", "V": "", "fill": "", "same": "", "sup": {"iam": "enter", "src": "tx", "kva": "", "kv": "11", "z": "", "ibf": "", "fac": "1", "ia": "20", "iamin": "18", "t1": "70", "t2": "70"}, "cfg": "VCB", "gap": "250", "dW": "650", "dH": "950", "basis": "rupture", "dMat": "mild", "dFy": "250", "dUts": "410", "dEps": "10", "dT": "2", "eMode": "calc", "eKpa": "", "eMat": "mild", "eFy": "250", "eUts": "410", "eEps": "10", "eJ": "208", "eT": "2", "eA": "950", "eB": "900", "fast": [{"id": 1, "t": "bolt", "qty": "20", "desc": "M10 Grade 10.9 (proof)", "kn": "48.1"}], "vents": [{"id": 1, "desc": "Bottom vent", "area": "0.15", "burst": "20", "cd": "0.45", "to": ""}]}, {"id": 2, "name": "LV BUSBAR TRUNKING", "vm": "dim", "W": "560", "H": "750", "D": "1800", "V": "", "fill": "5", "same": "", "sup": {"iam": "enter", "src": "tx", "kva": "", "kv": "1", "z": "", "ibf": "", "fac": "1", "ia": "16", "iamin": "14.5", "t1": "50", "t2": "50"}, "cfg": "VCB", "gap": "100", "dW": "560", "dH": "750", "basis": "rupture", "dMat": "mild", "dFy": "250", "dUts": "410", "dEps": "10", "dT": "2", "eMode": "calc", "eKpa": "", "eMat": "mild", "eFy": "250", "eUts": "410", "eEps": "10", "eJ": "208", "eT": "2", "eA": "900", "eB": "560", "fast": [{"id": 1, "t": "bolt", "qty": "16", "desc": "M10 Grade 10.9 (proof)", "kn": "48.1"}], "vents": [{"id": 1, "desc": "Bottom vent", "area": "0.15", "burst": "16", "cd": "0.46", "to": ""}]}, {"id": 3, "name": "OUTGOING CB", "vm": "dim", "W": "550", "H": "1100", "D": "260", "V": "", "fill": "20", "same": "", "sup": {"iam": "enter", "src": "tx", "kva": "", "kv": "1", "z": "", "ibf": "", "fac": "1", "ia": "15.5", "iamin": "14", "t1": "50", "t2": "50"}, "cfg": "VCB", "gap": "50", "dW": "480", "dH": "930", "basis": "rupture", "dMat": "ss304", "dFy": "205", "dUts": "515", "dEps": "20", "dT": "2", "eMode": "calc", "eKpa": "", "eMat": "ss304", "eFy": "205", "eUts": "515", "eEps": "20", "eJ": "230", "eT": "2", "eA": "1100", "eB": "550", "fast": [{"id": 1, "t": "hinge", "qty": "2", "desc": "Hinges", "kn": "5"}, {"id": 2, "t": "latch", "qty": "1", "desc": "3-point latch", "kn": "4"}], "vents": [{"id": 1, "desc": "Opening to busbar trunking", "area": "0.09", "burst": "10", "cd": "0.6", "to": "2"}]}]};
 const str=v=>v==null?"":String(v);
 function clean(){
   ["name","job","rev","calcBy","kp","gamma","Ta","Pa"].forEach(k=>S[k]=str(S[k]));
   if(!Array.isArray(S.comps)||!S.comps.length)S.comps=fresh().comps;
-  S.comps.forEach(c=>{c.id=+c.id;["name","W","H","D","same","cfg","gap","dW","dH"].forEach(k=>c[k]=str(c[k]));
+  S.comps.forEach(c=>{c.id=+c.id;if(!("dMat" in c)){c.dMat="mild";c.dFy="250";}if(!("eMat" in c)){c.eMat="mild";c.eFy="250";}
+    ["d","e"].forEach(x=>{if(!((x+"Uts") in c)){const m=MAT[c[x+"Mat"]]||MAT.mild;c[x+"Uts"]=m[2]!=null?String(m[2]):"410";c[x+"Eps"]=m[3]!=null?String(m[3]):"10";}});
+    ["name","vm","W","H","D","V","fill","same","cfg","gap","dW","dH","basis","dMat","dFy","dUts","dEps","dT","eMode","eKpa","eMat","eFy","eUts","eEps","eJ","eT","eA","eB"].forEach(k=>c[k]=str(c[k]));if(c.vm!=="vol")c.vm="dim";
+    if(!MAT[c.dMat])c.dMat="mild";if(!MAT[c.eMat])c.eMat="mild";if(c.eMode!=="ent")c.eMode="calc";if(c.basis!=="rupture")c.basis="deform";
     if(!CFGS.includes(c.cfg))c.cfg="VCB";
     const hadIam=c.sup&&typeof c.sup==="object"&&"iam" in c.sup;c.sup=Object.assign(newSup(),c.sup&&typeof c.sup==="object"?c.sup:{});if(!hadIam&&c.sup.kv!=="")c.sup.iam="calc";if(!IAM[c.sup.iam])c.sup.iam="enter";Object.keys(c.sup).forEach(k=>c.sup[k]=str(c.sup[k]));if(!SRC[c.sup.src])c.sup.src="tx";
     if(!Array.isArray(c.fast))c.fast=[];c.fast.forEach((f,i)=>{f.id=+f.id||i+1;if(!FT[f.t])f.t="other";["qty","desc","kn"].forEach(k=>f[k]=str(f[k]));});
-    if(!Array.isArray(c.vents))c.vents=[];c.vents.forEach((v,i)=>{v.id=+v.id||i+1;["desc","area","burst","cd"].forEach(k=>v[k]=str(v[k]));});});
+    if(!Array.isArray(c.vents))c.vents=[];c.vents.forEach((v,i)=>{v.id=+v.id||i+1;["desc","area","burst","cd","to"].forEach(k=>v[k]=str(v[k]));});});
   const ids=S.comps.map(c=>c.id);
+  S.comps.forEach(c=>c.vents.forEach(v=>{if(v.to!==""&&(!ids.includes(+v.to)||+v.to===c.id))v.to="";}));
   S.comps.forEach(c=>{if(c.same!==""&&(!ids.includes(+c.same)||+c.same===c.id))c.same="";});
   if(!Array.isArray(S.open))S.open=[];
   S.open=Array.from(new Set(S.open.map(String))).filter(p=>{const [a,b]=p.split("-").map(Number);return a!==b&&ids.includes(a)&&ids.includes(b);});
   if(!Array.isArray(S.assum))S.assum=[];S.assum=S.assum.map(str);
   S.krdLogo=!!S.krdLogo;
   if(!ids.includes(+S.sel))S.sel=S.comps[0].id;S.sel=+S.sel;}
-(function(){const raw=store.get(KEY);if(!raw)return;try{const d=JSON.parse(raw);if(d&&d.type===CALC_TYPE&&Array.isArray(d.comps)&&d.comps.length)S=Object.assign(fresh(),d,{logo:"",logoName:""});}catch(e){}})();
-const autosave=()=>store.set(KEY,JSON.stringify(Object.assign({},S,{logo:"",logoName:""})));
+(function(){S=Object.assign(fresh(),JSON.parse(JSON.stringify(DEMO_STATE)));return;const raw=store.get(KEY);if(!raw)return;try{const d=JSON.parse(raw);if(d&&d.type===CALC_TYPE&&Array.isArray(d.comps)&&d.comps.length)S=Object.assign(fresh(),d,{logo:"",logoName:""});}catch(e){}})();
+const autosave=()=>0&&store.set(KEY,JSON.stringify(Object.assign({},S,{logo:"",logoName:""})));
 
 const cById=id=>S.comps.find(c=>c.id===+id);
 const cLab=c=>c?"C"+c.id:"?";
@@ -468,7 +466,26 @@ const cFull=c=>c?`${cLab(c)} ${c.name}`:"?";
 const pk=(a,b)=>(+a<+b?a+"-"+b:b+"-"+a);
 const isOpen=(a,b)=>S.open.includes(pk(a,b));
 const nextId=list=>list.reduce((m,x)=>Math.max(m,+x.id||0),0)+1;
-const volOf=c=>Math.max(0,num(c.W))*Math.max(0,num(c.H))*Math.max(0,num(c.D))/1e9;
+const grossOf=c=>c.vm==="vol"?Math.max(0,num(c.V)):Math.max(0,num(c.W))*Math.max(0,num(c.H))*Math.max(0,num(c.D))/1e9;
+const fillOf=c=>str(c.fill).trim()===""?0:num(c.fill,NaN);
+const MAT={mild:["Mild steel",250,410,10],ss304:["Stainless 304",205,515,20],al5052:["Aluminium 5052",160,210,3.5],custom:["Custom",null,null,null]};
+const BETA=[[1,.2874],[1.2,.3762],[1.4,.4530],[1.6,.5172],[1.8,.5688],[2,.6102],[3,.7134],[4,.7410],[5,.7476]];
+function plate(fy,t,a,b){if(!(fy>0&&t>0&&a>0&&b>0))return null;const Lg=Math.max(a,b),sh=Math.min(a,b),r=Lg/sh;let beta=.75;
+  for(let i=1;i<BETA.length;i++){if(r<=BETA[i][0]){const [x0,y0]=BETA[i-1],[x1,y1]=BETA[i];beta=y0+(y1-y0)*(r-x0)/(x1-x0);break;}}
+  return {fy,t,Lg,sh,r,beta,q:fy*t*t/(beta*sh*sh)*1e6};}
+function memb(fu,eps,t,a,b){if(!(fu>0&&eps>0&&t>0&&a>0&&b>0))return null;const sh=Math.min(a,b),wb=Math.sqrt(3*(eps/100)/8);
+  return {rup:true,fu,eps,t,sh,Lg:Math.max(a,b),wb,qs:8*fu*t*wb/sh*1e6,q:8*fu*t*wb/sh*1e6};}
+const doorPlate=c=>c.basis==="rupture"?memb(num(c.dUts,NaN),num(c.dEps,NaN),num(c.dT,NaN),num(c.dW,NaN),num(c.dH,NaN)):plate(num(c.dFy,NaN),num(c.dT,NaN),num(c.dW,NaN),num(c.dH,NaN));
+function encW(c){if(c.eMode==="ent")return num(c.eKpa,NaN)>0?{ent:true,q:num(c.eKpa)*1000}:null;
+  if(c.basis!=="rupture")return plate(num(c.eFy,NaN),num(c.eT,NaN),num(c.eA,NaN),num(c.eB,NaN));
+  const m=memb(num(c.eUts,NaN),num(c.eEps,NaN),num(c.eT,NaN),num(c.eA,NaN),num(c.eB,NaN)),J=num(c.eJ,NaN);if(!m||!(J>0))return null;
+  m.J=J;m.qj=8*J*m.wb/m.sh*1e6;m.q=Math.min(m.qs,m.qj);m.gov=m.qj<m.qs?"edge joints":"sheet";return m;}
+const matTxtR=(m,fu,eps)=>m==="custom"?`custom, UTS ${tr(num(fu))} MPa, strain ${tr(num(eps))} %`:`${MAT[m][0]}, UTS ${tr(num(fu))} MPa, strain ${tr(num(eps))} %${num(fu)===MAT[m][2]&&num(eps)===MAT[m][3]?" (typical)":" (entered)"}`;
+const isTyp=(c,x)=>c[x+"Mat"]!=="custom"&&(c.basis==="rupture"?num(c[x+"Uts"])===MAT[c[x+"Mat"]][2]&&num(c[x+"Eps"])===MAT[c[x+"Mat"]][3]:num(c[x+"Fy"])===MAT[c[x+"Mat"]][1]);
+const panelTxt=(c,x)=>c.basis==="rupture"?matTxtR(c[x+"Mat"],c[x+"Uts"],c[x+"Eps"]):matTxt(c[x+"Mat"],c[x+"Fy"]);
+const matTxt=(m,fy)=>m==="custom"?`custom ${tr(num(fy))} MPa yield`:`${MAT[m][0]} ${tr(num(fy))} MPa yield${num(fy)===MAT[m][1]?" (typical)":" (entered)"}`;
+const fillOK=c=>{const f=fillOf(c);return f>=0&&f<100;};
+const volOf=c=>fillOK(c)?grossOf(c)*(1-fillOf(c)/100):NaN;
 
 /* supply: follow "Same as" links, stop on loops */
 function supOf(c){let cur=c;const seen=[c.id];
@@ -500,24 +517,29 @@ function arcing(cfg,Voc,Ibf,G){const C=D.configs[cfg],o={};
 const arcV=(IaA,G,VllV)=>1.757*0.821*Math.pow(IaA,0.1457)*Math.pow(G,0.2476)*Math.pow(VllV,0.4166);
 
 /* pressure rise: closed volume, or explicit time step with orifice venting */
-function pressure(Pw,tMs,g,G){const kp=G.kp,ga=G.ga,pa=G.pa,t=tMs/1000,V=g.V;
-  const closed=(ga-1)*kp*Pw*t/V;
-  const vents=g.vents;
-  if(!vents.length)return {peak:closed,tPeak:tMs,closed,vented:false,opened:[]};
-  const T0=G.T0,cr=Math.pow(2/(ga+1),ga/(ga-1)),chk=Math.pow(2/(ga+1),(ga+1)/(ga-1));
-  let p=pa,m=p/(RGAS*T0)*V,U=p*V/(ga-1),peak=0,tPeak=0;
-  const open=vents.map(v=>v.burst<=0?0:null);
-  const n=Math.max(1,Math.round(t/DT)),dt=t/n,qin=kp*Pw*dt;
-  for(let i=1;i<=n;i++){U+=qin;p=(ga-1)*U/V;
-    const tt=i*dt;
-    vents.forEach((v,j)=>{if(open[j]==null&&p-pa>=v.burst)open[j]=tt*1000;});
-    let mdot=0;const rho=m/V;
-    if(p>pa)vents.forEach((v,j)=>{if(open[j]==null)return;const r=pa/p;
-      mdot+=r<=cr?v.cd*v.a*Math.sqrt(ga*rho*p*chk):v.cd*v.a*Math.sqrt(2*rho*p*ga/(ga-1)*(Math.pow(r,2/ga)-Math.pow(r,(ga+1)/ga)));});
-    if(mdot>0){const dm=Math.min(mdot*dt,0.5*m),h=ga/(ga-1)*p/rho;U-=h*dm;m-=dm;p=(ga-1)*U/V;}
-    if(p-pa>peak){peak=p-pa;tPeak=tt*1000;}}
-  return {peak,tPeak,closed,vented:true,opened:vents.map((v,j)=>open[j])};}
-
+/* network of gas volumes joined by vents; arc energy into node arcN; vents to:-1 discharge outside */
+function netSim(nodes,links,arcN,Pw,tMs,G){const {kp,ga,pa,T0}=G,t=tMs/1000;
+  const closed=(ga-1)*kp*Pw*t/nodes[arcN].V;
+  if(!links.length)return {closed,vented:false,opened:[],nodes:nodes.map((n,k)=>k===arcN?{peak:closed,tPeak:tMs}:{peak:0,tPeak:0}),peak:closed,tPeak:tMs};
+  const cr=Math.pow(2/(ga+1),ga/(ga-1)),chk=Math.pow(2/(ga+1),(ga+1)/(ga-1));
+  const st=nodes.map(n=>({V:n.V,m:pa/(RGAS*T0)*n.V,U:pa*n.V/(ga-1),p:pa,peak:0,tPeak:0}));
+  const open=links.map(l=>l.burst<=0?0:null);
+  const n=Math.max(1,Math.round(t/DT)),dt=t/n,qin=kp*Pw*dt,iMax=n+Math.round(0.5/dt);
+  let prev=st.map(x=>x.p);
+  for(let i=1;i<=iMax;i++){const tt=i*dt;
+    if(i<=n){const x=st[arcN];x.U+=qin;x.p=(ga-1)*x.U/x.V;}
+    const pOf=k=>k<0?pa:st[k].p;
+    links.forEach((l,j)=>{if(open[j]==null&&Math.abs(pOf(l.from)-pOf(l.to))>=l.burst)open[j]=tt*1000;});
+    const dM=st.map(()=>0),dU=st.map(()=>0);
+    links.forEach((l,j)=>{if(open[j]==null)return;const p1=pOf(l.from),p2=pOf(l.to);if(Math.abs(p1-p2)<1e-6)return;
+      const up=p1>p2?l.from:l.to,dn=p1>p2?l.to:l.from;if(up<0)return;
+      const pu=Math.max(p1,p2),pd=Math.min(p1,p2),x=st[up],rho=x.m/x.V,r=pd/pu;
+      const md=r<=cr?l.cd*l.a*Math.sqrt(ga*rho*pu*chk):l.cd*l.a*Math.sqrt(2*rho*pu*ga/(ga-1)*(Math.pow(r,2/ga)-Math.pow(r,(ga+1)/ga)));
+      const dm=Math.min(md*dt,0.25*x.m),h=ga/(ga-1)*pu/rho;dM[up]-=dm;dU[up]-=h*dm;if(dn>=0){dM[dn]+=dm;dU[dn]+=h*dm;}});
+    st.forEach((x,k)=>{x.m+=dM[k];x.U+=dU[k];x.p=(ga-1)*x.U/x.V;if(x.p-pa>x.peak*1.001+1){x.peak=x.p-pa;x.tPeak=tt*1000;}});
+    if(i>n&&st.every((x,k)=>x.p<=prev[k]+1e-6))break;
+    prev=st.map(x=>x.p);}
+  return {closed,vented:true,opened:open,nodes:st.map(x=>({peak:x.peak,tPeak:x.tPeak})),peak:st[arcN].peak,tPeak:st[arcN].tPeak};}
 function groups(){const par={};S.comps.forEach(c=>par[c.id]=c.id);
   const f=x=>par[x]===x?x:(par[x]=f(par[x]));
   S.open.forEach(p=>{const [a,b]=p.split("-").map(Number);if(par[a]!=null&&par[b]!=null)par[f(a)]=f(b);});
@@ -541,7 +563,8 @@ function compute(){
     a.Voc=num(sp.kv,NaN);a.Ibf=a.fault.ibf;a.Gap=num(c.gap,NaN);a.t1=num(sp.t1,NaN);a.t2=num(sp.t2,NaN);
     if(!(a.Voc>0))a.flags.push("no supply voltage");
     const ent=sp.iam==="enter";a.ent=ent;
-    if(ent){a.eIa=num(sp.ia,NaN);a.eIamin=num(sp.iamin,NaN);if(!(a.eIa>0))a.flags.push("no arcing current Ia");if(!(a.eIamin>0))a.flags.push("no Ia,min");}
+    if(ent){a.eIa=num(sp.ia,NaN);a.eIamin=num(sp.iamin,NaN);if(!(a.eIa>0))a.flags.push("no arcing current Ia");
+      else if(!(a.eIamin>0)){a.eIamin=a.eIa;a.iaminSub=true;W(`${L}: no Ia,min entered, so Ia ${f2(a.eIa)} kA is used for Ia,min. Enter Ia,min from the study where possible.`);}}
     else if(!(a.Ibf>0))a.flags.push(sp.src==="ibf"?"no Ibf":"supply kVA, kV or Z missing");
     if(!(a.Gap>0))a.flags.push("no conductor gap");
     if(!(a.t1>0))a.flags.push("no arc duration at Ia");
@@ -561,7 +584,7 @@ function compute(){
       const ir=lv?RANGE.ibfLV:RANGE.ibfHV,gr=lv?RANGE.gLV:RANGE.gHV;
       if(a.Ibf<ir[0]||a.Ibf>ir[1])W(`${L}: Ibf ${f2(a.Ibf)} kA is outside the IEEE 1584-2018 range of ${ir[0]} to ${ir[1]} kA at this voltage.`);
       if(a.Gap<gr[0]||a.Gap>gr[1])W(`${L}: gap ${tr(a.Gap)} mm is outside the IEEE 1584-2018 range of ${gr[0]} to ${gr[1]} mm at this voltage.`);
-      const wd=num(c.W,NaN);if(wd>0&&a.Gap>0&&wd<=4*a.Gap)W(`${L}: width ${tr(wd)} mm is not more than 4 × the ${tr(a.Gap)} mm gap (${tr(4*a.Gap)} mm). IEEE 1584-2018 Clause 4.2 expects the enclosure to be wider than this, so the calculated arcing current is outside the model.`);
+      const wd=num(c.W,NaN);if(c.vm==="vol"&&!(wd>0))I(`${L}: no width entered, so the IEEE 1584-2018 width check (width more than 4 × the gap, Clause 4.2) wasn't done.`);if(wd>0&&a.Gap>0&&wd<=4*a.Gap)W(`${L}: width ${tr(wd)} mm is not more than 4 × the ${tr(a.Gap)} mm gap (${tr(4*a.Gap)} mm). IEEE 1584-2018 Clause 4.2 expects the enclosure to be wider than this, so the calculated arcing current is outside the model.`);
       if(a.Voc<=0.24&&a.Ibf<2)I(`${L}: at ${tr(a.Voc*1000)} V with ${f2(a.Ibf)} kA available, a sustained arc is possible but less likely (IEEE 1584-2018 Clause 4.3).`);
       a.arc=arcing(c.cfg,a.Voc,a.Ibf,a.Gap);
       if(!(a.arc.ia>0)||!(a.arc.iamin>0)){a.ok=false;W(`${L}: arcing current didn't calculate (check the data file and inputs).`);}
@@ -569,30 +592,48 @@ function compute(){
         a.va1=arcV(a.arc.ia*1000,a.Gap,a.Voc*1000);a.va2=arcV(a.arc.iamin*1000,a.Gap,a.Voc*1000);
         a.p1=a.arc.ia*1000*a.va1;a.p2=a.arc.iamin*1000*a.va2;}}});
   /* per gas volume: run each compartment's arc, both scenarios */
-  groups().forEach((cs,gi)=>{const g={cs,V:cs.reduce((s,c)=>s+volOf(c),0),vents:[],bad:[],runs:[]};
-    cs.forEach(c=>c.vents.forEach(v=>{const a=num(v.area,NaN),b=num(v.burst,NaN),cd=num(v.cd,NaN);
-      if(a>0&&b>=0&&cd>0&&cd<=1)g.vents.push({c,v,a,burst:b*1000,cd});else g.bad.push({c,v});}));
+  const GS=groups(),gOf={};GS.forEach((cs,gi)=>cs.forEach(c=>gOf[c.id]=gi));
+  GS.forEach((cs,gi)=>{const g={cs,gi,V:cs.reduce((s,c)=>s+volOf(c),0),vents:[],bad:[],runs:[],ext:[],inflow:[]};
+    cs.forEach(c=>c.vents.forEach(v=>{const a=num(v.area,NaN),b=num(v.burst,NaN),cd=num(v.cd,NaN),tg=v.to===""?-1:gOf[+v.to];
+      if(tg===gi){W(`${cFull(c)}: vent "${v.desc||"vent"}" discharges into ${cFull(cById(+v.to))}, which it's already open to. It's ignored.`);return;}
+      if(a>0&&b>=0&&cd>0&&cd<=1)g.vents.push({c,v,a,burst:b*1000,cd,tg:tg==null?-1:tg,toC:tg>=0?cById(+v.to):null});else g.bad.push({c,v});}));
     g.label=cs.length>1?cs.map(cLab).join(" + "):cLab(cs[0]);
-    if(!(g.V>0))W(`${g.label}: volume is 0, check W, H and D.`);
+    cs.forEach(c=>{if(!fillOK(c))W(`${cFull(c)}: equipment fill must be from 0 to under 100 %. Not calculated.`);});
+    if(!(g.V>0))W(`${g.label}: free volume is 0 or not valid. Check the size and equipment fill.`);
     g.bad.forEach(x=>W(`${cFull(x.c)}: vent "${x.v.desc||"vent"}" needs an area above 0, a burst pressure of 0 or more and Cd between 0 and 1. It's ignored.`));
-    if(g.V>0)cs.forEach(c=>{const a=A[c.id];if(!a.ok)return;
-      const r1=pressure(a.p1,a.t1,g,G),r2=pressure(a.p2,a.t2,g,G);
-      const gov=r2.peak>r1.peak?2:1;g.runs.push({c,a,r1,r2,gov,peak:Math.max(r1.peak,r2.peak)});});
-    g.run=g.runs.slice().sort((x,y)=>y.peak-x.peak)[0]||null;
-    g.peak=g.run?g.run.peak:NaN;
-    out.groups.push(g);
+    out.groups.push(g);});
+  /* connected volumes (vents between them) */
+  const OG=out.groups,cpar=OG.map((g,i)=>i),cf=x=>cpar[x]===x?x:(cpar[x]=cf(cpar[x]));
+  OG.forEach(g=>g.vents.forEach(v=>{if(v.tg>=0){cpar[cf(g.gi)]=cf(v.tg);OG[v.tg].inflow.push({from:g,v});}}));
+  OG.forEach(g=>{g.comp=OG.filter(h=>cf(h.gi)===cf(g.gi));});
+  OG.forEach(g=>{if(!(g.V>0))return;
+    const comp=g.comp.filter(h=>h.V>0),idx=h=>comp.indexOf(h),nodes=comp.map(h=>({V:h.V})),links=[];
+    comp.forEach(h=>h.vents.forEach(v=>{const to=v.tg<0?-1:idx(OG[v.tg]);if(v.tg>=0&&to<0)return;links.push({from:idx(h),to,a:v.a,cd:v.cd,burst:v.burst,v,g:h});}));
+    g.links=links;g.nodesG=comp;
+    g.cs.forEach(c=>{const a=A[c.id];if(!a.ok)return;
+      const r1=netSim(nodes,links,idx(g),a.p1,a.t1,G),r2=netSim(nodes,links,idx(g),a.p2,a.t2,G);
+      const gov=r2.peak>r1.peak?2:1;g.runs.push({c,a,r1,r2,gov,peak:Math.max(r1.peak,r2.peak),g});});});
+  OG.forEach(g=>{let best=null;
+    g.runs.forEach(r=>{if(!best||r.peak>best.peak)best={run:r,peak:r.peak,lv:r.gov,own:true};});
+    g.comp.forEach(h=>{if(h===g||!h.nodesG)return;const k=h.nodesG.indexOf(g);if(k<0)return;
+      h.runs.forEach(r=>{[[r.r1,1],[r.r2,2]].forEach(([x,lv])=>{const pk=x.nodes[k].peak;if(pk>0)g.ext.push({run:r,lv,peak:pk,tPeak:x.nodes[k].tPeak});if(!best||pk>best.peak)best={run:r,peak:pk,lv,own:false};});});});
+    g.best=best;g.run=best?best.run:null;g.peak=best?best.peak:NaN;});
+  OG.forEach(g=>{const cs=g.cs;
     cs.forEach(c=>{const a=A[c.id];
       const F=c.fast.reduce((s,f)=>s+Math.max(0,num(f.qty,0))*Math.max(0,num(f.kn,0))*1000,0);
       const Ad=Math.max(0,num(c.dW))*Math.max(0,num(c.dH))/1e6;
       const miss=c.fast.filter(f=>!(num(f.kn,0)>0)||!(num(f.qty,0)>0));
       if(miss.length)W(`${cFull(c)}: ${miss.length} fastener row${miss.length>1?"s have":" has"} no quantity or failure force, so ${miss.length>1?"they count":"it counts"} as 0 kN.`);
-      const Pw=Ad>0?F/Ad:NaN;
+      const Pf=Ad>0?F/Ad:NaN,dp=Ad>0?doorPlate(c):null,Pd=dp?Math.min(Pf,dp.q):Pf,ew=encW(c),Pe=ew?ew.q:NaN;
       if(!(Ad>0))I(`${cFull(c)}: no door size entered, so its door isn't checked.`);
       else if(!(F>0))W(`${cFull(c)}: door has no fastener strength entered, so its withstand is 0.`);
-      const row={c,a,g,F,Ad,Pw,peak:g.peak};
-      row.checked=Ad>0&&isFinite(g.peak);
-      row.pass=row.checked&&F>0&&g.peak<=Pw;
-      row.margin=row.checked&&F>0?(Pw-g.peak)/Pw:(row.checked?-Infinity:NaN);
+      if(!ew)I(`${cFull(c)}: ${c.eMode==="ent"?"no enclosure withstand entered":"enclosure panel inputs not complete"}, so the enclosure isn't checked.`);
+      const opts=[];if(Ad>0)opts.push([Pd,"door"]);if(ew)opts.push([Pe,"enclosure"]);
+      const gv=opts.sort((x,y)=>x[0]-y[0])[0]||[NaN,""];
+      const bl=c.basis==="rupture"?"rupture":"deform",row={c,a,g,peakFrom:g.best&&!g.best.own?g.best.run.c:null,F,Ad,Pf,dp,Pd,ew,Pe,Pw:gv[0],govBy:gv[1]+((gv[1]==="door"&&dp&&dp.q<=Pf)||(gv[1]==="enclosure"&&ew&&!ew.ent)?", "+bl:""),peak:g.peak};
+      row.checked=opts.length>0&&isFinite(g.peak);
+      row.pass=row.checked&&row.Pw>0&&g.peak<=row.Pw;
+      row.margin=row.checked&&row.Pw>0?(row.Pw-g.peak)/row.Pw:(row.checked?-Infinity:NaN);
       out.rows.push(row);});});
   const chk=out.rows.filter(r=>r.checked);
   out.lim=chk.slice().sort((x,y)=>x.margin-y.margin)[0]||null;
@@ -609,8 +650,8 @@ $$("[data-k]").forEach(el=>el.addEventListener("input",()=>{S[el.dataset.k]=el.v
 function renderData(){
   $("#dataStat").innerHTML=D?`<b>IEEE 1584 data loaded:</b> ${esc(D.title||"data file")} &middot; ${Object.keys(D.configs).filter(k=>CFGS.includes(k)).join(", ")}.`:'<b>IEEE 1584 data not loaded.</b> Only needed for compartments set to Calculate (IEEE 1584). Use Import → Data with password or Data from file.';
   $("#btnDataClr").hidden=!D;}
-/* cloud data removed in the demo */
-const SB_URL='',SB_KEY='';
+/* ---------- KRD cloud data (Supabase): the password is checked on the server, data only comes back if it matches ---------- */
+const SB_URL='',SB_KEY='';/* cloud data removed in the demo */
 async function cloudGet(pass,type){
  let r;try{r=await fetch(SB_URL+'/rest/v1/rpc/calc_get',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({pass:pass,data_type:type})});}
  catch(e){throw new Error("Couldn't reach the data server. Check the internet connection.");}
@@ -638,27 +679,39 @@ $("#btnDataClr").addEventListener("click",()=>{if(!confirm("Remove the data file
 /* ================= COMPARTMENT LIST ================= */
 function renderTabs(){$("#ctabs").innerHTML=S.comps.map(c=>{const r=R&&R.rows.find(x=>x.c.id===c.id);
   const t=r&&isFinite(r.peak)?`${f1(r.peak/1000)} kPa`:"–",hot=r&&r.checked&&!r.pass;
-  return `<button type="button" class="ctab" data-sel="${c.id}" aria-pressed="${c.id===S.sel}"><span>${esc(cFull(c))}</span><small class="${hot?"hot":""}">${t}</small></button>`;}).join("");}
-$("#ctabs").addEventListener("click",e=>{const b=e.target.closest("[data-sel]");if(!b)return;S.sel=+b.dataset.sel;renderEditor();update();});
+  return `<div class="crow"><button type="button" class="ctab" data-sel="${c.id}" aria-pressed="${c.id===S.sel}"><span>${esc(cFull(c))}</span><small class="${hot?"hot":""}">${t}</small></button><button type="button" class="cdel" data-ccopy="${c.id}" aria-label="Copy ${esc(cFull(c))}">Copy</button>${S.comps.length>1?`<button type="button" class="cdel" data-cdel="${c.id}" aria-label="Remove ${esc(cFull(c))}">Remove</button>`:""}</div>`;}).join("");}
+$("#ctabs").addEventListener("click",e=>{let b;
+  if((b=e.target.closest("[data-ccopy]"))){const c=cById(+b.dataset.ccopy);if(!c)return;const id=nextId(S.comps),cp=JSON.parse(JSON.stringify(c));
+    cp.id=id;cp.name=(c.name||"Compartment "+c.id)+" copy";S.comps.push(cp);S.sel=id;renderEditor();update();return;}
+  if((b=e.target.closest("[data-cdel]"))){const c=cById(+b.dataset.cdel);if(!c||!confirm(`Remove ${cFull(c)}?`))return;
+    S.comps=S.comps.filter(x=>x.id!==c.id);S.comps.forEach(x=>{if(+x.same===c.id)x.same="";x.vents.forEach(v=>{if(v.to===String(c.id))v.to="";});});
+    S.open=S.open.filter(p=>!p.split("-").map(Number).includes(c.id));if(S.sel===c.id)S.sel=S.comps[0].id;renderEditor();update();return;}
+  if(!(b=e.target.closest("[data-sel]")))return;S.sel=+b.dataset.sel;renderEditor();update();});
 $("#addComp").addEventListener("click",()=>{const id=nextId(S.comps);S.comps.push(newComp(id));S.sel=id;renderEditor();update();});
 
 /* ================= COMPARTMENT EDITOR ================= */
+const ventTargets=c=>{const g=groups().find(x=>x.includes(c))||[c];return S.comps.filter(o=>!g.includes(o));};
+const matSel=(k,v)=>`<select data-c="${k}">${Object.keys(MAT).map(m=>`<option value="${m}"${m===v?" selected":""}>${MAT[m][0]}</option>`).join("")}</select>`;
 const inp=(attr,val,extra="")=>`<input ${attr} value="${esc(val)}" inputmode="decimal"${extra}>`;
 function renderEditor(){const c=cById(S.sel);if(!c)return;const sp=c.sup,others=S.comps.filter(x=>x.id!==c.id);
-  const sameOn=c.same!=="";
+  const sameOn=c.same!=="",rup=c.basis==="rupture";
   const cfgSeg=CFGS.map(k=>`<button type="button" data-cfg="${k}" aria-pressed="${c.cfg===k}">${CFG_L[k]}${D&&!cfgOK(k)?" (no data)":""}</button>`).join("");
   $("#editor").innerHTML=`<h2>${esc(cFull(c))}</h2>
   <div class="grid4"><label class="f span2">Name<input data-c="name" value="${esc(c.name)}"></label></div>
+  <div class="seg-wrap">Size<div class="seg"><button type="button" data-vm="dim" aria-pressed="${c.vm!=="vol"}">Dimensions</button><button type="button" data-vm="vol" aria-pressed="${c.vm==="vol"}">Volume</button></div></div>
   <div class="grid4">
-    <label class="f">Width W (mm)${inp('data-c="W"',c.W)}</label>
+    ${c.vm==="vol"?`<label class="f"><span>Volume (m³)</span>${inp('data-c="V"',c.V)}</label>
+    ${supOf(c).c.sup.iam!=="enter"?`<label class="f"><span>Width W (mm), optional</span>${inp('data-c="W"',c.W)}</label>`:""}`:`<label class="f">Width W (mm)${inp('data-c="W"',c.W)}</label>
     <label class="f">Height H (mm)${inp('data-c="H"',c.H)}</label>
-    <label class="f">Depth D (mm)${inp('data-c="D"',c.D)}</label>
-    <label class="f">Volume (m³)<div class="sv" data-out="vol"></div></label>
+    <label class="f">Depth D (mm)${inp('data-c="D"',c.D)}</label>`}
+    <label class="f"><span>Equipment fill (%)</span>${inp('data-c="fill"',c.fill,' placeholder="0"')}</label>
+    <label class="f"><span>Free volume (m³)</span><div class="sv" data-out="vol"></div></label>
   </div>
+  <p class="hint">Equipment fill is an estimate of the compartment taken up by cables, busbar and equipment. The calculation uses the free volume left over.${c.vm==="vol"&&supOf(c).c.sup.iam!=="enter"?" Width is only used for the IEEE 1584-2018 width check.":""}</p>
   ${others.length?`<div class="seg-wrap">Open to (shared gas volume)<div class="chips">${others.map(o=>`<button type="button" class="chip" data-open="${o.id}" aria-pressed="${isOpen(c.id,o.id)}">${esc(cLab(o))}</button>`).join("")}</div></div><p class="hint" data-out="grp"></p>`:""}
 
   <div class="subhead">Supply and protection</div>
-  ${others.length?`<label class="checkrow sm"><input type="checkbox" id="sameChk"${sameOn?" checked":""}>Same as <select id="sameSel"${sameOn?"":" disabled"}>${others.map(o=>`<option value="${o.id}"${+c.same===o.id?" selected":""}>${esc(cFull(o))}</option>`).join("")}</select></label>`:""}
+  ${others.length?`<div class="checkrow sm"><input type="checkbox" id="sameChk" aria-label="Same supply as another compartment"${sameOn?" checked":""}><span>Same as</span> <select id="sameSel"${sameOn?"":" disabled"}>${others.map(o=>`<option value="${o.id}"${+c.same===o.id?" selected":""}>${esc(cFull(o))}</option>`).join("")}</select></div>`:""}
   ${sameOn?`<div class="dn" data-out="supsum"></div>`:`
   <div class="seg-wrap">Arcing current<div class="seg">${Object.keys(IAM).map(k=>`<button type="button" data-iam="${k}" aria-pressed="${sp.iam===k}">${IAM[k]}</button>`).join("")}</div></div>
   ${sp.iam==="enter"?`<div class="grid4">
@@ -668,7 +721,7 @@ function renderEditor(){const c=cById(S.sel);if(!c)return;const sp=c.sup,others=
     <label class="f"><span>Arc duration at Ia (ms)</span>${inp('data-s="t1"',sp.t1)}</label>
     <label class="f"><span>Arc duration at Ia,min (ms)</span>${inp('data-s="t2"',sp.t2)}</label>
   </div>
-  <p class="hint">Use Ia and Ia,min from your arc flash study, with the protection clearing time at each. Voc and the gap are still needed for the arc voltage. Use Ia for both if the study gives only one value.</p>`:`
+  <p class="hint">Use Ia and Ia,min from your arc flash study, with the protection clearing time at each. Voc and the gap are still needed for the arc voltage. If Ia,min is left blank, Ia is used for it, but enter Ia,min where possible.</p>`:`
   <div class="seg-wrap">Source<div class="seg">${Object.keys(SRC).map(k=>`<button type="button" data-src="${k}" aria-pressed="${sp.src===k}">${SRC[k]}</button>`).join("")}</div></div>
   <div class="grid4">
     ${sp.src!=="ibf"?`<label class="f">Rating (kVA)${inp('data-s="kva"',sp.kva)}</label>`:""}
@@ -687,13 +740,26 @@ function renderEditor(){const c=cById(S.sel);if(!c)return;const sp=c.sup,others=
     <label class="f">Conductor gap G (mm)${inp('data-c="gap"',c.gap)}</label>
   </div>
 
+  <div class="subhead">Withstand basis</div>
+  <div class="seg-wrap"><div class="seg"><button type="button" data-basis="deform" aria-pressed="${c.basis!=="rupture"}">Deform (first yield)</button><button type="button" data-basis="rupture" aria-pressed="${c.basis==="rupture"}">Rupture</button></div></div>
+  <p class="hint">Applies to the door plate and enclosure checks for this compartment. Deform: panels stay flat. Rupture: panels may bulge, but the sheet and its joints don't let go.</p>
+
   <div class="subhead">Door</div>
+  <p class="hint">If the compartment has more than one door, enter the worst case: the door with the lowest withstand, i.e. the least fastener force for its area. The check covers the other doors.</p>
   <div class="grid4">
     <label class="f">Door width (mm)${inp('data-c="dW"',c.dW)}</label>
     <label class="f">Door height (mm)${inp('data-c="dH"',c.dH)}</label>
     <label class="f">Door area (m²)<div class="sv" data-out="darea"></div></label>
-    <label class="f">Withstand (kPa)<div class="sv" data-out="wst"></div></label>
+    <label class="f">Door withstand (kPa)<div class="sv" data-out="wst"></div></label>
   </div>
+  <div class="grid4">
+    <label class="f"><span>Door panel material</span>${matSel("dMat",c.dMat)}</label>
+    ${rup?`<label class="f"><span>UTS (MPa)</span>${inp('data-c="dUts"',c.dUts)}</label>
+    <label class="f"><span>Allowable strain (%)</span>${inp('data-c="dEps"',c.dEps)}</label>`:`<label class="f"><span>Yield (MPa)</span>${inp('data-c="dFy"',c.dFy)}</label>`}
+    <label class="f"><span>Door panel thickness (mm)</span>${inp('data-c="dT"',c.dT)}</label>
+    <label class="f"><span>Door plate withstand (kPa)</span><div class="sv" data-out="dplate"></div></label>
+  </div>
+  <p class="hint">Door plate check uses the door width and height as the panel span. If the door has stiffeners, this is conservative. Leave the thickness blank to skip it. ${rup?"UTS and strain fill from the material (typical values); replace them with datasheet values.":"Yield fills from the material; replace it with the datasheet value."}</p>
   ${c.fast.length?`<div class="table-wrap"><table class="items slim"><tr><th style="width:120px">Type</th><th style="width:70px">Qty</th><th>Description</th><th style="width:150px">Failure force each (kN)</th><th style="width:40px"></th></tr>
     ${c.fast.map(f=>`<tr><td><select data-f="t" data-id="${f.id}">${Object.keys(FT).map(k=>`<option value="${k}"${f.t===k?" selected":""}>${FT[k]}</option>`).join("")}</select></td>
     <td><input data-f="qty" data-id="${f.id}" value="${esc(f.qty)}" inputmode="decimal"></td>
@@ -702,28 +768,48 @@ function renderEditor(){const c=cById(S.sel);if(!c)return;const sp=c.sup,others=
     <td><button type="button" class="xbtn" data-fdel="${f.id}" aria-label="Remove fastener">×</button></td></tr>`).join("")}</table></div>`:'<p class="hint">No fasteners entered.</p>'}
   <div class="addrow"><button class="btn sm" type="button" id="addFast">Add fastener</button></div>
 
+  <div class="subhead">Enclosure</div>
+  <div class="seg-wrap">Enclosure withstand<div class="seg"><button type="button" data-em="ent" aria-pressed="${c.eMode==="ent"}">Entered</button><button type="button" data-em="calc" aria-pressed="${c.eMode!=="ent"}">Calculated</button></div></div>
+  ${c.eMode==="ent"?`<div class="grid4"><label class="f"><span>Enclosure withstand (kPa)</span>${inp('data-c="eKpa"',c.eKpa)}</label></div>
+  <p class="hint">Rating from a type test, the manufacturer or your own calc. Leave blank to skip the check.</p>`:`<div class="grid4">
+    <label class="f"><span>Panel material</span>${matSel("eMat",c.eMat)}</label>
+    ${rup?`<label class="f"><span>UTS (MPa)</span>${inp('data-c="eUts"',c.eUts)}</label>
+    <label class="f"><span>Allowable strain (%)</span>${inp('data-c="eEps"',c.eEps)}</label>`:`<label class="f"><span>Yield (MPa)</span>${inp('data-c="eFy"',c.eFy)}</label>`}
+    <label class="f"><span>Panel thickness (mm)</span>${inp('data-c="eT"',c.eT)}</label>
+    <label class="f"><span>Largest panel span A (mm)</span>${inp('data-c="eA"',c.eA)}</label>
+    <label class="f"><span>Largest panel span B (mm)</span>${inp('data-c="eB"',c.eB)}</label>
+    ${rup?`<label class="f"><span>Edge joint strength (kN/m)</span>${inp('data-c="eJ"',c.eJ)}</label>`:""}
+    <label class="f"><span>Enclosure withstand (kPa)</span><div class="sv" data-out="encw"></div></label>
+  </div>
+  <p class="hint">${rup?"Largest unsupported panel of the compartment walls. Edge joint strength is what holds the panel edge per metre: fastener or weld failure force ÷ pitch, e.g. a 3 kN nutsert every 150 mm = 20 kN/m. UTS and strain fill from the material (typical values); replace them with datasheet values. Leave edge joint strength blank and the enclosure isn't checked.":"Largest unsupported panel of the compartment walls, edges simply supported. Gives the pressure at first yield (the panel stops staying flat), not burst. Leave blank to skip the check."}</p>`}
+
   <div class="subhead">Blast vents</div>
-  ${c.vents.length?`<div class="table-wrap"><table class="items slim"><tr><th>Description</th><th style="width:120px">Area (m²)</th><th style="width:140px">Burst pressure (kPa)</th><th style="width:90px">Cd</th><th style="width:40px"></th></tr>
+  ${c.vents.length?`<div class="table-wrap"><table class="items slim"><tr><th>Description</th><th style="width:170px">Discharges to</th><th style="width:120px">Area (m²)</th><th style="width:140px">Burst pressure (kPa)</th><th style="width:90px">Cd</th><th style="width:40px"></th></tr>
     ${c.vents.map(v=>`<tr><td><input data-v="desc" data-id="${v.id}" value="${esc(v.desc)}"></td>
+    <td><select data-v="to" data-id="${v.id}"><option value="">Outside</option>${ventTargets(c).map(o=>`<option value="${o.id}"${v.to===String(o.id)?" selected":""}>${esc(cFull(o))}</option>`).join("")}</select></td>
     <td><input data-v="area" data-id="${v.id}" value="${esc(v.area)}" inputmode="decimal"></td>
     <td><input data-v="burst" data-id="${v.id}" value="${esc(v.burst)}" inputmode="decimal"></td>
     <td><input data-v="cd" data-id="${v.id}" value="${esc(v.cd)}" inputmode="decimal"></td>
     <td><button type="button" class="xbtn" data-vdel="${v.id}" aria-label="Remove vent">×</button></td></tr>`).join("")}</table></div>`:'<p class="hint">No vents, so this is a closed-volume calculation.</p>'}
-  <div class="addrow"><button class="btn sm" type="button" id="addVent">Add vent</button>${S.comps.length>1?`<button class="btn sm" type="button" id="delComp">Remove ${esc(cLab(c))}</button>`:""}</div>
-  <p class="hint">Burst pressure is gauge (0 = always open). Vents in compartments sharing a volume act together.</p>`;
+  <div class="addrow"><button class="btn sm" type="button" id="addVent">Add vent</button></div>
+  <p class="hint">Discharges to: Outside, or another compartment (an opening, flap or burst panel into it). Burst pressure is the pressure difference across the vent (0 = always open). Vents in compartments sharing a volume act together.</p>`;
   updEditorOut();}
 function updEditorOut(){const c=cById(S.sel);if(!c)return;const o=k=>$(`#editor [data-out="${k}"]`);
-  if(o("vol"))o("vol").textContent=f3(volOf(c));
+  if(o("vol"))o("vol").textContent=fillOK(c)?f3(volOf(c)):"Fill not valid";
   if(o("grp")){const g=groups().find(x=>x.includes(c));o("grp").textContent=g.length>1?`Shared volume ${g.map(cLab).join(" + ")} = ${f3(g.reduce((s,x)=>s+volOf(x),0))} m³.`:"Not open to another compartment.";}
   if(o("ibf")){const fl=ibfOf(c.sup);o("ibf").textContent=isFinite(fl.ibf)?f2(fl.ibf):"–";}
   if(o("supsum")){const so=supOf(c),s=so.c.sup,fl=ibfOf(s);
     o("supsum").textContent=so.loop?"\"Same as\" goes round in a loop. Untick it on one compartment.":s.iam==="enter"?`From ${cFull(so.c)}: arcing current entered, Ia ${tr(num(s.ia,NaN))} kA, Ia,min ${tr(num(s.iamin,NaN))} kA, ${tr(num(s.kv))} kV · arc duration ${tr(num(s.t1,NaN))} ms at Ia, ${tr(num(s.t2,NaN))} ms at Ia,min`:`From ${cFull(so.c)}: ${SRC[s.src]}${s.src!=="ibf"?` ${tr(num(s.kva))} kVA`:""}, ${tr(num(s.kv))} kV${s.src!=="ibf"?`, Z ${tr(num(s.z))} %`:""}, factor ${tr(fl.fac)} → Ibf ${isFinite(fl.ibf)?f2(fl.ibf)+" kA":"–"} · arc duration ${tr(num(s.t1,NaN))} ms at Ia, ${tr(num(s.t2,NaN))} ms at Ia,min`;}
   const Ad=Math.max(0,num(c.dW))*Math.max(0,num(c.dH))/1e6,F=c.fast.reduce((s,f)=>s+Math.max(0,num(f.qty,0))*Math.max(0,num(f.kn,0)),0);
   if(o("darea"))o("darea").textContent=Ad>0?f3(Ad):"–";
-  if(o("wst"))o("wst").textContent=Ad>0?f1(F/Ad):"–";}
+  const dp=Ad>0?doorPlate(c):null,Pf=Ad>0?F/Ad*1000:NaN;
+  if(o("wst"))o("wst").textContent=Ad>0?f1(dp?Math.min(Pf,dp.q)/1000:F/Ad):"–";
+  if(o("dplate"))o("dplate").textContent=dp?f1(dp.q/1000):"–";
+  if(o("encw")){const ew=encW(c);o("encw").textContent=ew?f1(ew.q/1000):"–";}}
 const ed=$("#editor");
 ed.addEventListener("input",e=>{const el=e.target,c=cById(S.sel);if(!c)return;
-  if(el.dataset.c){c[el.dataset.c]=el.value;if(el.dataset.c==="name")renderTabs();}
+  if(el.dataset.c){c[el.dataset.c]=el.value;if(el.dataset.c==="name")renderTabs();
+    if(el.dataset.c==="dMat"||el.dataset.c==="eMat"){const x=el.dataset.c[0],m=MAT[el.value];[["Fy",1],["Uts",2],["Eps",3]].forEach(([k,i])=>{if(m[i]==null)return;c[x+k]=String(m[i]);const fi=$(`#editor [data-c="${x+k}"]`);if(fi)fi.value=c[x+k];});}}
   else if(el.dataset.s){c.sup[el.dataset.s]=el.value;}
   else if(el.dataset.f){const f=c.fast.find(x=>x.id===+el.dataset.id);if(f)f[el.dataset.f]=el.value;}
   else if(el.dataset.v){const v=c.vents.find(x=>x.id===+el.dataset.id);if(v)v[el.dataset.v]=el.value;}
@@ -737,15 +823,17 @@ ed.addEventListener("click",e=>{const c=cById(S.sel);if(!c)return;let b;
   if((b=e.target.closest("[data-open]"))){const k=pk(c.id,+b.dataset.open);S.open=isOpen(c.id,+b.dataset.open)?S.open.filter(x=>x!==k):S.open.concat(k);renderEditor();update();}
   else if((b=e.target.closest("[data-src]"))){c.sup.src=b.dataset.src;renderEditor();update();}
   else if((b=e.target.closest("[data-iam]"))){c.sup.iam=b.dataset.iam;renderEditor();update();}
+  else if((b=e.target.closest("[data-basis]"))){c.basis=b.dataset.basis;renderEditor();update();}
+  else if((b=e.target.closest("[data-em]"))){c.eMode=b.dataset.em;renderEditor();update();}
+  else if((b=e.target.closest("[data-vm]"))){c.vm=b.dataset.vm;renderEditor();update();}
   else if((b=e.target.closest("[data-cfg]"))){c.cfg=b.dataset.cfg;renderEditor();update();}
   else if(e.target.closest("#addFast")){c.fast.push({id:nextId(c.fast),t:c.fast.length?"latch":"hinge",qty:"1",desc:"",kn:""});renderEditor();update();}
   else if((b=e.target.closest("[data-fdel]"))){c.fast=c.fast.filter(f=>f.id!==+b.dataset.fdel);renderEditor();update();}
   else if(e.target.closest("#addVent")){c.vents.push({id:nextId(c.vents),desc:"",area:"",burst:"",cd:"0.6"});renderEditor();update();}
   else if((b=e.target.closest("[data-vdel]"))){c.vents=c.vents.filter(v=>v.id!==+b.dataset.vdel);renderEditor();update();}
-  else if(e.target.closest("#delComp")){if(!confirm(`Remove ${cFull(c)}?`))return;
-    S.comps=S.comps.filter(x=>x.id!==c.id);S.comps.forEach(x=>{if(+x.same===c.id)x.same="";});
-    S.open=S.open.filter(p=>!p.split("-").map(Number).includes(c.id));S.sel=S.comps[0].id;renderEditor();update();}});
+});
 
+const volTxt=c=>{const f=fillOf(c),b=c.vm==="vol"?`${tr(num(c.V))} (entered)`:`${tr(num(c.W)/1000)} × ${tr(num(c.H)/1000)} × ${tr(num(c.D)/1000)}`;return f>0?`${b} × (1 − ${tr(f/100)})`:b;};
 /* ================= ASSUMPTIONS ================= */
 function renderAssum(){
   $("#assumSec").innerHTML=`<h2>Assumptions</h2>
@@ -759,17 +847,17 @@ $("#assumSec").addEventListener("click",e=>{
 
 /* ================= RESULTS ================= */
 const kPa=p=>isFinite(p)?f1(p/1000):"–";
-const pct=m=>m===-Infinity?"–":isFinite(m)?`${m>=0?"":"−"}${fmt(Math.abs(m)*100,0)} %`:"–";
+const pct=m=>m===-Infinity?"–":m<-9.99?"below −999 %":isFinite(m)?`${m>=0?"":"−"}${fmt(Math.abs(m)*100,0)} %`:"–";
 function renderResults(){const A=$("#answer"),chk=R.rows.filter(r=>r.checked);
-  if(!chk.length)A.innerHTML=`<div><div class="k">Door withstand</div><div class="v">Not calculated</div></div><div class="gov">${D||!S.comps.some(c=>{const so=supOf(c);return (so.loop?c:so.c).sup.iam==="calc";})?"Complete the inputs":"Load the IEEE 1584 data"}</div>`;
+  if(!chk.length)A.innerHTML=`<div><div class="k">Withstand</div><div class="v">Not calculated</div></div><div class="gov">${D||!S.comps.some(c=>{const so=supOf(c);return (so.loop?c:so.c).sup.iam==="calc";})?"Complete the inputs":"Load the IEEE 1584 data"}</div>`;
   else{const L=R.lim,fail=R.fails.length;
-    A.innerHTML=`<div><div class="k">Door withstand${chk.length<R.rows.length?` (${chk.length} of ${R.rows.length} checked)`:""}</div><div class="v"><b>${fail?"Fail":"Pass"}</b> &middot; margin ${pct(L.margin)}</div></div><div class="gov">${fail?"Worst":"Least margin"}<br><b>${esc(cFull(L.c))}</b><br>${kPa(L.peak)} vs ${kPa(L.Pw)} kPa</div>`;}
+    A.innerHTML=`<div><div class="k">Withstand${chk.length<R.rows.length?` (${chk.length} of ${R.rows.length} checked)`:""}</div><div class="v"><b>${fail?"Fail":"Pass"}</b> &middot; margin ${pct(L.margin)}</div></div><div class="gov">${fail?"Worst":"Least margin"}<br><b>${esc(cFull(L.c))}</b><br>${kPa(L.peak)} vs ${kPa(L.Pw)} kPa (${L.govBy})</div>`;}
   $("#resTable").innerHTML=`<table class="bal"><thead><tr><th>Compartment</th><th>Ia (kA)</th><th>Peak ΔP (kPa)</th><th>Withstand (kPa)</th><th>Status</th></tr></thead><tbody>${R.rows.map(r=>{
-    const sub=(r.g.cs.length>1?`shared ${r.g.label}, `:"")+(r.g.vents.length?"vented":"closed volume");
+    const sub=(r.g.cs.length>1?`shared ${r.g.label}, `:"")+(r.g.vents.length||r.g.inflow.length?"vented":"closed volume");
     const st=!r.checked?'<span class="na">–</span>':r.pass?'<span class="tag pass">Pass</span>':'<span class="tag fail">Fail</span>';
-    return `<tr class="${R.lim&&r===R.lim?"limrow":""}"><td>${esc(cFull(r.c))}<small>${esc(sub)}</small></td><td>${r.a.ok?f2(r.a.arc.ia):"–"}</td><td class="${r.checked&&!r.pass?"bad":""}">${kPa(r.peak)}</td><td>${kPa(r.Pw)}${r.checked?`<small>margin ${pct(r.margin)}</small>`:""}</td><td>${st}</td></tr>`;}).join("")}</tbody></table>`;
+    return `<tr class="${R.lim&&r===R.lim?"limrow":""}"><td>${esc(cFull(r.c))}<small>${esc(sub)}</small></td><td>${r.a.ok?f2(r.a.arc.ia):"–"}</td><td class="${r.checked&&!r.pass?"bad":""}">${kPa(r.peak)}${r.peakFrom?`<small>arc in ${esc(cLab(r.peakFrom))}</small>`:""}</td><td>${kPa(r.Pw)}${r.govBy?`<small>${r.govBy}</small>`:""}${r.checked?`<small>margin ${pct(r.margin)}</small>`:""}</td><td>${st}</td></tr>`;}).join("")}</tbody></table>`;
   const notes=R.notes.slice();
-  R.fails.slice().reverse().forEach(r=>notes.unshift(["warn",`${cFull(r.c)}: peak ΔP ${kPa(r.peak)} kPa is above the door withstand of ${kPa(r.Pw)} kPa. Add vent area, add fasteners or strengthen the door.`]));
+  R.fails.slice().reverse().forEach(r=>notes.unshift(["warn",`${cFull(r.c)}: peak ΔP ${kPa(r.peak)} kPa is above the ${r.govBy} withstand of ${kPa(r.Pw)} kPa. ${r.govBy.startsWith("door")?"Add vent area, add fasteners or strengthen the door.":"Add vent area or strengthen the enclosure."}`]));
   $("#notes").innerHTML=notes.map(n=>`<p class="${n[0]==="warn"?"warnnote":"infonote"}">${esc(n[1])}</p>`).join("");
   $("#working").innerHTML=`<div class="wk">${R.groups.map(workGroup).join("")}</div>`;}
 
@@ -782,7 +870,7 @@ function workComp(c,g,run){const a=run?run.a:null,sp=a?a.sp:c.sup,L=esc(cFull(c)
   if(!a){h+=H(`${L}: arcing current`,"Not calculated","mute");return h;}
   if(a.ent){h+=H(`${L}: arcing current`,"Entered","mute");
     h+=UL([a.supC.id!==c.id?`Supply and arc durations are the same as ${esc(cFull(a.supC))}.`:"",`Arcing currents entered from a study, not calculated here. Voc ${tr(a.Voc)} kV, G ${tr(a.Gap)} mm.`]);
-    h+=EQ("Ia, from study",`${f3(a.arc.ia)} kA`)+EQ("Ia,min, from study",`${f3(a.arc.iamin)} kA`);}
+    h+=EQ("Ia, from study",`${f3(a.arc.ia)} kA`)+(a.iaminSub?EQ("Ia,min = Ia (no Ia,min entered)",`${f3(a.arc.iamin)} kA`)+UL(["No Ia,min entered, so Ia is used. Enter Ia,min from the study where possible."]):EQ("Ia,min, from study",`${f3(a.arc.iamin)} kA`));}
   else{
   h+=H(`${L}: arcing current`,"IEEE 1584-2018","mute");
   if(a.supC.id!==c.id)h+=UL([`Supply and arc durations are the same as ${esc(cFull(a.supC))}.`]);
@@ -816,27 +904,49 @@ function workGroup(g){const multi=g.cs.length>1,L=esc(g.label),Gp=R.G;let h="";c
   g.cs.forEach(c=>{const r=g.runs.find(x=>x.c===c);const k=r?arcKey(r):null;
     if(k&&seen[k]){h+=H(`${esc(cFull(c))}: arcing current`,"","");h+=UL([`Same supply, electrode configuration and gap as ${esc(cFull(seen[k]))}, so the same arcing current and arc energy.`]);return;}
     if(k){seen[k]=c;runs.push(r);}h+=workComp(c,g,r);});
-  h+=H(`${L}: pressure rise`,g.run?(g.vents.length?"Vented":"Closed volume"):"Not calculated","mute");
+  const ventTo=v=>v.tg<0?"Outside":esc(v.toC?cFull(v.toC):"");
+  h+=H(`${L}: pressure rise`,g.run?(g.vents.length||g.inflow.length?"Vented":"Closed volume"):"Not calculated","mute");
   if(multi)h+=UL([`${g.cs.map(c=>esc(cFull(c))).join(", ")} are open to each other, so they share one gas volume and every arc in them is checked.`]);
-  h+=EQ(`V = ${g.cs.map(c=>`${tr(num(c.W)/1000)} × ${tr(num(c.H)/1000)} × ${tr(num(c.D)/1000)}`).join(" + ")}`,`${f3(g.V)} m³`);
-  if(g.vents.length)h+=`<table class="ft"><tr><th>Vent</th><th>Area × Cd</th><th>Burst</th></tr>${g.vents.map(v=>`<tr><td>${esc(v.v.desc||"Vent")}${multi?` <span class="sub">(${esc(cLab(v.c))})</span>`:""}</td><td>${tr(v.a)} m² × ${tr(v.cd)}</td><td>${tr(v.burst/1000)} kPa</td></tr>`).join("")}</table>`;
+  h+=EQ(`V = ${g.cs.map(volTxt).join(" + ")}`,isFinite(g.V)?`${f3(g.V)} m³`:"–");
+  if(g.vents.length)h+=`<table class="ft"><tr><th>Vent</th><th>To</th><th>Area × Cd</th><th>Burst</th></tr>${g.vents.map(v=>`<tr><td>${esc(v.v.desc||"Vent")}${multi?` <span class="sub">(${esc(cLab(v.c))})</span>`:""}</td><td>${ventTo(v)}</td><td>${tr(v.a)} m² × ${tr(v.cd)}</td><td>${tr(v.burst/1000)} kPa</td></tr>`).join("")}</table>`;
+  if(g.inflow.length)h+=UL(g.inflow.map(x=>`Vented into from ${esc(cFull(x.v.c))}: "${esc(x.v.v.desc||"vent")}", ${tr(x.v.a)} m² × ${tr(x.v.cd)}.`));
   runs.forEach(r=>{const a=r.a,arcIn=multi?` in ${esc(cLab(r.c))}`:"";
     [[r.r1,"Ia",a.p1,a.t1],[r.r2,"Ia,min",a.p2,a.t2]].forEach(([x,l,P,t],i)=>{
       h+=EQ(`Closed ΔP, arc at ${l}${arcIn} = (γ − 1) × kp × E ÷ V = (${tr(Gp.ga)} − 1) × ${tr(Gp.kp)} × ${f1(P*t/1e6)} kJ ÷ ${f3(g.V)} m³`,`${kPa(x.closed)} kPa`);
-      if(x.vented){const op=x.opened.map((t0,j)=>t0==null?`${esc(g.vents[j].v.desc||"vent "+(j+1))} didn't open`:`${esc(g.vents[j].v.desc||"vent "+(j+1))} opened at ${f1(t0)} ms`).join(", ");
-        h+=EQ(`Vented peak ΔP, arc at ${l}${arcIn}, Δt ${DT*1000} ms <br><span class="sub">${op}</span>`,`${kPa(x.peak)} kPa at ${f1(x.tPeak)} ms`);}});});
-  if(g.run)h+=`<table class="ft"><tr class="gov"><td>Peak ΔP for this volume: arc in ${esc(cLab(g.run.c))} at ${g.run.gov===1?"Ia":"Ia,min"}</td><td>${kPa(g.peak)} kPa</td></tr></table>`;
-  if(g.vents.length)h+=UL([`Vented model: dU = kp × P<sub>arc</sub> × Δt − h × ṁ × Δt, p = (γ − 1) U ÷ V, h = γ ÷ (γ − 1) × p ÷ ρ. Ambient ${tr(num(S.Ta,40))} °C, ${tr(Gp.pa/1000)} kPa absolute, air R = ${RGAS} J/kg·K.`,
+      if(x.vented){const op=x.opened.map((t0,j)=>{const lk=g.links[j],nm=esc(lk.v.v.desc||"vent "+(j+1))+(g.links.some(q=>q.g!==g)?` (${esc(cLab(lk.v.c))})`:"");return t0==null?`${nm} didn't open`:`${nm} opened at ${f1(t0)} ms`;}).join(", ");
+        if(g.nodesG.length>1)h+=`<table class="ft"><tr><th>Arc at ${l}${arcIn || " in "+esc(cLab(r.c))}, ${tr(t)} ms</th><th>Peak ΔP</th><th>At</th></tr>${g.nodesG.map((hg,k)=>`<tr><td>${esc(hg.label)}</td><td>${kPa(x.nodes[k].peak)} kPa</td><td>${f1(x.nodes[k].tPeak)} ms</td></tr>`).join("")}</table><p class="sub" style="margin:0 0 6px;font-size:12px">${op}</p>`;
+        else h+=EQ(`Vented peak ΔP, arc at ${l}${arcIn}, Δt ${DT*1000} ms <br><span class="sub">${op}</span>`,`${kPa(x.peak)} kPa at ${f1(x.tPeak)} ms`);}});});
+  g.ext.filter(e=>e.peak>0).forEach(e=>{h+=EQ(`Peak ΔP here from arc in ${esc(cFull(e.run.c))} at ${e.lv===1?"Ia":"Ia,min"} (vented in, see ${esc(e.run.g.label)})`,`${kPa(e.peak)} kPa at ${f1(e.tPeak)} ms`);});
+  if(g.run)h+=`<table class="ft"><tr class="gov"><td>Peak ΔP for this volume: arc in ${esc(cLab(g.run.c))} at ${g.best.lv===1?"Ia":"Ia,min"}</td><td>${kPa(g.peak)} kPa</td></tr></table>`;
+  if(g.vents.length||g.inflow.length)h+=UL([g.nodesG&&g.nodesG.length>1||g.inflow.length?"Connected volumes: arc energy goes into the arc's own volume. Gas flows through each open vent from the higher to the lower pressure, with the same orifice equations. Time-stepping continues after the arc until every pressure is falling (up to 500 ms), so the downstream peak is caught.":"",`Vented model: dU = kp × P<sub>arc</sub> × Δt − h × ṁ × Δt, p = (γ − 1) U ÷ V, h = γ ÷ (γ − 1) × p ÷ ρ. Ambient ${tr(num(S.Ta,40))} °C, ${tr(Gp.pa/1000)} kPa absolute, air R = ${RGAS} J/kg·K.`,
     "Vent flow ṁ = Cd × A × √(γ ρ p (2 ÷ (γ + 1))^((γ + 1) ÷ (γ − 1))) when choked (p<sub>a</sub> ÷ p ≤ 0.528), otherwise Cd × A × √(2 ρ p γ ÷ (γ − 1) × (r^(2/γ) − r^((γ + 1)/γ))), r = p<sub>a</sub> ÷ p."]);
-  g.cs.forEach(c=>{const row=R.rows.find(x=>x.c===c);if(!row)return;
-    h+=H(`${esc(cFull(c))}: door withstand`,!row.checked?"Not checked":row.pass?"Pass":"Fail",!row.checked?"mute":row.pass?"pass":"fail");
-    if(!(row.Ad>0)){h+=UL(["No door size entered."]);return;}
-    h+=`<table class="ft"><tr><th>Fastener</th><th>Qty × kN</th><th>Force (kN)</th></tr>${c.fast.map(f=>`<tr><td>${FT[f.t]}${f.desc?", "+esc(f.desc):""}</td><td>${tr(num(f.qty,0))} × ${tr(num(f.kn,0))}</td><td>${f2(num(f.qty,0)*num(f.kn,0))}</td></tr>`).join("")}
-      <tr class="gov"><td>Withstand = ${f2(row.F/1000)} kN ÷ (${tr(num(c.dW)/1000)} × ${tr(num(c.dH)/1000)} m)</td><td></td><td>${kPa(row.Pw)} kPa</td></tr></table>`;
-    if(row.checked&&!(row.F>0))h+=EQ("No fastener strength entered, so the door has no withstand","Fail");
-    if(row.checked&&row.F>0)h+=EQ(`Margin = (withstand − peak ΔP) ÷ withstand = (${kPa(row.Pw)} − ${kPa(row.peak)}) ÷ ${kPa(row.Pw)}`,pct(row.margin));
-    h+=UL(["Withstand assumes the pressure on the door is shared evenly by its fasteners."]);});
+  g.cs.forEach(c=>{const row=R.rows.find(x=>x.c===c);if(!row)return;h+=workDoor(c,row)+workEnc(c,row);});
   return h;}
+const plateEq=(p,lab)=>EQ(`a ÷ b = ${tr(p.Lg)} ÷ ${tr(p.sh)} = ${f2(p.r)} → β = ${f3(p.beta)} (Roark, rectangular plate, all edges simply supported, uniform pressure)`,"")+
+  EQ(`${lab} = σy × t² ÷ (β × b²) = ${tr(p.fy)} × ${tr(p.t)}² ÷ (${f3(p.beta)} × ${tr(p.sh)}²)`,`${kPa(p.q)} kPa`);
+const membEq=(p,lab,withJ)=>EQ(`Bulge at allowable strain: w ÷ b = √(3 × ε ÷ 8) = √(3 × ${tr(p.eps/100)} ÷ 8)`,f3(p.wb))+
+  EQ(`${withJ?"Sheet":lab} = 8 × UTS × t × (w ÷ b) ÷ b = 8 × ${tr(p.fu)} × ${tr(p.t)} × ${f3(p.wb)} ÷ ${tr(p.sh)}`,`${kPa(p.qs)} kPa`)+
+  (withJ?EQ(`Edge joints = 8 × T<sub>joint</sub> × (w ÷ b) ÷ b = 8 × ${tr(p.J)} × ${f3(p.wb)} ÷ ${tr(p.sh)}`,`${kPa(p.qj)} kPa`)+EQ(`${lab} = lower of sheet and edge joints`,`${kPa(p.q)} kPa`):"");
+const membNote=b=>`Rupture basis: the panel bulges like a membrane strip across its short span b = ${tr(b)} mm, up to the allowable strain. 2-way support is ignored, which is conservative. Panels may bow permanently; the check is that the sheet and its joints don't let go.`;
+const plateNote="First yield of the panel, i.e. the pressure at which it stops staying flat. It can bulge further before it tears, so this is conservative, not a burst pressure.";
+function chkTag(W,pk){const ok=isFinite(W)&&isFinite(pk);return ok?(W>0&&pk<=W?["Pass","pass"]:["Fail","fail"]):["Not checked","mute"];}
+function workEnc(c,row){const ew=row.ew,t=chkTag(row.Pe,row.peak);let h=H(`${esc(cFull(c))}: enclosure withstand`,t[0],t[1]);
+  if(!ew)return h+UL([c.eMode==="ent"?"No enclosure withstand entered.":c.basis==="rupture"?"Enclosure panel inputs not complete (UTS, strain, thickness, both spans and edge joint strength needed).":"Enclosure panel inputs not complete (yield, thickness and both spans needed)."]);
+  if(ew.ent)h+=EQ("Enclosure withstand, entered",`${kPa(ew.q)} kPa`);
+  else if(ew.rup)h+=membEq(ew,"Enclosure withstand",true);
+  else h+=plateEq(ew,"Enclosure withstand");
+  if(isFinite(row.peak)&&ew.q>0)h+=EQ(`Margin = (${kPa(ew.q)} − ${kPa(row.peak)}) ÷ ${kPa(ew.q)}`,pct((ew.q-row.peak)/ew.q));
+  if(!ew.ent)h+=UL([`Largest unsupported wall panel, ${esc(panelTxt(c,"e"))}${isTyp(c,"e")?". Replace with datasheet values":""}.`,ew.rup?membNote(ew.sh)+(ew.gov==="edge joints"?" Edge joints govern, so strengthen the joints before adding sheet thickness.":""):plateNote]);
+  return h;}
+function workDoor(c,row){const t=chkTag(row.Ad>0?row.Pd:NaN,row.peak);let h=H(`${esc(cFull(c))}: door withstand`,t[0],t[1]);
+    if(!(row.Ad>0)){h+=UL(["No door size entered."]);return h;}
+    h+=`<table class="ft"><tr><th>Fastener</th><th>Qty × kN</th><th>Force (kN)</th></tr>${c.fast.map(f=>`<tr><td>${FT[f.t]}${f.desc?", "+esc(f.desc):""}</td><td>${tr(num(f.qty,0))} × ${tr(num(f.kn,0))}</td><td>${f2(num(f.qty,0)*num(f.kn,0))}</td></tr>`).join("")}
+      <tr class="gov"><td>Fastener withstand = ${f2(row.F/1000)} kN ÷ (${tr(num(c.dW)/1000)} × ${tr(num(c.dH)/1000)} m)</td><td></td><td>${kPa(row.Pf)} kPa</td></tr></table>`;
+    if(!(row.F>0))h+=EQ("No fastener strength entered, so the door has no withstand","0 kPa");
+    if(row.dp){h+=(row.dp.rup?membEq(row.dp,"Door plate withstand",false):plateEq(row.dp,"Door plate withstand"))+EQ(`Door withstand = lower of fasteners ${kPa(row.Pf)} and plate ${kPa(row.dp.q)}`,`${kPa(row.Pd)} kPa`);}
+    if(isFinite(row.peak)&&row.Pd>0)h+=EQ(`Margin = (withstand − peak ΔP) ÷ withstand = (${kPa(row.Pd)} − ${kPa(row.peak)}) ÷ ${kPa(row.Pd)}`,pct((row.Pd-row.peak)/row.Pd));
+    h+=UL(["Fastener withstand assumes the pressure on the door is shared evenly by its fasteners.",row.dp?`Door plate uses the door width and height as the panel span, ${esc(panelTxt(c,"d"))}. If the door has stiffeners, this is conservative. ${row.dp.rup?membNote(row.dp.sh)+" The fasteners are the door's edge joints.":plateNote}`:"No door panel thickness entered, so the door plate isn't checked."]);
+    return h;}
 
 /* ================= UPDATE ================= */
 function update(){R=compute();renderTabs();renderResults();autosave();}
@@ -870,11 +980,11 @@ $("#btnHeat").addEventListener("click",()=>$("#fileHeat").click());
 $("#fileHeat").addEventListener("change",e=>readJSON(e.target,(d,n)=>{
   const h=d&&d.type===HEAT_TYPE?(d.calc&&Array.isArray(d.calc.comps)?d.calc:Array.isArray(d.comps)?d:null):null;
   if(!h||!h.comps.length){toast("That file isn't a saved enclosure heat calculation.");return;}
-  if(!confirm(`Replace the compartments with the ${h.comps.length} in ${n}? Doors, fasteners, vents and supplies are kept for compartments with the same number.`))return;
+  if(!confirm(`Replace the compartments with the ${h.comps.length} in ${n}? Doors, fasteners, vents, supplies and equipment fill are kept for compartments with the same number.`))return;
   importHeat(h);toast(`Imported ${h.comps.length} compartment${h.comps.length>1?"s":""} from ${n}`);}));
 function importHeat(h){const old=S.comps;
   S.comps=h.comps.map(hc=>{const id=+hc.id,keep=old.find(c=>c.id===id)||newComp(id);
-    return Object.assign({},keep,{id,name:str(hc.name)||("Compartment "+id),W:str(hc.W),H:str(hc.H),D:str(hc.D)});});
+    return Object.assign({},keep,{id,name:str(hc.name)||("Compartment "+id),vm:"dim",W:str(hc.W),H:str(hc.H),D:str(hc.D)});});
   const ids=S.comps.map(c=>c.id),pairs=(Array.isArray(h.vent)?h.vent:[]).map(String);
   h.comps.forEach(hc=>{if(hc.merge)pairs.push(pk(+hc.id,+hc.merge));});
   S.open=pairs.filter(p=>p.split("-").map(Number).every(x=>ids.includes(x)));
@@ -897,16 +1007,18 @@ dlg.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT
 function buildReport(showWork){R=compute();renderResults();
   const chk=R.rows.filter(r=>r.checked),L=R.lim;
   const ans=chk.length?`${R.fails.length?"Fail":"Pass"}, margin ${pct(L.margin)}`:"Not calculated";
-  const sub=chk.length?`Door withstand, ${R.fails.length?"worst":"least margin"}: ${cFull(L.c)}`:"Door withstand";
+  const sub=chk.length?`Withstand (${L.govBy}), ${R.fails.length?"worst":"least margin"}: ${cFull(L.c)}`:"Withstand";
   const kv=[["Heat transfer factor kp",tr(R.G.kp)],["Adiabatic constant γ",tr(R.G.ga)],["Ambient",`${tr(num(S.Ta,40))} °C, ${tr(R.G.pa/1000)} kPa abs`],["Data file",D?(D.title||"untitled"):"None loaded"]];
   const comps=S.comps.map(c=>{const a=R.rows.find(r=>r.c===c),so=supOf(c),sp=so.c.sup,fl=ibfOf(sp),row=a;
-    const g=row.g,meta=`${tr(num(c.W))} W × ${tr(num(c.H))} H × ${tr(num(c.D))} D mm${g.cs.length>1?`, shared volume ${g.label}`:""}`;
+    const g=row.g,meta=`${c.vm==="vol"?`volume ${tr(num(c.V))} m³ entered${num(c.W,NaN)>0?`, width ${tr(num(c.W))} mm`:""}`:`${tr(num(c.W))} W × ${tr(num(c.H))} H × ${tr(num(c.D))} D mm`}${fillOf(c)>0?`, equipment fill ${tr(fillOf(c))} %`:""}${g.cs.length>1?`, shared volume ${g.label}`:""}`;
     return `<div class="r-sub">${esc(cFull(c))} <span style="font-weight:400;color:#66666A">${esc(meta)}</span></div>
     <div class="r-kv">${[["Supply",sp.iam==="enter"?`${so.c!==c?"Same as "+cLab(so.c)+": ":""}arcing current entered from study, Ia ${tr(num(sp.ia,NaN))} kA, Ia,min ${tr(num(sp.iamin,NaN))} kA, ${tr(num(sp.kv))} kV`:`${so.c!==c?"Same as "+cLab(so.c)+": ":""}${SRC[sp.src]}${sp.src!=="ibf"?` ${tr(num(sp.kva))} kVA, ${sp.src==="gen"?"X\"d":"Z"} ${tr(num(sp.z))} %`:""}, ${tr(num(sp.kv))} kV, factor ${tr(fl.fac)}, Ibf ${isFinite(fl.ibf)?f2(fl.ibf)+" kA":"–"}`],
       ["Arc duration",`${tr(num(sp.t1,NaN))} ms at Ia, ${tr(num(sp.t2,NaN))} ms at Ia,min`],[sp.iam==="enter"?"Conductor gap":"Electrode configuration, gap",sp.iam==="enter"?`${tr(num(c.gap,NaN))} mm`:`${c.cfg}, ${tr(num(c.gap,NaN))} mm`],
-      ["Door",num(c.dW)>0&&num(c.dH)>0?`${tr(num(c.dW))} × ${tr(num(c.dH))} mm`:"None entered"]].map(k=>`<div><span>${esc(k[0])}</span><b>${esc(k[1])}</b></div>`).join("")}</div>
+      ["Door",num(c.dW)>0&&num(c.dH)>0?`${tr(num(c.dW))} × ${tr(num(c.dH))} mm${num(c.dT)>0?`, ${tr(num(c.dT))} mm ${panelTxt(c,"d")}`:""}`:"None entered"],
+      ["Enclosure",(()=>{const ew=encW(c);return !ew?"Not checked":ew.ent?`Withstand ${kPa(ew.q)} kPa, entered`:`${tr(num(c.eT))} mm ${panelTxt(c,"e")}, largest panel ${tr(num(c.eA))} × ${tr(num(c.eB))} mm${ew.rup?`, edge joints ${tr(ew.J)} kN/m`:""}`;})()],
+      ["Withstand basis",c.basis==="rupture"?"Rupture (bulge allowed, sheet and joints hold)":"Deform (first yield)"]].map(k=>`<div><span>${esc(k[0])}</span><b>${esc(k[1])}</b></div>`).join("")}</div>
     ${c.fast.length?`<table class="r-items"><tr><th>Fastener</th><th>Description</th><th class="n">Qty</th><th class="n">kN each</th></tr>${c.fast.map(f=>`<tr><td>${FT[f.t]}</td><td>${esc(f.desc)}</td><td class="n">${tr(num(f.qty,0))}</td><td class="n">${tr(num(f.kn,0))}</td></tr>`).join("")}</table>`:""}
-    ${c.vents.length?`<table class="r-items"><tr><th>Vent</th><th class="n">Area (m²)</th><th class="n">Burst (kPa)</th><th class="n">Cd</th></tr>${c.vents.map(v=>`<tr><td>${esc(v.desc)}</td><td class="n">${esc(v.area)}</td><td class="n">${esc(v.burst)}</td><td class="n">${esc(v.cd)}</td></tr>`).join("")}</table>`:""}`;}).join("");
+    ${c.vents.length?`<table class="r-items"><tr><th>Vent</th><th>To</th><th class="n">Area (m²)</th><th class="n">Burst (kPa)</th><th class="n">Cd</th></tr>${c.vents.map(v=>`<tr><td>${esc(v.desc)}</td><td>${v.to?esc(cFull(cById(+v.to)||{id:"",name:""})):"Outside"}</td><td class="n">${esc(v.area)}</td><td class="n">${esc(v.burst)}</td><td class="n">${esc(v.cd)}</td></tr>`).join("")}</table>`:""}`;}).join("");
   $("#report").innerHTML=`<table class="r-page"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td>
   <div class="r-block"><div class="r-logo">${reportLogo()?`<img src="${reportLogo()}" alt="">`:""}</div>
    <div><div class="r-title"><small>Arc pressure calculation</small><b>${esc(S.name)}</b></div>
@@ -920,7 +1032,14 @@ function buildReport(showWork){R=compute();renderResults();
   <div class="r-foot">Design aid only. Arcing current to IEEE 1584-2018, arc voltage from SR410, pressure by energy balance with orifice venting. Fastener forces and vent data from datasheets. Verify against the relevant standard and test data (e.g. IEC TR 61641, AS/NZS 61439).</div></td></tr></tbody></table>`;}
 
 /* ================= START ================= */
-clean();syncInputs();renderData();renderEditor();renderAssum();update();
+const DEMO_OK='[data-v="area"],[data-v="burst"],[data-v="cd"],[data-s="t1"],[data-s="t2"],#btnReset,[data-sel],#pdfCancel';
+function lockDemo(){document.body.classList.add("dlock");
+  document.querySelectorAll("main input,main select,main textarea,main button,.topbar input,.topbar button,.main-col input,.main-col select,.main-col textarea,.main-col button").forEach(el=>{if(!el.matches(DEMO_OK))el.disabled=true;});}
+const _rE=renderEditor;renderEditor=function(){_rE.apply(this,arguments);lockDemo();};
+const _rT=renderTabs;renderTabs=function(){_rT.apply(this,arguments);lockDemo();};
+const _rA=renderAssum;renderAssum=function(){_rA.apply(this,arguments);lockDemo();};
+$("#btnReset").addEventListener("click",()=>{loadState(JSON.parse(JSON.stringify(DEMO_STATE)));toast("Demo reset");});
+clean();syncInputs();renderData();renderEditor();renderAssum();update();lockDemo();
 })();
 </script>
 </body>
