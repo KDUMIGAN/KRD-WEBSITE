@@ -1,15 +1,19 @@
-# Keeps the two free Supabase projects from pausing. Supabase pauses free projects
-# after about a week with no database activity, so this runs one tiny read on each
-# every 3 days.
+# Keeps the two free Supabase projects from pausing. Supabase pauses a free project
+# when it sees too little database activity over a week. Its docs say "a few user
+# requests to the database each day" is typically enough, and one read every 3 days
+# was not: KRD SERVER was paused on 29 Dec 2026 while this job was passing. So this
+# now runs twice a day and makes a few small reads on each project every run.
 #   - KRD Segments: used by segments.html
-#   - mad-mtb-points: used by mad-points.html, and later the calculators' data
+#   - KRD SERVER (shown as mad-mtb-points before it was renamed in Supabase):
+#     used by mad-points.html and mcc-race-sheet.html
 # The URLs and keys are the same public ones already in those pages.
 # A 'permission denied' (42501) answer also passes: it means the database was reached.
 name: Supabase keep-alive
 
 on:
   schedule:
-    - cron: "17 20 */3 * *"   # 6:17 am Mackay time, every 3 days
+    - cron: "17 20 * * *"   # 6:17 am Mackay time, every day
+    - cron: "17 8 * * *"    # 6:17 pm Mackay time, every day
   workflow_dispatch:
 
 permissions: {}
@@ -24,30 +28,36 @@ jobs:
           - name: KRD Segments
             url: https://egizmfsaljkalwvvtgcw.supabase.co
             key: sb_publishable_uz1UwCanAM38rF4E_LJJpQ_3B4aCiQ5
-            table: user_data
-          - name: mad-mtb-points
+            tables: user_data
+          - name: KRD SERVER
             url: https://ypcnmpnelzoxwxitwdym.supabase.co
             key: sb_publishable_GjZtxpzDLoZdcZdDCKqneg_T7TsN-xJ
-            table: mad_docs
+            tables: mad_docs mcc_docs
     steps:
-      - name: One small database read (${{ matrix.name }})
+      - name: A few small database reads (${{ matrix.name }})
         env:
           SB_URL: ${{ matrix.url }}
           SB_KEY: ${{ matrix.key }}
-          SB_TABLE: ${{ matrix.table }}
+          SB_TABLES: ${{ matrix.tables }}
         run: |
-          code=$(curl -s -o body.txt -w "%{http_code}" \
-            -H "apikey: $SB_KEY" \
-            "$SB_URL/rest/v1/$SB_TABLE?select=*&limit=1")
-          echo "Supabase answered HTTP $code"
-          # Signed-in-only tables (like KRD Segments' user_data) refuse the public key
-          # with Postgres error 42501. That refusal comes from the database itself, so
-          # the database was still reached and the ping still counts as activity.
-          if [ "$code" = "401" ] && grep -q '"42501"' body.txt; then
-            echo "Database reached (table needs sign-in, as expected)."
-            exit 0
-          fi
-          if [ "$code" != "200" ]; then
-            echo "::error title=${{ matrix.name }} keep-alive::HTTP $code from table $SB_TABLE: $(head -c 300 body.txt)"
-            exit 1
-          fi
+          fails=0
+          for round in 1 2 3; do
+            for table in $SB_TABLES; do
+              code=$(curl -s -o body.txt -w "%{http_code}" \
+                -H "apikey: $SB_KEY" \
+                "$SB_URL/rest/v1/$table?select=*&limit=1")
+              echo "Round $round, table $table: Supabase answered HTTP $code"
+              # Signed-in-only tables (like KRD Segments' user_data) refuse the public key
+              # with Postgres error 42501. That refusal comes from the database itself, so
+              # the database was still reached.
+              if [ "$code" = "401" ] && grep -q '"42501"' body.txt; then
+                echo "Database reached (table needs sign-in, as expected)."
+              elif [ "$code" != "200" ]; then
+                echo "::error title=${{ matrix.name }} keep-alive::HTTP $code from table $table: $(head -c 300 body.txt)"
+                fails=$((fails+1))
+              fi
+            done
+            [ "$round" = 3 ] || sleep 20
+          done
+          # Any failed read fails the job, so GitHub emails you (e.g. if a project is paused).
+          [ "$fails" = 0 ]
